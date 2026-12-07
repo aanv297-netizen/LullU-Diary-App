@@ -5879,10 +5879,12 @@ Eggs 75.00
     const num = ($("ordNumSel") && $("ordNumSel").value) || (store && storeNums[store]) || waDigits($("ordStoreWa").value);
     if (store && num && storeNums[store] !== num) { storeNums[store] = num; saveStoreNums(); }
     const today = new Date().toISOString().slice(0, 10);
-    const lines = orderItems.map((o, i) => `${i + 1}. ${o.name}${o.remark ? " (" + o.remark + ")" : ""} - ${o.qty} ${({ kg: "kg", g: "g", pcs: "pcs" })[o.unit] || "kg"}`);
-    const cust = ordCustomerName();
+    // WhatsApp message: date on the first line, then item name and quantity only.
+    const lines = orderItems.map(o => `${o.name} - ${o.qty} ${({ kg: "kg", g: "g", pcs: "pcs" })[o.unit] || "kg"}`);
     const urgent = !!($("ordUrgent") && $("ordUrgent").checked);
-    const msg = (urgent ? "URGENT DELIVERY\n" : "") + (cust ? `Customer: ${cust}\n` : "") + (store ? `Order for ${store}\n` : "") + `Date: ${today}\n` + lines.join("\n");
+    // WhatsApp has no underline, so underscores are used under the date (same length as the date text).
+    const dateLine = `Date: ${today}`;
+    const msg = (urgent ? "URGENT DELIVERY\n" : "") + dateLine + "\n" + "_".repeat(dateLine.length) + "\n" + lines.join("\n");
     // No number chosen: open WhatsApp to share the order, and pick the contact there.
     if (!num) {
       const sentInfo = { store: store || (lang === "ml" ? "ഓർഡർ" : "Order"), today, urgent };
@@ -7843,6 +7845,23 @@ Eggs 75.00
 
   // ===== Quantity keypad for Shop Orders: preset weights, or type the amount =====
   const QTY_PRESETS = [[5, "kg"], [4, "kg"], [3, "kg"], [2, "kg"], [1, "kg"], [750, "g"], [500, "g"], [300, "g"], [250, "g"], [200, "g"], [100, "g"], [50, "g"]];
+  // Remark converter: English words to Malayalam from a word list. Unknown words stay as typed.
+  window.REMARK_ML = {
+    "small":"ചെറുത്","big":"വലുത്","large":"വലുത്","medium":"ഇടത്തരം","fresh":"ഫ്രഷ്","packet":"പാക്കറ്റ്",
+    "bottle":"കുപ്പി","pack":"പാക്ക്","box":"ബോക്സ്","red":"ചുവന്ന","green":"പച്ച","white":"വെളുത്ത","brown":"തവിട്ട്",
+    "good":"നല്ല","bad":"ചീത്ത","less":"കുറവ്","more":"കൂടുതൽ","extra":"അധികം","half":"പകുതി","full":"മുഴുവൻ",
+    "company":"കമ്പനി","brand":"ബ്രാൻഡ്","name":"പേര്","today":"ഇന്ന്","tomorrow":"നാളെ","urgent":"അർജന്റ്",
+    "gift":"സമ്മാനം","home":"വീട്","for":"വേണ്ടി","with":"കൂടെ","and":"ഉം","without":"ഇല്ലാതെ","no":"ഇല്ല",
+    "yes":"അതെ","new":"പുതിയ","old":"പഴയ","hot":"ചൂട്","cold":"തണുപ്പ്","sweet":"മധുരം","salt":"ഉപ്പ്",
+    "spicy":"എരിവ്","kg":"കിലോ","gram":"ഗ്രാം","piece":"എണ്ണം","pieces":"എണ്ണം","milk":"പാൽ","egg":"മുട്ട",
+    "eggs":"മുട്ട","onion":"സവാള","tomato":"തക്കാളി","bread":"ബ്രെഡ്","rice":"അരി","oil":"എണ്ണ"
+  };
+  window.toMalayalamText = function (text) {
+    return String(text || "").split(/(\s+)/).map(tok => {
+      const key = tok.toLowerCase().replace(/[^\p{L}]/gu, "");
+      return (key && window.REMARK_ML[key]) ? tok.replace(key.length ? new RegExp(key, "i") : /$/, window.REMARK_ML[key]) : tok;
+    }).join("");
+  };
   function openQtyPad(name, onDone) {
     const ml = lang === "ml";
     const ov = document.createElement("div");
@@ -7856,7 +7875,19 @@ Eggs 75.00
     const remarkInput = document.createElement("input");
     remarkInput.type = "text"; remarkInput.maxLength = 60; remarkInput.autocomplete = "off";
     remarkInput.placeholder = ml ? "കുറിപ്പ് (ഓപ്ഷണൽ, ഉദാ: കമ്പനി പേര്)" : "Remark (optional, e.g. company name)";
-    remarkInput.style.cssText = "width:100%;margin-bottom:10px;";
+    remarkInput.style.cssText = "flex:1;min-width:0;";
+    const transBtn = document.createElement("button");
+    transBtn.type = "button"; transBtn.className = "btn secondary sm"; transBtn.textContent = "Translate";
+    transBtn.title = "Translate remark to Malayalam";
+    transBtn.onclick = () => {
+      const before = remarkInput.value;
+      const out = window.toMalayalamText(before);
+      if (out === before && before.trim()) alert("No Malayalam word found for this remark. Type it in Malayalam, or use simpler words.");
+      remarkInput.value = out;
+    };
+    const remarkRow = document.createElement("div");
+    remarkRow.style.cssText = "display:flex;gap:6px;align-items:center;margin-bottom:10px;";
+    remarkRow.append(remarkInput, transBtn);
 
     const presets = document.createElement("div");
     presets.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;";
@@ -7916,7 +7947,7 @@ Eggs 75.00
       ov.remove(); onDone(v, unit, rm);
     };
     row.append(cancel, ok);
-    box.append(title, remarkInput, presets, disp, unitRow, pad, row);
+    box.append(title, remarkRow, presets, disp, unitRow, pad, row);
     ov.append(box);
     ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
     document.body.append(ov);
@@ -8104,6 +8135,8 @@ Eggs 75.00
       else box.innerHTML = rows.map((r, i) =>
         '<div style="display:flex;gap:6px;align-items:center;margin:4px 0">' +
         '<div style="flex:1;font-size:14px">' + esc(r.name) + '</div>' +
+        '<input data-i="' + i + '" data-f="remark" type="text" placeholder="Remark" value="' + esc(r.remark || "") + '" style="width:90px;padding:5px;border:1px solid #ccc;border-radius:6px">' +
+        '<button data-i="' + i + '" data-f="tr" type="button" style="border:0;background:#e0f2fe;border-radius:6px;padding:5px 8px;font-size:12px">Translate</button>' +
         '<input data-i="' + i + '" data-f="qty" type="number" step="0.25" min="0" value="' + (r.qty || "") + '" style="width:64px;padding:5px;border:1px solid #ccc;border-radius:6px">' +
         '<select data-i="' + i + '" data-f="unit" style="padding:5px;border-radius:6px">' +
         ["kg", "g", "pcs"].map(u => '<option' + (u === r.unit ? " selected" : "") + '>' + u + '</option>').join("") + '</select>' +
@@ -8111,6 +8144,14 @@ Eggs 75.00
       box.querySelectorAll("[data-f]").forEach(el => {
         const i = +el.dataset.i, f = el.dataset.f;
         if (f === "del") el.onclick = () => { rows.splice(i, 1); renderRowsOnly(); };
+        else if (f === "tr") el.onclick = () => {
+          const inp = box.querySelector('input[data-f="remark"][data-i="' + i + '"]');
+          const before = inp ? inp.value : (rows[i].remark || "");
+          const out = window.toMalayalamText(before);
+          if (out === before && before.trim()) alert("No Malayalam word found for this remark. Type it in Malayalam, or use simpler words.");
+          rows[i].remark = out;
+          if (inp) inp.value = out;
+        };
         else el.onchange = () => { rows[i][f] = f === "qty" ? (parseFloat(el.value) || 0) : el.value; };
       });
       q("vUnk").textContent = p.unknown.length ? "മനസ്സിലാകാത്തത്: " + p.unknown.join(", ") : "";
@@ -8121,6 +8162,8 @@ Eggs 75.00
       const box = q("vRows");
       box.innerHTML = rows.map((r, i) =>
         '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><div style="flex:1;font-size:14px">' + esc(r.name) + '</div>' +
+        '<input data-i="' + i + '" data-f="remark" type="text" placeholder="Remark" value="' + esc(r.remark || "") + '" style="width:90px;padding:5px;border:1px solid #ccc;border-radius:6px">' +
+        '<button data-i="' + i + '" data-f="tr" type="button" style="border:0;background:#e0f2fe;border-radius:6px;padding:5px 8px;font-size:12px">Translate</button>' +
         '<input data-i="' + i + '" data-f="qty" type="number" step="0.25" min="0" value="' + (r.qty || "") + '" style="width:64px;padding:5px;border:1px solid #ccc;border-radius:6px">' +
         '<select data-i="' + i + '" data-f="unit" style="padding:5px;border-radius:6px">' +
         ["kg", "g", "pcs"].map(u => '<option' + (u === r.unit ? " selected" : "") + '>' + u + '</option>').join("") + '</select>' +
@@ -8128,6 +8171,14 @@ Eggs 75.00
       box.querySelectorAll("[data-f]").forEach(el => {
         const i = +el.dataset.i, f = el.dataset.f;
         if (f === "del") el.onclick = () => { rows.splice(i, 1); renderRowsOnly(); };
+        else if (f === "tr") el.onclick = () => {
+          const inp = box.querySelector('input[data-f="remark"][data-i="' + i + '"]');
+          const before = inp ? inp.value : (rows[i].remark || "");
+          const out = window.toMalayalamText(before);
+          if (out === before && before.trim()) alert("No Malayalam word found for this remark. Type it in Malayalam, or use simpler words.");
+          rows[i].remark = out;
+          if (inp) inp.value = out;
+        };
         else el.onchange = () => { rows[i][f] = f === "qty" ? (parseFloat(el.value) || 0) : el.value; };
       });
     }
@@ -8242,8 +8293,8 @@ Eggs 75.00
       if (!good.length) { status("ചേർക്കാൻ ഇനങ്ങൾ ഇല്ല"); return; }
       good.forEach(r => {
         const ex = orderItems.find(o => o.name.toLowerCase() === r.name.toLowerCase());
-        if (ex) { ex.qty = r.qty; ex.unit = r.unit; }
-        else orderItems.push({ name: r.name, qty: r.qty, unit: r.unit, remark: "" });
+        if (ex) { ex.qty = r.qty; ex.unit = r.unit; if (r.remark) ex.remark = r.remark; }
+        else orderItems.push({ name: r.name, qty: r.qty, unit: r.unit, remark: r.remark || "" });
       });
       orderSave(); orderRender(); close();
       alert("✔ " + good.length + " ഇനങ്ങൾ ഓർഡറിൽ ചേർത്തു. ഒന്നുകൂടി പരിശോധിക്കുക.");
@@ -9210,7 +9261,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
 </script>
 <script id="language-headings-fix">
 (function () {
-  var MAP = {"🎬 May I help you?":"🎬 എനിക്ക് സഹായിക്കാമോ?", "Expense":"ചെലവ്", "🛒 Shop Now": "🛒 ഓർഡർ ചെയ്യുക", "Shop": "കട", "Shop sheet": "ഓർഡർ ഷീറ്റ്", "Store selection": "കട തിരഞ്ഞെടുക്കൽ", "Add bill items below (one item per line) or paste the full bill": "താഴെ ബില്ല് ഇനങ്ങൾ ചേർക്കുക (ഓരോ വരിയിലും ഒന്ന്) അല്ലെങ്കിൽ മുഴുവൻ ബില്ലും പേസ്റ്റ് ചെയ്യുക", "Store name (saved permanently)": "കടയുടെ പേര് (സ്ഥിരമായി സേവ് ചെയ്യും)", "Bill date": "ബിൽ തീയതി", "Payment status": "പണമടയ്ക്കൽ നില", "Set alarm for amount (trigger when total >= amount)": "തുകയ്ക്ക് അലാറം സെറ്റ് ചെയ്യുക (ആകെ തുക ≥ തുക ആകുമ്പോൾ)", "Grand Total (All Bills)": "മൊത്തം തുക (എല്ലാ ബില്ലുകളും)", "Unpaid Bills · Total": "അടയ്ക്കാത്ത ബില്ലുകൾ · ആകെ", "Paid Bills · Total": "അടച്ച ബില്ലുകൾ · ആകെ", "Paid Bills Report": "അടച്ച ബില്ലുകളുടെ റിപ്പോർട്ട്", "Saved stores:": "സേവ് ചെയ്ത കടകൾ:", "Choose date": "തീയതി തിരഞ്ഞെടുക്കുക", "Choose week": "ആഴ്ച തിരഞ്ഞെടുക്കുക", "Choose month": "മാസം തിരഞ്ഞെടുക്കുക", "Currency symbol": "കറൻസി ചിഹ്നം", "Monthly Expense Budget": "മാസ ചെലവ് ബജറ്റ്", "Monthly limit": "മാസ പരിധി", "Expense type": "ചെലവിന്റെ തരം", "Amount": "തുക", "Payment method": "പണമടയ്ക്കുന്ന രീതി", "Date": "തീയതി", "Notes": "കുറിപ്പുകൾ", "Attach bills": "ബില്ലുകൾ അറ്റാച്ച് ചെയ്യുക", "Month": "മാസം", "Alarm Active — Reasons:": "അലാറം സജീവം — കാരണങ്ങൾ:", "ALARM ACTIVE!": "അലാറം സജീവം!", "My Documents and Expenses": "എന്റെ രേഖകളും ചെലവുകളും", "Person name": "വ്യക്തിയുടെ പേര്", "Document name (click or type first letter)": "രേഖയുടെ പേര് (ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ ആദ്യ അക്ഷരം ടൈപ്പ് ചെയ്യുക)", "Expiry date":"കാലാവധി തീയതി", "Notify days before":"ദിവസം മുമ്പ് അറിയിക്കുക", "Attach / Photo":"അറ്റാച്ച് / ഫോട്ടോ", "Attach":"അറ്റാച്ച്", "📎 Attach":"📎 അറ്റാച്ച്", "📷 Photo":"📷 ഫോട്ടോ", "Document expiry date": "രേഖയുടെ കാലാവധി തീയതി", "Remind the date before": "തീയതിക്ക് മുമ്പ് ഓർമ്മിപ്പിക്കുക", "Attach document / scan / photo": "രേഖ / സ്കാൻ / ഫോട്ടോ അറ്റാച്ച് ചെയ്യുക", "Attach Document": "രേഖ അറ്റാച്ച് ചെയ്യുക", "Manual entry": "കൈകൊണ്ട് നൽകുക", "Bill payment type": "ബിൽ പണമടയ്ക്കുന്ന തരം", "Paid Receipt": "പണമടച്ച രസീത്", "Attach bill / document": "ബിൽ / രേഖ അറ്റാച്ച് ചെയ്യുക", "Attach Bill / Doc": "ബിൽ / രേഖ അറ്റാച്ച് ചെയ്യുക", "Payment date": "പണമടച്ച തീയതി", "Payment Reminder Report": "പണമടയ്ക്കൽ ഓർമ്മപ്പെടുത്തൽ റിപ്പോർട്ട്", "Event type (click or type first letter)": "ഇവന്റിന്റെ തരം (ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ ആദ്യ അക്ഷരം ടൈപ്പ് ചെയ്യുക)", "Event date": "ഇവന്റ് തീയതി", "Attach Documents": "രേഖകൾ അറ്റാച്ച് ചെയ്യുക", "Venue / notes": "സ്ഥലം / കുറിപ്പുകൾ", "🏥 Hospital & Medicine": "🏥 ആശുപത്രിയും മരുന്നും", "Medicines & bills": "മരുന്നുകളും ബില്ലുകളും", "🎓 School": "🎓 സ്കൂൾ", "+ Add child": "+ കുട്ടിയെ ചേർക്കുക", "Class teachers & subject teachers": "ക്ലാസ് അധ്യാപകരും വിഷയ അധ്യാപകരും", "Time table": "സമയക്രമം", "Progress card": "പുരോഗതി കാർഡ്", "Mark sheets": "മാർക്ക് ഷീറ്റുകൾ", "Holidays": "അവധികൾ", "Fee": "ഫീസ്", "📊 Reports": "📊 റിപ്പോർട്ടുകൾ", "Are you sure you need to delete?": "ഇല്ലാതാക്കണമെന്ന് ഉറപ്പാണോ?"};
+  var MAP = {"Bill from Shop":"കടയിൽ നിന്നുള്ള ബിൽ", "Order To Shop":"കടയിലേക്ക് ഓർഡർ", "Documents":"രേഖകൾ", "Reports":"റിപ്പോർട്ടുകൾ", "Invoices":"ഇൻവോയ്സുകൾ", "Expense":"ചെലവ്", "🎬 May I help you?":"🎬 എനിക്ക് സഹായിക്കാമോ?", "Expense":"ചെലവ്", "🛒 Shop Now": "🛒 ഓർഡർ ചെയ്യുക", "Shop": "കട", "Shop sheet": "ഓർഡർ ഷീറ്റ്", "Store selection": "കട തിരഞ്ഞെടുക്കൽ", "Add bill items below (one item per line) or paste the full bill": "താഴെ ബില്ല് ഇനങ്ങൾ ചേർക്കുക (ഓരോ വരിയിലും ഒന്ന്) അല്ലെങ്കിൽ മുഴുവൻ ബില്ലും പേസ്റ്റ് ചെയ്യുക", "Store name (saved permanently)": "കടയുടെ പേര് (സ്ഥിരമായി സേവ് ചെയ്യും)", "Bill date": "ബിൽ തീയതി", "Payment status": "പണമടയ്ക്കൽ നില", "Set alarm for amount (trigger when total >= amount)": "തുകയ്ക്ക് അലാറം സെറ്റ് ചെയ്യുക (ആകെ തുക ≥ തുക ആകുമ്പോൾ)", "Grand Total (All Bills)": "മൊത്തം തുക (എല്ലാ ബില്ലുകളും)", "Unpaid Bills · Total": "അടയ്ക്കാത്ത ബില്ലുകൾ · ആകെ", "Paid Bills · Total": "അടച്ച ബില്ലുകൾ · ആകെ", "Paid Bills Report": "അടച്ച ബില്ലുകളുടെ റിപ്പോർട്ട്", "Saved stores:": "സേവ് ചെയ്ത കടകൾ:", "Choose date": "തീയതി തിരഞ്ഞെടുക്കുക", "Choose week": "ആഴ്ച തിരഞ്ഞെടുക്കുക", "Choose month": "മാസം തിരഞ്ഞെടുക്കുക", "Currency symbol": "കറൻസി ചിഹ്നം", "Monthly Expense Budget": "മാസ ചെലവ് ബജറ്റ്", "Monthly limit": "മാസ പരിധി", "Expense type": "ചെലവിന്റെ തരം", "Amount": "തുക", "Payment method": "പണമടയ്ക്കുന്ന രീതി", "Date": "തീയതി", "Notes": "കുറിപ്പുകൾ", "Attach bills": "ബില്ലുകൾ അറ്റാച്ച് ചെയ്യുക", "Month": "മാസം", "Alarm Active — Reasons:": "അലാറം സജീവം — കാരണങ്ങൾ:", "ALARM ACTIVE!": "അലാറം സജീവം!", "My Documents and Expenses": "എന്റെ രേഖകളും ചെലവുകളും", "Person name": "വ്യക്തിയുടെ പേര്", "Document name (click or type first letter)": "രേഖയുടെ പേര് (ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ ആദ്യ അക്ഷരം ടൈപ്പ് ചെയ്യുക)", "Expiry date":"കാലാവധി തീയതി", "Notify days before":"ദിവസം മുമ്പ് അറിയിക്കുക", "Attach / Photo":"അറ്റാച്ച് / ഫോട്ടോ", "Attach":"അറ്റാച്ച്", "📎 Attach":"📎 അറ്റാച്ച്", "📷 Photo":"📷 ഫോട്ടോ", "Document expiry date": "രേഖയുടെ കാലാവധി തീയതി", "Remind the date before": "തീയതിക്ക് മുമ്പ് ഓർമ്മിപ്പിക്കുക", "Attach document / scan / photo": "രേഖ / സ്കാൻ / ഫോട്ടോ അറ്റാച്ച് ചെയ്യുക", "Attach Document": "രേഖ അറ്റാച്ച് ചെയ്യുക", "Manual entry": "കൈകൊണ്ട് നൽകുക", "Bill payment type": "ബിൽ പണമടയ്ക്കുന്ന തരം", "Paid Receipt": "പണമടച്ച രസീത്", "Attach bill / document": "ബിൽ / രേഖ അറ്റാച്ച് ചെയ്യുക", "Attach Bill / Doc": "ബിൽ / രേഖ അറ്റാച്ച് ചെയ്യുക", "Payment date": "പണമടച്ച തീയതി", "Payment Reminder Report": "പണമടയ്ക്കൽ ഓർമ്മപ്പെടുത്തൽ റിപ്പോർട്ട്", "Event type (click or type first letter)": "ഇവന്റിന്റെ തരം (ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ ആദ്യ അക്ഷരം ടൈപ്പ് ചെയ്യുക)", "Event date": "ഇവന്റ് തീയതി", "Attach Documents": "രേഖകൾ അറ്റാച്ച് ചെയ്യുക", "Venue / notes": "സ്ഥലം / കുറിപ്പുകൾ", "🏥 Hospital & Medicine": "🏥 ആശുപത്രിയും മരുന്നും", "Medicines & bills": "മരുന്നുകളും ബില്ലുകളും", "🎓 School": "🎓 സ്കൂൾ", "+ Add child": "+ കുട്ടിയെ ചേർക്കുക", "Class teachers & subject teachers": "ക്ലാസ് അധ്യാപകരും വിഷയ അധ്യാപകരും", "Time table": "സമയക്രമം", "Progress card": "പുരോഗതി കാർഡ്", "Mark sheets": "മാർക്ക് ഷീറ്റുകൾ", "Holidays": "അവധികൾ", "Fee": "ഫീസ്", "📊 Reports": "📊 റിപ്പോർട്ടുകൾ", "Are you sure you need to delete?": "ഇല്ലാതാക്കണമെന്ന് ഉറപ്പാണോ?"};
   function current() {
     try { return localStorage.getItem("luluShoppingDiaryLang") === "ml" ? "ml" : "en"; } catch (e) { return "en"; }
   }
