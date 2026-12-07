@@ -8094,7 +8094,7 @@ Eggs 75.00
         } else { status("Microphone access is unavailable in this app/browser. Check Android app permissions."); return; }
       } catch (err) {
         const denied = err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
-        status(denied ? "Microphone is blocked for this app." : "Could not access the microphone: " + (err.message || err.name));
+        status((denied ? "Microphone is blocked for this app." : "Could not access the microphone: " + (err.message || err.name)) + " [error: " + (err && err.name) + "]");
         showHelp(!!denied);
         return;
       }
