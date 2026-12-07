@@ -6,6 +6,7 @@ Files:
 - package.json — Capacitor packages
 - .github/workflows/build-apk.yml — GitHub Actions builds the APK
 - resources/icon.png — app icon (1024x1024). Replace this with your own design.
+- scripts/enable-microphone.py — adds Android microphone permission and requests it at app launch during the GitHub build.
 
 ## How to build (GitHub website only)
 1. Create a new repository named LullU-Diary (Public or Private).

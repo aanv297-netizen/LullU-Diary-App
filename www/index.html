@@ -1235,7 +1235,7 @@
 @keyframes expAlarmBlink { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.0); } 50% { box-shadow: 0 0 14px 4px rgba(239,68,68,.75); } }
 .exp-alarm-badge { display:inline-block; margin-top:2px; font-size:10px; font-weight:900; color:#7f1d1d; background:#fef08a; border-radius:999px; padding:1px 7px; }
 </style>
-<style id="hide-report-wa">#repWaBtn{display:none!important}</style>
+
 </head>
 <body>
 <div id="lockScreen" hidden style="position:fixed;inset:0;z-index:99999;background:linear-gradient(150deg,#2b0716,#5a1630 55%,#7e2446);display:flex;align-items:center;justify-content:center;padding:20px;">
@@ -6985,6 +6985,7 @@ Eggs 75.00
     set("receivedTitle", "🧾 Add bill", "🧾 ബിൽ ചേർക്കുക");
     const ob = $("orderHeader") && $("orderHeader").querySelector("strong");
     if (ob) ob.textContent = ml ? "🛒 ഓർഡർ ചെയ്യുക" : "🛒 Order Now";
+    const voiceBtn = $("ordVoiceBtn"); if (voiceBtn) voiceBtn.textContent = "🎤 Voice Order";
     expFillTypes(); expFillPay(); expFillPlaces(); expRender();
   };
   $("expDate").value = todayISO;
@@ -7944,17 +7945,17 @@ Eggs 75.00
       if (modal) return modal;
       modal = document.createElement("div");
       modal.id = "voiceModal";
-      modal.style.cssText = "display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);align-items:flex-end;justify-content:center;";
+      modal.style.cssText = "display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);align-items:center;justify-content:center;padding:12px;";
       modal.innerHTML =
-        '<div style="background:#fff;color:#111;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px;box-sizing:border-box;font-family:inherit">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">🎤 ശബ്ദത്തിൽ ഓർഡർ</b>' +
-        '<select id="vLang" style="padding:6px;border-radius:8px"><option value="ml-IN">മലയാളം</option><option value="en-IN">English</option></select></div>' +
-        '<div style="margin:8px 0;font-size:12px;color:#555">ഉദാ: "പാൽ രണ്ട് കിലോ, മുട്ട പത്ത്, സവാള അര കിലോ"</div>' +
-        '<button id="vMic" type="button" style="width:100%;padding:12px;font-size:16px;border:0;border-radius:10px;background:#16a34a;color:#fff">🎤 സംസാരിക്കുക</button>' +
-        '<div id="vStatus" style="font-size:12px;color:#555;margin:6px 0"></div>' +
-        '<div style="font-size:12px;margin-top:4px"><b>കേട്ടത് (തിരുത്താം):</b></div>' +
+        '<div style="background:#fff;color:#111;width:100%;max-width:680px;height:94vh;max-height:94vh;overflow:auto;border-radius:16px;padding:14px;box-sizing:border-box;font-family:inherit">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">🎤 Voice Order</b>' +
+        '<select id="vLang" style="padding:6px;border-radius:8px"><option value="en-US" selected>English (US)</option><option value="en-GB">English (UK)</option></select></div>' +
+        '<div style="margin:8px 0;font-size:12px;color:#555">Example: "two kilos of milk, ten eggs, half a kilo of onions"</div>' +
+        '<button id="vMic" type="button" style="width:100%;padding:12px;font-size:16px;border:0;border-radius:10px;background:#16a34a;color:#fff">🎤 Start speaking</button>' +
+        '<div id="vStatus" style="font-size:12px;color:#555;margin:6px 0">Tap Start speaking and allow microphone access when your phone asks.</div>' +
+        '<div style="font-size:12px;margin-top:4px"><b>Recognized words (you can edit):</b></div>' +
         '<textarea id="vText" rows="3" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px"></textarea>' +
-        '<div style="font-size:12px;margin-top:8px"><b>ഓർഡർ ലിസ്റ്റ്:</b></div>' +
+        '<div style="font-size:12px;margin-top:8px"><b>Order list:</b></div>' +
         '<div id="vRows" style="margin-top:4px"></div>' +
         '<div id="vUnk" style="font-size:12px;color:#b45309;margin-top:6px"></div>' +
         '<div style="font-weight:bold;margin:10px 0 6px">ശരിയാണോ?</div>' +
@@ -8006,9 +8007,21 @@ Eggs 75.00
         else el.onchange = () => { rows[i][f] = f === "qty" ? (parseFloat(el.value) || 0) : el.value; };
       });
     }
-    function start() {
+    async function start() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { status("ഈ ബ്രൗസറിൽ ശബ്ദം ലഭ്യമല്ല. Chrome ഉപയോഗിക്കുക, അല്ലെങ്കിൽ കീബോർഡിലെ 🎤 ഉപയോഗിച്ച് താഴെ പറയുക."); q("vText").focus(); return; }
+      if (!SR) { status("Speech recognition is not supported in this browser. Open this app in Chrome over HTTPS."); q("vText").focus(); return; }
+      if (!window.isSecureContext) { status("Microphone access requires HTTPS. Open the installed app from its secure HTTPS address."); return; }
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+          stream.getTracks().forEach(track => track.stop());
+        } else { status("Microphone access is unavailable in this app/browser. Check Android app permissions."); return; }
+      } catch (err) {
+        status(err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")
+          ? "Microphone permission is blocked. Allow Microphone in your phone Settings > Apps > this app > Permissions, then reopen this screen."
+          : "Could not access the microphone: " + (err.message || err.name));
+        return;
+      }
       rec = new SR();
       rec.lang = q("vLang").value; rec.continuous = true; rec.interimResults = true;
       const base = q("vText").value ? q("vText").value.trim() + " " : "";
@@ -8025,12 +8038,12 @@ Eggs 75.00
         status(e.error === "not-allowed" || e.error === "service-not-allowed" ? "മൈക്ക് അനുമതി നൽകുക (Allow microphone)." :
           e.error === "no-speech" ? "ശബ്ദം കേട്ടില്ല, വീണ്ടും ശ്രമിക്കുക." : "പിശക്: " + e.error);
       };
-      rec.onend = () => { listening = false; q("vMic").textContent = "🎤 സംസാരിക്കുക"; q("vMic").style.background = "#16a34a"; q("vText").value = finalText.trim(); refresh(false); };
+      rec.onend = () => { listening = false; q("vMic").textContent = "🎤 Start speaking"; q("vMic").style.background = "#16a34a"; q("vText").value = finalText.trim(); refresh(false); };
       try { rec.start(); listening = true; q("vMic").textContent = "⏹ നിർത്തുക"; q("vMic").style.background = "#dc2626"; status("കേൾക്കുന്നു… ഇനങ്ങൾ പറയൂ"); }
       catch (e) { status("തുടങ്ങാനായില്ല: " + e.message); }
     }
     function stop() { try { rec && rec.stop(); } catch (e) { } }
-    function open() { build(); modal.style.display = "flex"; q("vText").value = ""; finalText = ""; status(""); refresh(false); }
+    function open() { build(); modal.style.display = "flex"; q("vText").value = ""; finalText = ""; q("vLang").value = "en-US"; status(""); refresh(false); }
     function close() { stop(); if (modal) modal.style.display = "none"; }
     function addAll() {
       const good = rows.filter(r => r.qty > 0);
@@ -8638,7 +8651,9 @@ Eggs 75.00
     document.body.appendChild(root);
     document.body.appendChild(cover);
     try {
-      await new Promise(function (r) { setTimeout(r, 300); });
+      await new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); });
+      if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+      cover.remove();
       const name = 'LULLU_DIARY_' + reportTitle().replace(/[^A-Za-z0-9]+/g, '_') + '.pdf';
       const blob = await window.html2pdf().set({
         margin: 8, filename: name,
@@ -8649,6 +8664,17 @@ Eggs 75.00
       }).from(root).outputPdf('blob');
       return { blob: blob, name: name };
     } finally { root.remove(); cover.remove(); }
+  }
+  function exportReportExcel() {
+    const rows = getRows();
+    const currency = ($('currency') && $('currency').value.trim()) || "₹";
+    const escX = v => String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const body = rows.map((r,i) => `<tr><td>${i+1}</td><td>${escX(r.date)}</td><td>${escX(r.description)}</td><td>${escX(r.status)}</td><td>${Number(r.amount||0).toFixed(2)}</td></tr>`).join("");
+    const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><table border="1"><tr><th colspan="5">LULLU DIARY - ${escX(reportTitle())}</th></tr><tr><th>#</th><th>Date</th><th>Description</th><th>Status</th><th>Amount (${escX(currency)})</th></tr>${body}<tr><td colspan="4">Grand Total</td><td>${rows.reduce((a,r)=>a+Number(r.amount||0),0).toFixed(2)}</td></tr></table></body></html>`;
+    const blob = new Blob(["\\ufeff",html],{type:"application/vnd.ms-excel;charset=utf-8"});
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href=url; a.download="LULLU_DIARY_"+reportTitle().replace(/[^A-Za-z0-9]+/g,"_")+".xls";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),5000);
   }
   async function saveReportPdf() {
     const ml = langNow() === 'ml';
@@ -8701,10 +8727,10 @@ Eggs 75.00
     const lbl = document.createElement('strong'); lbl.id = 'repInlineLbl'; lbl.style.cssText = 'font-size:12px;color:#7e2446;';
     const prn = document.createElement('button'); prn.id = 'repInlinePrint'; prn.type = 'button'; prn.className = 'btn secondary sm';
     prn.style.cssText = 'padding:4px 8px;font-size:12px;';
-    const pdfBtn = document.createElement('button'); pdfBtn.id = 'repInlinePdf'; pdfBtn.type = 'button'; pdfBtn.className = 'btn green sm';
+    const pdfBtn = document.createElement('button'); pdfBtn.id = 'sendProfessionalReportBtn'; pdfBtn.type = 'button'; pdfBtn.className = 'btn green sm';
     pdfBtn.style.cssText = 'padding:4px 8px;font-size:12px;';
-    pdfBtn.textContent = langNow()==='ml' ? '💾 PDF സേവ്' : '💾 Save PDF';
-    pdfBtn.onclick = () => saveReportPdf();
+    pdfBtn.textContent = langNow()==='ml' ? '📲 WhatsApp-ൽ അയയ്ക്കുക' : '📲 Send on WhatsApp';
+    pdfBtn.onclick = () => sendReportPdfWhatsApp();
     bar.append(lbl, pdfBtn);
     const fr = document.createElement('iframe'); fr.id = 'repInlineFrame';
     fr.style.cssText = 'width:100%;height:340px;border:0;display:block;background:#fff;';
@@ -8717,12 +8743,12 @@ Eggs 75.00
     wrap.appendChild(box);
     prn.onclick = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { alert(langNow()==='ml' ? 'പ്രിന്റ് ചെയ്യാനായില്ല. ഡൗൺലോഡ് ഉപയോഗിക്കുക.' : 'Could not print here. Please try again in Chrome.'); } };
     const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
-    const send = document.createElement('button'); send.id = 'sendProfessionalReportBtn'; send.type = 'button'; send.className = 'btn whatsapp sm';
-    send.textContent = langNow()==='ml' ? 'WhatsApp-ൽ PDF അയയ്ക്കുക' : 'Send WhatsApp PDF';
-    send.onclick = () => sendReportPdfWhatsApp();
+    const send = document.createElement('button'); send.id = 'repExcelBtn'; send.type = 'button'; send.className = 'btn secondary sm';
+    send.textContent = '📊 Export Excel';
+    send.onclick = () => exportReportExcel();
     row.append(send); wrap.appendChild(row);
     const title = $('reportTitle'); if (title) { title.style.cursor = 'pointer'; }
-    document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => setTimeout(() => { refreshInlineReport(); send.textContent = langNow()==='ml' ? 'WhatsApp-ൽ PDF അയയ്ക്കുക' : 'Send WhatsApp PDF'; }, 0)));
+    document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => setTimeout(() => { refreshInlineReport(); send.textContent = '📊 Export Excel'; }, 0)));
     const rm = $('reportMenu'); if (rm) rm.addEventListener('change', () => { repViewOn = false; setTimeout(refreshInlineReport, 0); });
     ['repPeriod','repMonth','repWeek','repDay','repFrom','repTo'].forEach(id => { const el = $(id); if (el) el.addEventListener('change', () => setTimeout(refreshInlineReport, 0)); });
     const srch = $('repSearch'); if (srch) srch.addEventListener('input', () => setTimeout(refreshInlineReport, 0));
