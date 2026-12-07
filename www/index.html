@@ -1238,6 +1238,24 @@
 .exp-alarm-badge { display:inline-block; margin-top:2px; font-size:10px; font-weight:900; color:#7f1d1d; background:#fef08a; border-radius:999px; padding:1px 7px; }
 </style>
 
+<style id="hide-empty-stores">
+/* Hide the Saved stores bar when it has no store chips */
+#savedStoresBar:not(:has(#savedStoresChips > *)) { display: none !important; }
+</style>
+<style id="hide-empty-bars">
+#alphaBar:empty, #itemPick:empty { display: none !important; }
+/* Remove empty boxes in the Bill from Shop paste area */
+#receivedBody div:empty, #billDetailsBody > div:empty { display: none !important; }
+/* Empty label row above the Bill from Shop paste box */
+#billDetailsBody > div:first-child { display: none !important; }
+</style>
+<style id="hide-shop-pics">
+/* Remove the small shop pictures in Bill from Shop and Order To Shop */
+#addBillSection > .card-title > .title-badge,
+#icoShop,
+#orderBox > .card-title > .title-badge,
+#orderBox .fld-icon { display: none !important; }
+</style>
 </head>
 <body>
 <body>
@@ -1266,7 +1284,7 @@
         </div>
         <div>
           <h1 id="appTitle">LULLU DIARY</h1>
-          <p id="appSubtitle">Orders, Documents &amp; Expenses included in this diary</p>
+          <p id="appSubtitle">Shops, Documents &amp; Expenses included in this diary</p>
           <div style="margin-top:8px;">
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
@@ -1279,14 +1297,14 @@
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <div class="quick-nav-group" role="group" aria-label="Main shortcuts">
-<button class="quick-icon-btn doc-btn" id="mainAddBillBtn" type="button" aria-label="Add Bill">
+<button class="quick-icon-btn doc-btn" id="mainAddBillBtn" type="button" aria-label="Bill from Shop">
             <svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3h9l4 4v14H6V3Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 3v5h5M9 13h7M9 17h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <span>Add Bill</span>
+            <span>Bill from Shop</span>
             <small id="mainUnpaidAmount" class="tile-amt">₹0.00</small>
           </button>
-<button class="quick-icon-btn exp-btn" id="mainOrderBtn" type="button" aria-label="Order">
+<button class="quick-icon-btn exp-btn" id="mainOrderBtn" type="button" aria-label="Order To Shop">
             <svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="20" r="1.5" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="20" r="1.5" stroke="currentColor" stroke-width="2"/><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 7H6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>Order</span>
+            <span>Order To Shop</span>
           </button>
 <button class="quick-icon-btn pay-btn" id="mainInvoicesBtn" type="button" aria-label="Invoices">
             <svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -1364,17 +1382,17 @@
         <label for="raw" id="lblRaw" style="margin:0">Add bill items below (one item per line) or paste the full bill</label>
         <button class="btn whatsapp sm" id="openWhatsappPaste" type="button">Open WhatsApp</button>
       </div>
-      <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center;flex-wrap:wrap;">
-        <button class="btn secondary sm" id="pasteAttachBtn" type="button">📎 Attach</button>
-        <button class="btn secondary sm" id="addStoreTopBtn" type="button">🏪 Add store</button>
-        <button class="btn secondary sm" id="pasteToggleBtn" type="button" hidden>+</button>
-        <span id="pasteMenu" hidden><button class="btn secondary sm" id="pasteClipBtn" type="button" hidden>Paste</button></span>
-      </div>
 <textarea id="raw" placeholder="Enter or paste the bill items here, one item per line. Example:
 Apples 120.00
 Tomatoes - 45.50
 Eggs 75.00
 2 x Milk 28.00"></textarea>
+      <div style="display:flex;gap:8px;margin:8px 0;align-items:center;flex-wrap:wrap;">
+        <button class="btn secondary sm" id="pasteAttachBtn" type="button">📎 Attach</button>
+        <button class="btn secondary sm" id="addStoreTopBtn" type="button">🏪 Add store</button>
+        <button class="btn secondary sm" id="pasteToggleBtn" type="button" hidden>+</button>
+        <span id="pasteMenu" hidden><button class="btn secondary sm" id="pasteClipBtn" type="button" hidden>Paste</button></span>
+      </div>
             <div class="attach-bill-box" id="attachBillBox" style="margin-top:12px;padding:12px 14px;border:1px dashed #cbd5e1;border-radius:12px;background:#faf8f5;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <button class="btn green sm" id="billEnterBtn" type="button" style="margin:0;">ENTER</button>
@@ -1453,7 +1471,7 @@ Eggs 75.00
             <th id="thItem">Item name</th>
             <th class="num" id="thQty">Qty</th>
             <th class="num" id="thPrice">Unit price</th>
-            <th class="num">Line total</th>
+            <th class="num">Line total</th><th style="width:44px"></th>
             </tr>
         </thead>
         <tbody id="preview"></tbody>
@@ -1467,7 +1485,7 @@ Eggs 75.00
   </section>
       <div id="orderBox" style="margin-top:14px;border:1px solid #e3d8cf;border-radius:14px;padding:12px;background:#fffdfb;">
         <div id="orderHeader" style="display:flex;justify-content:space-between;align-items:center;gap:6px;cursor:pointer;">
-          <strong style="font-size:15px;">🛒 Order Now</strong>
+          <strong style="font-size:15px;">🛒 Shop Now</strong>
           <span id="ordUnpaidAmt" hidden style="padding:3px 10px;border-radius:999px;background:#fdf2d6;color:#94550d;border:1px solid #f0d18a;font-size:12px;font-weight:800;white-space:nowrap;">Unpaid: ₹ 0.00</span>
           <span style="display:inline-flex;align-items:center;gap:8px;">
             <button class="btn secondary sm" id="goInvoicesBtn" type="button" style="padding:4px 10px;font-size:12px;">🧾 Invoices</button>
@@ -1491,7 +1509,7 @@ Eggs 75.00
             <input id="ordAttachInput" type="file" accept="image/*" style="display:none">
           </div>
           <div style="margin-top:10px;">
-            <strong style="font-size:13px;">Order sheet</strong>
+            <strong style="font-size:13px;">Shop sheet</strong>
             <div id="orderSheet" style="margin-top:6px;"></div>
           </div>
           <div style="margin-top:12px;padding-top:10px;border-top:1px solid #e3d8cf;">
@@ -1531,6 +1549,7 @@ Eggs 75.00
       <button class="btn secondary sm section-toggle-btn" id="toggleSavedBillsBtn" type="button" style="display:none">View all bills</button>
     </h2>
     <div id="savedBillsBody" hidden>
+
       <div style="margin-bottom:12px;padding:10px 14px;border-radius:12px;background:#f8ece8;border:1px solid #e5dcd5;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <strong id="savedGrandTotalLbl" style="font-size:14px;color:var(--primary-dark);">Grand Total (All Bills)</strong> <span id="savedGrandTotalVal" style="font-size:14px;font-weight:900;color:var(--primary-dark);">₹ 0.00</span>
@@ -2694,17 +2713,17 @@ Eggs 75.00
     function payTotalAmountAcrossBills() {
     const unpaidBills = Array.isArray(bills) ? bills.filter(b => !b.paid && Number(b.total || 0) > 0) : [];
     const total = unpaidBills.reduce((sum, b) => sum + Number(b.total || 0), 0);
-    if (!unpaidBills.length || total <= 0) {
-      alert(lang === "ml" ? "അടയ്ക്കാൻ ബാക്കി തുക ഒന്നും ഇല്ല." : "No unpaid balance remaining.");
-      return;
-    }
-    // Ask GPay or Cash first, then record the full unpaid amount with that method.
-    const shopForPay = unpaidBills[0].shop;
+    const shopForPay = unpaidBills.length ? unpaidBills[0].shop : currentStoreName();
     const pickFn = window.__askPayMethod;
-    if (typeof pickFn !== "function") { payTotalWithMethod("cash", true); return; }
+    if (typeof pickFn !== "function") {
+      if (!unpaidBills.length) { alert(lang === "ml" ? "അടയ്ക്കാൻ ബാക്കി തുക ഒന്നും ഇല്ല." : "No unpaid balance remaining."); return; }
+      payTotalWithMethod("cash", true); return;
+    }
+    // Pick GPay or Cash. GPay opens straight away, inside the same tap, so the phone allows it.
     pickFn(pm => {
-      if (pm === "gpay") setTimeout(() => launchGPay(shopForPay, total, "Full unpaid balance"), 400);
-      payTotalWithMethod(pm, true);
+      if (pm === "gpay") launchGPay(shopForPay, total, "Full unpaid balance");
+      if (unpaidBills.length) { payTotalWithMethod(pm, true); return; }
+      if (pm !== "gpay") alert(lang === "ml" ? "അടയ്ക്കാൻ ബാക്കി തുക ഒന്നും ഇല്ല." : "No unpaid balance remaining.");
     });
   }
   function payTotalWithMethod(pm, useFullBalance) {
@@ -2867,11 +2886,26 @@ Eggs 75.00
     return `${$("currency").value.trim() || "₹"} ${Number(n || 0).toFixed(2)}`;
   }
 
+  // Header lines in a copied WhatsApp bill (holder name, bill date, phone, shop) are not items.
+  const HEADER_START = /^(name|holder|customer|client|party|bill\s*date|date|shop|store|phone|mob|mobile|ph|invoice|bill\s*no|time|address|ഹോൾഡർ|പേര്|തീയതി|ഫോൺ|ബിൽ\s*തീയതി)\b/i;
+  function isHeaderLine(s) {
+    if (HEADER_START.test(s)) return true;
+    if (/\b(bill\s*date|date)\b/i.test(s)) return true;
+    if (/\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}/.test(s)) return true;   // any date
+    if (/\d{8,}/.test(s)) return true;                                    // phone number
+    return false;
+  }
   function parseLine(line) {
-    let s = line.trim();
+    let s = String(line || "").trim();
+    // Remove the WhatsApp copy prefix, e.g. "[12/07/2026, 6:30 PM] Ramesh: "
+    s = s.replace(/^\[[^\]]*\]\s*[^:\]]+:\s*/, "").trim();
     if (!s) return null;
+    if (isHeaderLine(s)) return null;
     let m = s.match(/^(\d+(?:\.\d+)?)\s*[x×*]\s*(.+?)\s+(?:[-:=]\s*)?(\d+(?:\.\d{1,2})?)\s*$/i);
     if (m) return { name: m[2].trim(), qty: Number(m[1]), price: Number(m[3]) };
+    // item, quantity, price  e.g. "Rice 2 60", "Milk 2 x 28", "Rice 2 kg 60"
+    m = s.match(/^(.+?)\s+(\d+(?:\.\d+)?)(?:\s*(?:kg|g|ltr|l|pcs|nos|no|x|×|\*)\b\.?)?(?:\s+|\s*[-:=]\s*)(?:₹|Rs\.?|INR)?\s*(\d+(?:\.\d{1,2})?)$/i);
+    if (m && !/\d/.test(m[1].slice(-1))) return { name: m[1].trim(), qty: Number(m[2]), price: Number(m[3]) };
     m = s.match(/^(.+?)\s*(?:[-:=]\s*|\s+)(?:₹|Rs\.?|INR)?\s*(\d+(?:\.\d{1,2})?)\s*(?:₹|Rs\.?|INR)?$/i);
     if (m) {
       let name = m[1].trim().replace(/[\s:=-]+$/, "");
@@ -2921,18 +2955,33 @@ Eggs 75.00
   }
   function renderPreview(showWindow = false) {
     $("preview").innerHTML = "";
-    draft.forEach((it) => {
+    const cellInput = (type, value, width, step, onChange) => {
+      const inp = document.createElement("input");
+      inp.type = type; inp.value = value;
+      if (step) { inp.step = step; inp.min = "0"; }
+      inp.style.cssText = "width:" + width + ";padding:6px;border:1px solid #ccc;border-radius:6px;font-size:15px;";
+      inp.onchange = () => onChange(inp.value);
+      return inp;
+    };
+    draft.forEach((it, idx) => {
       const tr = document.createElement("tr");
       const name = document.createElement("td");
       const qty = document.createElement("td");
       const price = document.createElement("td");
       const lineTotal = document.createElement("td");
+      const delCell = document.createElement("td");
       const q = Number(it.qty) || 0;
       const p = Number(it.price) || 0;
-      name.textContent = it.name;
-      qty.textContent = String(q);
+      const redraw = () => renderPreview(!$("previewCard").hidden);
+      name.appendChild(cellInput("text", it.name, "100%", null, v => { it.name = v.trim() || it.name; redraw(); }));
+      qty.appendChild(cellInput("number", q, "70px", "0.25", v => { it.qty = Number(v) || 0; redraw(); }));
       qty.className = "num";
-      price.textContent = money(p);
+      price.appendChild(cellInput("number", p, "90px", "0.01", v => { it.price = Number(v) || 0; redraw(); }));
+      const delBtn = document.createElement("button");
+      delBtn.type = "button"; delBtn.className = "btn secondary sm"; delBtn.textContent = "✕";
+      delBtn.title = "Delete item";
+      delBtn.onclick = () => { draft.splice(idx, 1); redraw(); };
+      delCell.appendChild(delBtn);
       const ch = priceChange(it.name, p);
       if (ch && Math.abs(ch.diff) >= 0.005) {
         const note = document.createElement("div");
@@ -2943,7 +2992,7 @@ Eggs 75.00
       price.className = "num";
       lineTotal.textContent = money(q * p);
       lineTotal.className = "num";
-      tr.append(name, qty, price, lineTotal);
+      tr.append(name, qty, price, lineTotal, delCell);
       $("preview").appendChild(tr);
     });
 
@@ -7010,7 +7059,7 @@ Eggs 75.00
     const recBody = document.createElement("div");
     recBody.id = "receivedBody";
     recBody.hidden = true;
-    [$("pasteAttachBtn").parentElement, $("raw"), $("attachBillBox"), $("rawHint"), $("parse").parentElement, $("multiPreview"), $("previewCard")]
+    [$("raw"), $("pasteAttachBtn").parentElement, $("attachBillBox"), $("rawHint"), $("parse").parentElement, $("multiPreview"), $("previewCard")]
       .forEach(el => { if (el) recBody.appendChild(el); });
     rec.append(recBody); const oh = $("orderHeader"); oh.insertBefore(head, oh.lastElementChild);
     body.insertBefore(rec, orderBox.nextSibling);
@@ -7043,7 +7092,7 @@ Eggs 75.00
     set("lblExpCount", "Entries", "എണ്ണം");
     set("receivedTitle", "🧾 Add bill", "🧾 ബിൽ ചേർക്കുക");
     const ob = $("orderHeader") && $("orderHeader").querySelector("strong");
-    if (ob) ob.textContent = ml ? "🛒 ഓർഡർ ചെയ്യുക" : "🛒 Order Now";
+    if (ob) ob.textContent = ml ? "🛒 ഓർഡർ ചെയ്യുക" : "🛒 Shop Now";
     const voiceBtn = $("ordVoiceBtn"); if (voiceBtn) voiceBtn.textContent = "🎤 Voice Order";
     expFillTypes(); expFillPay(); expFillPlaces(); expRender();
   };
@@ -8104,15 +8153,18 @@ Eggs 75.00
         await P.removeAllListeners();
         await P.addListener("partialResults", d => {
           const t = d && d.matches && d.matches[0] ? d.matches[0] : "";
-          q("vText").value = finalText + t; refresh(false);
+          q("vText").value = finalText + t;
+          if (t) status("ഞാൻ കേട്ടത്: " + t);
+          refresh(false);
         });
         listening = true;
         q("vMic").textContent = "⏹ നിർത്തുക"; q("vMic").style.background = "#dc2626";
         status("കേൾക്കുന്നു… ഇനങ്ങൾ പറയൂ");
         const res = await P.start({ language: q("vLang").value, maxResults: 1, partialResults: true, popup: false });
         if (res && res.matches && res.matches[0]) finalText += res.matches[0] + " ";
+        else status("ഒന്നും കേട്ടില്ല. Phone-ൽ മൈക്കിനോട് അടുത്ത് പറയുക, അല്ലെങ്കിൽ ബോക്സിൽ ടൈപ്പ് ചെയ്യുക. (Nothing heard.)");
       } catch (e) {
-        status("Microphone error: " + ((e && e.message) || e));
+        status("Speech error: " + ((e && e.message) || e) + ". Type the items in the box below.");
       } finally {
         listening = false;
         q("vMic").textContent = "🎤 Start speaking"; q("vMic").style.background = "#16a34a";
@@ -8542,7 +8594,11 @@ Eggs 75.00
   $("mainAddBillBtn").onclick = () => {
     const r = $("receivedBody"), order = $("orderBody");
     if (!r || !order) { go($("addBillSection")); window.scrollTo({top:0,behavior:"smooth"}); return; }
-    const open = r.hidden; closeAll();
+    // Decide open/closed from the outer box too: another window (Documents, Reports, Invoices)
+    // can hide the outer box, and then Add Bill must open again instead of closing.
+    const rb = $("receivedBox");
+    const isShown = !r.hidden && (!rb || (!rb.hidden && rb.style.display !== "none"));
+    const open = !isShown; closeAll();
     if (open) {
       r.hidden = false;
       if ($("receivedBox")) $("receivedBox").style.display = "block";
@@ -8920,6 +8976,26 @@ Eggs 75.00
   else place();
 })();
 </script>
+<script id="unpaid-row-down">
+/* Bill from Shop: Unpaid amount and PAY · GPay go right after the ENTER button. */
+(function () {
+  function place() {
+    var enter = document.getElementById("billEnterBtn");
+    var unpaid = document.getElementById("ordUnpaidAmt");
+    var pay = document.getElementById("paySavedGrandTotalBtn");
+    if (!enter || !unpaid || document.getElementById("unpaidInBill")) return;
+    var row = document.createElement("div");
+    row.id = "unpaidInBill";
+    row.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;";
+    unpaid.hidden = false;
+    row.appendChild(unpaid);
+    if (pay) { pay.style.padding = "4px 12px"; pay.style.fontSize = "12px"; pay.style.margin = "0"; row.appendChild(pay); }
+    enter.parentElement.after(row);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", place);
+  else place();
+})();
+</script>
 </body>
 </html>
 <style id="fixed-gold-main-icon-labels">
@@ -9113,7 +9189,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
 </script>
 <script id="language-headings-fix">
 (function () {
-  var MAP = {"🎬 May I help you?":"🎬 എനിക്ക് സഹായിക്കാമോ?", "Expense":"ചെലവ്", "🛒 Order Now": "🛒 ഓർഡർ ചെയ്യുക", "Order sheet": "ഓർഡർ ഷീറ്റ്", "Store selection": "കട തിരഞ്ഞെടുക്കൽ", "Add bill items below (one item per line) or paste the full bill": "താഴെ ബില്ല് ഇനങ്ങൾ ചേർക്കുക (ഓരോ വരിയിലും ഒന്ന്) അല്ലെങ്കിൽ മുഴുവൻ ബില്ലും പേസ്റ്റ് ചെയ്യുക", "Store name (saved permanently)": "കടയുടെ പേര് (സ്ഥിരമായി സേവ് ചെയ്യും)", "Bill date": "ബിൽ തീയതി", "Payment status": "പണമടയ്ക്കൽ നില", "Set alarm for amount (trigger when total >= amount)": "തുകയ്ക്ക് അലാറം സെറ്റ് ചെയ്യുക (ആകെ തുക ≥ തുക ആകുമ്പോൾ)", "Grand Total (All Bills)": "മൊത്തം തുക (എല്ലാ ബില്ലുകളും)", "Unpaid Bills · Total": "അടയ്ക്കാത്ത ബില്ലുകൾ · ആകെ", "Paid Bills · Total": "അടച്ച ബില്ലുകൾ · ആകെ", "Paid Bills Report": "അടച്ച ബില്ലുകളുടെ റിപ്പോർട്ട്", "Saved stores:": "സേവ് ചെയ്ത കടകൾ:", "Choose date": "തീയതി തിരഞ്ഞെടുക്കുക", "Choose week": "ആഴ്ച തിരഞ്ഞെടുക്കുക", "Choose month": "മാസം തിരഞ്ഞെടുക്കുക", "Currency symbol": "കറൻസി ചിഹ്നം", "Monthly Expense Budget": "മാസ ചെലവ് ബജറ്റ്", "Monthly limit": "മാസ പരിധി", "Expense type": "ചെലവിന്റെ തരം", "Amount": "തുക", "Payment method": "പണമടയ്ക്കുന്ന രീതി", "Date": "തീയതി", "Notes": "കുറിപ്പുകൾ", "Attach bills": "ബില്ലുകൾ അറ്റാച്ച് ചെയ്യുക", "Month": "മാസം", "Alarm Active — Reasons:": "അലാറം സജീവം — കാരണങ്ങൾ:", "ALARM ACTIVE!": "അലാറം സജീവം!", "My Documents and Expenses": "എന്റെ രേഖകളും ചെലവുകളും", "Person name": "വ്യക്തിയുടെ പേര്", "Document name (click or type first letter)": "രേഖയുടെ പേര് (ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ ആദ്യ അക്ഷരം ടൈപ്പ് ചെയ്യുക)", "Expiry date":"കാലാവധി തീയതി", "Notify days before":"ദിവസം മുമ്പ് അറിയിക്കുക", "Attach / Photo":"അറ്റാച്ച് / ഫോട്ടോ", "Attach":"അറ്റാച്ച്", "📎 Attach":"📎 അറ്റാച്ച്", "📷 Photo":"📷 ഫോട്ടോ", "Document expiry date": "രേഖയുടെ കാലാവധി തീയതി", "Remind the date before": "തീയതിക്ക് മുമ്പ് ഓർമ്മിപ്പിക്കുക", "Attach document / scan / photo": "രേഖ / സ്കാൻ / ഫോട്ടോ അറ്റാച്ച് ചെയ്യുക", "Attach Document": "രേഖ അറ്റാച്ച് ചെയ്യുക", "Manual entry": "കൈകൊണ്ട് നൽകുക", "Bill payment type": "ബിൽ പണമടയ്ക്കുന്ന തരം", "Paid Receipt": "പണമടച്ച രസീത്", "Attach bill / document": "ബിൽ / രേഖ അറ്റാച്ച് ചെയ്യുക", "Attach Bill / Doc": "ബിൽ / രേഖ അറ്റാച്ച് ചെയ്യുക", "Payment date": "പണമടച്ച തീയതി", "Payment Reminder Report": "പണമടയ്ക്കൽ ഓർമ്മപ്പെടുത്തൽ റിപ്പോർട്ട്", "Event type (click or type first letter)": "ഇവന്റിന്റെ തരം (ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ ആദ്യ അക്ഷരം ടൈപ്പ് ചെയ്യുക)", "Event date": "ഇവന്റ് തീയതി", "Attach Documents": "രേഖകൾ അറ്റാച്ച് ചെയ്യുക", "Venue / notes": "സ്ഥലം / കുറിപ്പുകൾ", "🏥 Hospital & Medicine": "🏥 ആശുപത്രിയും മരുന്നും", "Medicines & bills": "മരുന്നുകളും ബില്ലുകളും", "🎓 School": "🎓 സ്കൂൾ", "+ Add child": "+ കുട്ടിയെ ചേർക്കുക", "Class teachers & subject teachers": "ക്ലാസ് അധ്യാപകരും വിഷയ അധ്യാപകരും", "Time table": "സമയക്രമം", "Progress card": "പുരോഗതി കാർഡ്", "Mark sheets": "മാർക്ക് ഷീറ്റുകൾ", "Holidays": "അവധികൾ", "Fee": "ഫീസ്", "📊 Reports": "📊 റിപ്പോർട്ടുകൾ", "Are you sure you need to delete?": "ഇല്ലാതാക്കണമെന്ന് ഉറപ്പാണോ?"};
+  var MAP = {"🎬 May I help you?":"🎬 എനിക്ക് സഹായിക്കാമോ?", "Expense":"ചെലവ്", "🛒 Shop Now": "🛒 ഓർഡർ ചെയ്യുക", "Shop": "കട", "Shop sheet": "ഓർഡർ ഷീറ്റ്", "Store selection": "കട തിരഞ്ഞെടുക്കൽ", "Add bill items below (one item per line) or paste the full bill": "താഴെ ബില്ല് ഇനങ്ങൾ ചേർക്കുക (ഓരോ വരിയിലും ഒന്ന്) അല്ലെങ്കിൽ മുഴുവൻ ബില്ലും പേസ്റ്റ് ചെയ്യുക", "Store name (saved permanently)": "കടയുടെ പേര് (സ്ഥിരമായി സേവ് ചെയ്യും)", "Bill date": "ബിൽ തീയതി", "Payment status": "പണമടയ്ക്കൽ നില", "Set alarm for amount (trigger when total >= amount)": "തുകയ്ക്ക് അലാറം സെറ്റ് ചെയ്യുക (ആകെ തുക ≥ തുക ആകുമ്പോൾ)", "Grand Total (All Bills)": "മൊത്തം തുക (എല്ലാ ബില്ലുകളും)", "Unpaid Bills · Total": "അടയ്ക്കാത്ത ബില്ലുകൾ · ആകെ", "Paid Bills · Total": "അടച്ച ബില്ലുകൾ · ആകെ", "Paid Bills Report": "അടച്ച ബില്ലുകളുടെ റിപ്പോർട്ട്", "Saved stores:": "സേവ് ചെയ്ത കടകൾ:", "Choose date": "തീയതി തിരഞ്ഞെടുക്കുക", "Choose week": "ആഴ്ച തിരഞ്ഞെടുക്കുക", "Choose month": "മാസം തിരഞ്ഞെടുക്കുക", "Currency symbol": "കറൻസി ചിഹ്നം", "Monthly Expense Budget": "മാസ ചെലവ് ബജറ്റ്", "Monthly limit": "മാസ പരിധി", "Expense type": "ചെലവിന്റെ തരം", "Amount": "തുക", "Payment method": "പണമടയ്ക്കുന്ന രീതി", "Date": "തീയതി", "Notes": "കുറിപ്പുകൾ", "Attach bills": "ബില്ലുകൾ അറ്റാച്ച് ചെയ്യുക", "Month": "മാസം", "Alarm Active — Reasons:": "അലാറം സജീവം — കാരണങ്ങൾ:", "ALARM ACTIVE!": "അലാറം സജീവം!", "My Documents and Expenses": "എന്റെ രേഖകളും ചെലവുകളും", "Person name": "വ്യക്തിയുടെ പേര്", "Document name (click or type first letter)": "രേഖയുടെ പേര് (ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ ആദ്യ അക്ഷരം ടൈപ്പ് ചെയ്യുക)", "Expiry date":"കാലാവധി തീയതി", "Notify days before":"ദിവസം മുമ്പ് അറിയിക്കുക", "Attach / Photo":"അറ്റാച്ച് / ഫോട്ടോ", "Attach":"അറ്റാച്ച്", "📎 Attach":"📎 അറ്റാച്ച്", "📷 Photo":"📷 ഫോട്ടോ", "Document expiry date": "രേഖയുടെ കാലാവധി തീയതി", "Remind the date before": "തീയതിക്ക് മുമ്പ് ഓർമ്മിപ്പിക്കുക", "Attach document / scan / photo": "രേഖ / സ്കാൻ / ഫോട്ടോ അറ്റാച്ച് ചെയ്യുക", "Attach Document": "രേഖ അറ്റാച്ച് ചെയ്യുക", "Manual entry": "കൈകൊണ്ട് നൽകുക", "Bill payment type": "ബിൽ പണമടയ്ക്കുന്ന തരം", "Paid Receipt": "പണമടച്ച രസീത്", "Attach bill / document": "ബിൽ / രേഖ അറ്റാച്ച് ചെയ്യുക", "Attach Bill / Doc": "ബിൽ / രേഖ അറ്റാച്ച് ചെയ്യുക", "Payment date": "പണമടച്ച തീയതി", "Payment Reminder Report": "പണമടയ്ക്കൽ ഓർമ്മപ്പെടുത്തൽ റിപ്പോർട്ട്", "Event type (click or type first letter)": "ഇവന്റിന്റെ തരം (ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ ആദ്യ അക്ഷരം ടൈപ്പ് ചെയ്യുക)", "Event date": "ഇവന്റ് തീയതി", "Attach Documents": "രേഖകൾ അറ്റാച്ച് ചെയ്യുക", "Venue / notes": "സ്ഥലം / കുറിപ്പുകൾ", "🏥 Hospital & Medicine": "🏥 ആശുപത്രിയും മരുന്നും", "Medicines & bills": "മരുന്നുകളും ബില്ലുകളും", "🎓 School": "🎓 സ്കൂൾ", "+ Add child": "+ കുട്ടിയെ ചേർക്കുക", "Class teachers & subject teachers": "ക്ലാസ് അധ്യാപകരും വിഷയ അധ്യാപകരും", "Time table": "സമയക്രമം", "Progress card": "പുരോഗതി കാർഡ്", "Mark sheets": "മാർക്ക് ഷീറ്റുകൾ", "Holidays": "അവധികൾ", "Fee": "ഫീസ്", "📊 Reports": "📊 റിപ്പോർട്ടുകൾ", "Are you sure you need to delete?": "ഇല്ലാതാക്കണമെന്ന് ഉറപ്പാണോ?"};
   function current() {
     try { return localStorage.getItem("luluShoppingDiaryLang") === "ml" ? "ml" : "en"; } catch (e) { return "en"; }
   }
