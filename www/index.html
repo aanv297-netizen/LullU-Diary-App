@@ -8082,8 +8082,47 @@ Eggs 75.00
         else el.onchange = () => { rows[i][f] = f === "qty" ? (parseFloat(el.value) || 0) : el.value; };
       });
     }
+    // ---- Native speech (Android app): uses the phone's own speech service, not the WebView ----
+    function nativeSR() {
+      try {
+        const cap = window.Capacitor;
+        return (cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.SpeechRecognition) || null;
+      } catch (e) { return null; }
+    }
+    async function startNativeSR() {
+      const P = nativeSR();
+      try {
+        const perm = await P.requestPermissions();
+        if (!perm || perm.speechRecognition !== "granted") {
+          status("Microphone is blocked for this app. [error: NotAllowedError]");
+          showHelp(true);
+          return;
+        }
+        const av = await P.available();
+        if (!av || !av.available) { status("Speech recognition is not available on this phone. Type the items below."); return; }
+        finalText = q("vText").value ? q("vText").value.trim() + " " : "";
+        await P.removeAllListeners();
+        await P.addListener("partialResults", d => {
+          const t = d && d.matches && d.matches[0] ? d.matches[0] : "";
+          q("vText").value = finalText + t; refresh(false);
+        });
+        listening = true;
+        q("vMic").textContent = "⏹ നിർത്തുക"; q("vMic").style.background = "#dc2626";
+        status("കേൾക്കുന്നു… ഇനങ്ങൾ പറയൂ");
+        const res = await P.start({ language: q("vLang").value, maxResults: 1, partialResults: true, popup: false });
+        if (res && res.matches && res.matches[0]) finalText += res.matches[0] + " ";
+      } catch (e) {
+        status("Microphone error: " + ((e && e.message) || e));
+      } finally {
+        listening = false;
+        q("vMic").textContent = "🎤 Start speaking"; q("vMic").style.background = "#16a34a";
+        q("vText").value = finalText.trim(); refresh(false);
+        try { await P.removeAllListeners(); } catch (e) { }
+      }
+    }
     async function start() {
       showHelp(false);
+      if (nativeSR()) { await startNativeSR(); return; }
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) { status("Speech recognition is not supported in this browser. Open this app in Chrome over HTTPS."); q("vText").focus(); return; }
       if (!window.isSecureContext) { status("Microphone access requires HTTPS. Open the installed app from its secure HTTPS address."); return; }
@@ -8118,7 +8157,11 @@ Eggs 75.00
       try { rec.start(); listening = true; q("vMic").textContent = "⏹ നിർത്തുക"; q("vMic").style.background = "#dc2626"; status("കേൾക്കുന്നു… ഇനങ്ങൾ പറയൂ"); }
       catch (e) { status("തുടങ്ങാനായില്ല: " + e.message); }
     }
-    function stop() { try { rec && rec.stop(); } catch (e) { } }
+    function stop() {
+      const P = nativeSR();
+      if (P) { Promise.resolve(P.stop()).catch(() => { }); return; }
+      try { rec && rec.stop(); } catch (e) { }
+    }
     function open() { build(); modal.style.display = "flex"; q("vText").value = ""; finalText = ""; q("vLang").value = "en-US"; status(""); showHelp(false); refresh(false); }
     function close() { stop(); if (modal) modal.style.display = "none"; }
     function addAll() {
