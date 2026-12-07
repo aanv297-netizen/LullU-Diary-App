@@ -27,12 +27,18 @@ jobs:
         run: |
           if [ ! -d android ]; then npx cap add android; fi
 
+      - name: Add Android microphone permission
+        run: python3 scripts/enable-microphone.py
+
       - name: Generate launcher icons from resources/icon.png
         if: hashFiles('resources/icon.png') != ''
         run: npx @capacitor/assets generate --android --iconBackgroundColor "#6d1d38" --iconBackgroundColorDark "#450f22"
 
       - name: Copy web files into Android project
         run: npx cap sync android
+
+      - name: Check microphone permission is in the manifest
+        run: grep -q "android.permission.RECORD_AUDIO" android/app/src/main/AndroidManifest.xml
 
       - name: Build debug APK
         working-directory: android
