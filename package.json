@@ -6,6 +6,7 @@
     "build:android": "npx cap sync android"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "6.0.0",
     "@capacitor/android": "6.1.2",
     "@capacitor/core": "6.1.2"
   },
