@@ -8160,7 +8160,7 @@ Eggs 75.00
         listening = true;
         q("vMic").textContent = "⏹ നിർത്തുക"; q("vMic").style.background = "#dc2626";
         status("കേൾക്കുന്നു… ഇനങ്ങൾ പറയൂ");
-        const res = await P.start({ language: q("vLang").value, maxResults: 1, partialResults: true, popup: false });
+        const res = await P.start({ language: q("vLang").value, maxResults: 1, partialResults: false, popup: true });
         if (res && res.matches && res.matches[0]) finalText += res.matches[0] + " ";
         else status("ഒന്നും കേട്ടില്ല. Phone-ൽ മൈക്കിനോട് അടുത്ത് പറയുക, അല്ലെങ്കിൽ ബോക്സിൽ ടൈപ്പ് ചെയ്യുക. (Nothing heard.)");
       } catch (e) {
