@@ -1215,6 +1215,8 @@
 .quick-nav-group .quick-icon-btn:hover::after,.quick-nav-group .quick-icon-btn:focus-visible::after,.quick-nav-group .quick-icon-btn:active::after{opacity:1;transform:translateX(-50%) scale(1)}
 /* main title "My Documents and Expenses" removed; its two icons stay */
 #remCardHeaderLbl,#remCardArrow{display:none!important}
+#remindersCard .sep-rem-head{display:none!important}
+#remindersCard .sep-rem-box{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
 #remindersCard .sep-rem-grid{display:grid!important}
 #clearAllRemindersBtn{margin-left:auto}
 </style>
@@ -1237,6 +1239,7 @@
 </style>
 
 </head>
+<body>
 <body>
 <div id="lockScreen" hidden style="position:fixed;inset:0;z-index:99999;background:linear-gradient(150deg,#2b0716,#5a1630 55%,#7e2446);display:flex;align-items:center;justify-content:center;padding:20px;">
   <div id="lockBox" style="width:100%;max-width:340px;background:#fffdfb;border-radius:20px;padding:22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center;"></div>
@@ -6929,6 +6932,62 @@ Eggs 75.00
     URL.revokeObjectURL(a.href);
   };
 
+  // ---- Expense Excel export and WhatsApp send (same month filter as Export CSV) ----
+  function expExcelFile() {
+    const ml = lang === "ml";
+    const month = $("expMonth").value || "all";
+    const esc = v => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const head = ml ? ["തീയതി", "തരം", "തുക", "രീതി", "സ്ഥലം", "കുറിപ്പ്"] : ["Date", "Type", "Amount", "Payment method", "Place", "Notes"];
+    const body = expMonthList().map(e =>
+      "<tr><td>" + esc(e.date) + "</td><td>" + esc(e.type) + "</td><td>" + Number(e.amount).toFixed(2) +
+      "</td><td>" + esc(EXP_PAY[e.method] ? EXP_PAY[e.method][1] : e.method) + "</td><td>" + esc(e.place || "") +
+      "</td><td>" + esc(e.note || "") + "</td></tr>").join("");
+    const title = (ml ? "ചെലവുകൾ" : "My Expenses") + " " + month;
+    const html = '<!doctype html><html><head><meta charset="utf-8"></head><body><table border="1">' +
+      '<tr><th colspan="6">LULLU DIARY - ' + esc(title) + '</th></tr><tr>' +
+      head.map(h => "<th>" + esc(h) + "</th>").join("") + "</tr>" + body + "</table></body></html>";
+    return { blob: new Blob(["\ufeff" + html], { type: "application/vnd.ms-excel;charset=utf-8" }), name: "my-expenses-" + month + ".xls" };
+  }
+  function expDownloadFile(made) {
+    const url = URL.createObjectURL(made.blob), a = document.createElement("a");
+    a.href = url; a.download = made.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+  async function expSendWhatsApp() {
+    const ml = lang === "ml";
+    const made = expExcelFile();
+    const file = new File([made.blob], made.name, { type: "application/vnd.ms-excel" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: ml ? "ചെലവുകൾ" : "My Expenses" }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    // Fallback when sharing files is not available: save the file, then open WhatsApp to attach it.
+    expDownloadFile(made);
+    alert(ml ? "ഫയൽ ഫോണിൽ സേവ് ചെയ്തു. WhatsApp-ൽ അറ്റാച്ച് ചെയ്ത് അയയ്ക്കുക." : "The Excel file was saved to your phone. Open WhatsApp and attach it to send.");
+    window.open("https://wa.me/", "_blank", "noopener,noreferrer");
+  }
+  (function addExpenseExcelButtons() {
+    const base = $("expExportBtn");
+    if (!base || $("expExcelBtn")) return;
+    const xl = document.createElement("button");
+    xl.id = "expExcelBtn"; xl.type = "button"; xl.className = base.className;
+    xl.style.marginLeft = "6px";
+    xl.onclick = () => expDownloadFile(expExcelFile());
+    const wa = document.createElement("button");
+    wa.id = "expWaBtn"; wa.type = "button"; wa.className = "btn whatsapp sm";
+    wa.style.marginLeft = "6px";
+    wa.onclick = () => expSendWhatsApp();
+    base.after(xl, wa);
+    const setLabels = () => {
+      const ml = lang === "ml";
+      xl.textContent = ml ? "📊 Excel എക്സ്പോർട്ട്" : "📊 Export Excel";
+      wa.textContent = ml ? "💬 WhatsApp-ൽ അയക്കുക" : "💬 Send on WhatsApp";
+    };
+    setLabels();
+    document.querySelectorAll(".lang-btn").forEach(b => b.addEventListener("click", () => setTimeout(setLabels, 0)));
+  })();
+
   window.__openExpenses = () => {
     const s = $("myExpenseSection");
     const opening = s.hidden;
@@ -7945,16 +8004,21 @@ Eggs 75.00
       if (modal) return modal;
       modal = document.createElement("div");
       modal.id = "voiceModal";
-      modal.style.cssText = "display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);align-items:center;justify-content:center;padding:12px;";
+      modal.style.cssText = "display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);align-items:flex-start;justify-content:center;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 48px) 10px calc(env(safe-area-inset-bottom,0px) + 12px);";
       modal.innerHTML =
-        '<div style="background:#fff;color:#111;width:100%;max-width:680px;height:94vh;max-height:94vh;overflow:auto;border-radius:16px;padding:14px;box-sizing:border-box;font-family:inherit">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">🎤 Voice Order</b>' +
-        '<select id="vLang" style="padding:6px;border-radius:8px"><option value="en-US" selected>English (US)</option><option value="en-GB">English (UK)</option></select></div>' +
-        '<div style="margin:8px 0;font-size:12px;color:#555">Example: "two kilos of milk, ten eggs, half a kilo of onions"</div>' +
+        '<div id="vPanel" style="background:#fff;color:#111;width:100%;max-width:680px;max-height:100%;box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:16px;padding:14px;font-family:inherit">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+        '<b style="font-size:16px;white-space:nowrap">🎤 Voice Order</b>' +
+        '<select id="vLang" aria-label="Language" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #ccc;font-size:14px"><option value="en-US" selected>English (US)</option><option value="en-GB">English (UK)</option></select>' +
+        '<button id="vClose" type="button" aria-label="Close" style="flex:0 0 auto;width:38px;height:38px;border:0;border-radius:50%;background:#f3f4f6;font-size:18px;line-height:1">✕</button></div>' +
+        '<div style="margin:10px 0 8px;font-size:12px;color:#555">Example: "two kilos of milk, ten eggs, half a kilo of onions"</div>' +
         '<button id="vMic" type="button" style="width:100%;padding:12px;font-size:16px;border:0;border-radius:10px;background:#16a34a;color:#fff">🎤 Start speaking</button>' +
-        '<div id="vStatus" style="font-size:12px;color:#555;margin:6px 0">Tap Start speaking and allow microphone access when your phone asks.</div>' +
-        '<div style="font-size:12px;margin-top:4px"><b>Recognized words (you can edit):</b></div>' +
-        '<textarea id="vText" rows="3" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px"></textarea>' +
+        '<div id="vStatus" style="font-size:12px;color:#555;margin:8px 0">Tap Start speaking and allow microphone access when your phone asks.</div>' +
+        '<div id="vHelp" hidden style="font-size:13px;line-height:1.45;color:#78350f;background:#fef3c7;border-radius:10px;padding:10px;margin:6px 0">' +
+        '<div id="vHelpText"></div>' +
+        '<button id="vRetry" type="button" style="margin-top:8px;padding:8px 14px;border-radius:8px;border:0;background:#92400e;color:#fff;font-size:13px">🔄 Try microphone again</button></div>' +
+        '<div style="font-size:12px;margin-top:6px"><b>Recognized words (you can edit):</b></div>' +
+        '<textarea id="vText" rows="3" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px;margin-top:4px"></textarea>' +
         '<div style="font-size:12px;margin-top:8px"><b>Order list:</b></div>' +
         '<div id="vRows" style="margin-top:4px"></div>' +
         '<div id="vUnk" style="font-size:12px;color:#b45309;margin-top:6px"></div>' +
@@ -7964,6 +8028,8 @@ Eggs 75.00
       document.body.appendChild(modal);
       const q = id => modal.querySelector("#" + id);
       q("vMic").onclick = () => listening ? stop() : start();
+      q("vRetry").onclick = () => { if (!listening) start(); };
+      q("vClose").onclick = close;
       q("vCancel").onclick = close;
       q("vAdd").onclick = addAll;
       q("vText").oninput = () => { finalText = q("vText").value; refresh(false); };
@@ -7972,6 +8038,15 @@ Eggs 75.00
     }
     const q = id => modal.querySelector("#" + id);
     function status(t) { q("vStatus").textContent = t; }
+    function showHelp(on) {
+      const box = q("vHelp"); if (!box) return;
+      box.hidden = !on;
+      if (on) q("vHelpText").textContent =
+        "Microphone access is not allowed for this app yet. Tap \"Try microphone again\" and choose Allow. " +
+        "If the phone shows no prompt, open phone Settings > Apps > LULLU DIARY and look for Permissions. " +
+        "If Permissions is missing or says \"No permissions requested\", this APK was installed without the microphone permission: " +
+        "uninstall the old app and install the newest APK. Until then, you can type the items in the box below.";
+    }
     function refresh(fromText) {
       const p = parse(q("vText").value);
       rows = p.rows;
@@ -8008,6 +8083,7 @@ Eggs 75.00
       });
     }
     async function start() {
+      showHelp(false);
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) { status("Speech recognition is not supported in this browser. Open this app in Chrome over HTTPS."); q("vText").focus(); return; }
       if (!window.isSecureContext) { status("Microphone access requires HTTPS. Open the installed app from its secure HTTPS address."); return; }
@@ -8017,9 +8093,9 @@ Eggs 75.00
           stream.getTracks().forEach(track => track.stop());
         } else { status("Microphone access is unavailable in this app/browser. Check Android app permissions."); return; }
       } catch (err) {
-        status(err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")
-          ? "Microphone permission is blocked. Allow Microphone in your phone Settings > Apps > this app > Permissions, then reopen this screen."
-          : "Could not access the microphone: " + (err.message || err.name));
+        const denied = err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
+        status(denied ? "Microphone is blocked for this app." : "Could not access the microphone: " + (err.message || err.name));
+        showHelp(!!denied);
         return;
       }
       rec = new SR();
@@ -8043,7 +8119,7 @@ Eggs 75.00
       catch (e) { status("തുടങ്ങാനായില്ല: " + e.message); }
     }
     function stop() { try { rec && rec.stop(); } catch (e) { } }
-    function open() { build(); modal.style.display = "flex"; q("vText").value = ""; finalText = ""; q("vLang").value = "en-US"; status(""); refresh(false); }
+    function open() { build(); modal.style.display = "flex"; q("vText").value = ""; finalText = ""; q("vLang").value = "en-US"; status(""); showHelp(false); refresh(false); }
     function close() { stop(); if (modal) modal.style.display = "none"; }
     function addAll() {
       const good = rows.filter(r => r.qty > 0);
@@ -8762,6 +8838,45 @@ Eggs 75.00
 <style id="lulu-requested-cleanups">
 #savedGrandTotalLbl,#savedGrandTotalVal,#savedGrandPaidPill,#savedGrandUnpaidPill,#grandTotalLbl,#expGrandTotalVal,#expGrandPaidPill,#expGrandUnpaidPill{display:none!important}
 </style>
+<script id="move-quick-down">
+/* Documents, Reports and Invoices: always-visible row in the same style as the top icons, placed above the reminders card. */
+(function () {
+  function place() {
+    var host = document.getElementById("remindersCard");
+    if (!host || document.getElementById("lowerQuickSection")) return;
+    var sec = document.createElement("section");
+    sec.id = "lowerQuickSection";
+    sec.className = "card";
+    var head = document.querySelector(".head");
+    sec.style.cssText = "padding:12px;margin-bottom:14px;border-radius:16px;border:1px solid rgba(235,198,118,.42);background-image:" + (head ? getComputedStyle(head).backgroundImage : "none") + ";background-color:#6d1d38;";
+    var row = document.createElement("div");
+    row.id = "lowerQuickRow";
+    row.className = "quick-nav-group";
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", "Documents, reports and invoices");
+    row.style.cssText = "display:flex;gap:10px;justify-content:center;flex-wrap:wrap;background:transparent;";
+    ["mainDocBtn", "mainReportBtn", "mainInvoicesBtn"].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) { b.hidden = false; b.style.display = ""; row.appendChild(b); }
+    });
+    var ref = document.getElementById("mainAddBillBtn");
+    if (ref) {
+      var cs = getComputedStyle(ref);
+      row.querySelectorAll(".quick-icon-btn").forEach(function (b) {
+        b.style.backgroundImage = cs.backgroundImage;
+        b.style.backgroundColor = cs.backgroundColor;
+        b.style.borderColor = cs.borderTopColor;
+        b.style.color = cs.color;
+        b.style.boxShadow = cs.boxShadow;
+      });
+    }
+    sec.appendChild(row);
+    host.parentNode.insertBefore(sec, host);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", place);
+  else place();
+})();
+</script>
 </body>
 </html>
 <style id="fixed-gold-main-icon-labels">
