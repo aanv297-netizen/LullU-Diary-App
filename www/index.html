@@ -1260,6 +1260,32 @@
 /* Only the grand total is shown; per-item line totals are hidden */
 #previewCard table th:nth-child(4), #previewCard table td:nth-child(4) { display: none !important; }
 </style>
+<style id="expense-tile-sides">
+/* Expense tile: icon at the top (same size). Below it: balance (M) on the left, label in the middle, limit (L) on the right. */
+#mainExpBtn .exp-icon-row { display: flex; justify-content: center; width: 100%; }
+#mainExpBtn .exp-bottom-row { display: flex; align-items: center; justify-content: space-between; gap: 2px; width: 100%; }
+#mainExpBtn .exp-side { font-size: 8px !important; font-weight: 800 !important; line-height: 1.1; white-space: nowrap; margin: 0 !important; min-width: 0; }
+#mainExpBtn .exp-label { font-size: 11px; }
+</style>
+<style id="expense-tile-show">
+/* Expense tile: Balance and Limit (full word on top, amount below) sit close to the icon. */
+#mainExpBtn .exp-icon-row { display: flex !important; align-items: center; justify-content: center; gap: 4px; width: 100%; }
+#mainExpBtn .exp-side { display: flex !important; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; min-width: 0; }
+#mainExpBtn .exp-word { display: block !important; font-size: 7px !important; font-weight: 700 !important; white-space: nowrap; color: inherit; }
+#mainExpBtn .exp-val { display: block !important; font-size: 9px !important; font-weight: 900 !important; white-space: nowrap; color: inherit; }
+#mainExpBtn .exp-label { display: block !important; font-size: 11px !important; font-weight: 800 !important; white-space: nowrap; }
+</style>
+<style id="budget-keep-only">
+/* Budget section: keep only Monthly limit, Save budget and Budget alarm on */
+#budPanel > div:first-child { display: none !important; }
+#budPanel .bud-stats, #budMainWrap .bud-stats, #budWarn { display: none !important; }
+#expStatsRow { display: none !important; }
+#expList .empty { display: none !important; }
+</style>
+<style id="docs-attach-tidy">
+/* Documents: the "Attach / Photo" title is removed; Notify days before sits in the attach box */
+#lblDocAttach { display: none !important; }
+</style>
 </head>
 <body>
 <body>
@@ -1315,8 +1341,8 @@
             <span>Invoices</span>
           </button>
           <button class="quick-icon-btn" id="mainExpBtn" type="button" aria-label="My Expenses">
-            <svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" stroke-width="2.2"/><path d="M3 10h18M15 15h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <span>Expense</span>
+            <span class="exp-icon-row"><span class="exp-side"><span class="exp-word">Balance</span><span id="mainExpBal" class="exp-val">–</span></span><svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" stroke-width="2.2"/><path d="M3 10h18M15 15h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="exp-side"><span class="exp-word">Limit</span><span id="mainExpLimit" class="exp-val">–</span></span></span>
+            <span class="exp-label">Expense</span>
             <small id="mainExpAmount" class="tile-amt">₹0.00</small>
           </button>
           <button class="quick-icon-btn" id="mainDocBtn" type="button" aria-label="Documents">
@@ -1500,6 +1526,11 @@ Eggs 75.00
           <input id="ordSearch" placeholder="Type first letter to search items" style="margin-top:10px;width:100%;">
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center;">
             <input id="ordNewItem" placeholder="Item not in list? Type here" style="flex:1 1 180px;">
+            <select id="ordNewUnit" aria-label="Default unit for the new item" style="padding:6px;border-radius:8px;">
+              <option value="kg" selected>kg</option>
+              <option value="g">g</option>
+              <option value="pcs">pcs</option>
+            </select>
             <button class="btn secondary sm" id="ordAddNewBtn" type="button">+ Add item</button>
             <button class="btn secondary sm" id="ordEditBtn" type="button">✏️ Edit item</button>
             <button class="btn secondary sm" id="ordVoiceBtn" type="button">🎤 Voice</button>
@@ -1712,7 +1743,7 @@ Eggs 75.00
         <label for="expAmount" id="lblExpAmount">Amount</label>
         <input id="expAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 250.00">
       </div>
-      <div>
+      <div id="expPayWrap" hidden>
         <label for="expPay" id="lblExpPay">Payment method</label>
         <select id="expPay"></select>
       </div>
@@ -1747,14 +1778,14 @@ Eggs 75.00
     <div class="actions"><button class="btn green" id="expSaveBtn" type="button">Save expense</button></div>
 
     <div style="margin-top:16px;border-top:1px solid #eadfd6;padding-top:12px;">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+      <div id="expMonthRow" style="display:none;gap:8px;flex-wrap:wrap;align-items:flex-end;">
         <div style="flex:1 1 160px;">
           <label for="expMonth" id="lblExpMonth">Month</label>
           <input id="expMonth" type="month">
         </div>
         <button class="btn secondary sm" id="expExportBtn" type="button">Export CSV</button>
       </div>
-      <div class="stats" style="margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr));">
+      <div id="expStatsRow" class="stats" style="margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr));">
         <div class="stat"><small id="lblExpTotal">Total spent</small><strong id="expTotal">₹ 0.00</strong></div>
         <div class="stat"><small id="lblExpCount">Entries</small><strong id="expCount">0</strong></div>
       </div>
@@ -1794,12 +1825,13 @@ Eggs 75.00
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
               <label for="docTitle" id="lblDocTitle" style="margin:0;">Document name (click or type first letter)</label>
               <button class="btn secondary sm" id="editDocManualBtn" type="button" style="padding:4px 10px;font-size:12px;">Add Manually</button>
+              <button class="btn green sm" style="padding:4px 12px;font-size:12px;" id="saveDocBtn" type="button">Save</button>
             </div>
             <input id="docTitle" autocomplete="off" placeholder="Click or type first letter (e.g. P, I, D, V)...">
             <div id="docSuggestBox" hidden style="position:relative;z-index:20;margin-top:4px;max-height:190px;overflow:auto;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,0.12);"></div>
           </div>
           <div style="margin-bottom:8px"><label for="docDate" id="lblDocDate">Expiry date</label><input id="docDate" type="date"></div>
-          <div style="margin-bottom:8px"><label for="docAlarmPeriod" id="lblDocAlarmPeriod">Notify days before</label><input id="docAlarmPeriod" type="number" min="0" max="365" step="1" value="0" placeholder="0 = on date, 7 = 7 days before"></div>
+          
           <div style="margin-bottom:8px"><label for="docNote" id="lblDocNote">Notes</label><input id="docNote" placeholder="e.g. Renewal reference"></div>
           <div style="margin-bottom:8px;padding:10px;border:1px dashed #cbd5e1;border-radius:10px;background:#faf8f5;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
@@ -1811,10 +1843,11 @@ Eggs 75.00
               <input id="docAttachInput" type="file" accept="image/*,.pdf,.txt,.csv,.doc,.docx" style="display:none;">
               <input id="docCamInput" type="file" accept="image/*" capture="environment" style="display:none;">
             </div>
+            <div style="margin-top:8px;"><label for="docAlarmPeriod" id="lblDocAlarmPeriod">Notify days before</label><input id="docAlarmPeriod" type="number" min="0" max="365" step="1" value="0" placeholder="0 = on date, 7 = 7 days before"></div>
             <div id="docAttachPreview" style="margin-top:6px;font-size:12px;color:#15803d;font-weight:700;"></div>
           </div>
           <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:700;cursor:pointer;"><input id="docAlarmOn" type="checkbox" checked style="width:auto;min-height:auto;"> <span id="lblDocAlarmOn">Enable alarm</span></label>
-          <button class="btn green sm" id="saveDocBtn" type="button">Save</button>
+          
           <div id="listDocs" style="margin-top:10px"></div>
         </div>
       </div>
@@ -5695,7 +5728,7 @@ Eggs 75.00
   };
 
   // ---- Order request to store ----
-  const ITEMS = ["Milk", "Egg", "Bread", "Achar", "Nendrapazam", "Robust", "Boost Pack", "Kalkandam", "Onion", "Pachari", "Uluva", "Velluthuli", "Cheeruli", "Inji", "Mulak", "Custard", "Bun", "Dairy Milk", "Cashew", "Podi", "Beetroot", "Kadala", "Payam", "Ice Cream", "Pappadam Salamath", "Sambhar Kashnam", "Cake", "Chicken", "Boost", "Stapler", "Tape", "Tomato", "Curd", "Cucumber", "Chappu Pothina", "Biriyani Masala", "Ghee Rice", "Lemon", "RKG", "Puttu Podi", "Sharkara", "Ragi", "Milk Made", "Carrot", "Payar", "Cherupayar", "Smooth", "Mithayi", "Sugra", "Pazham Rob", "Masala Kadala", "Joker", "Oil Sun", "Kura Choka", "Hide & Seek", "Aripodi", "CV", "Mysore", "Chapp", "Uzunnh", "Srav", "Balloon", "Corn", "Capsicum", "Dark Lemon", "Mandi Masala", "Salt", "Vinegar", "Whipping Cream", "Sabeena Powder", "Toothbrush", "Maida", "Noorjahan", "Cheriya Payam"];
+  const ITEMS = ["Tooth paste", "Soap", "Washing powder", "Milk", "Egg", "Bread", "Achar", "Nendrapazam", "Robust", "Boost Pack", "Kalkandam", "Onion", "Pachari", "Uluva", "Velluthuli", "Cheeruli", "Inji", "Mulak", "Custard", "Bun", "Dairy Milk", "Cashew", "Podi", "Beetroot", "Kadala", "Payam", "Ice Cream", "Pappadam Salamath", "Sambhar Kashnam", "Cake", "Chicken", "Boost", "Stapler", "Tape", "Tomato", "Curd", "Cucumber", "Chappu Pothina", "Biriyani Masala", "Ghee Rice", "Lemon", "RKG", "Puttu Podi", "Sharkara", "Ragi", "Milk Made", "Carrot", "Payar", "Cherupayar", "Smooth", "Mithayi", "Sugra", "Pazham Rob", "Masala Kadala", "Joker", "Oil Sun", "Kura Choka", "Hide & Seek", "Aripodi", "CV", "Mysore", "Chapp", "Uzunnh", "Srav", "Balloon", "Corn", "Capsicum", "Dark Lemon", "Mandi Masala", "Salt", "Vinegar", "Whipping Cream", "Sabeena Powder", "Toothbrush", "Maida", "Noorjahan", "Cheriya Payam", "Vendakka", "Cheera", "Kumbalanga", "Chena", "Unakka Meen", "Puli", "Lay's", "Sambaram", "Padavalanga", "Mathanga", "Vellarikka", "Pavakka", "Kathirikka", "Muringakka", "Kovakka", "Cabbage", "Cauliflower", "Potato", "Green Chilli", "Drumstick Leaves", "Vanpayar", "Thuvara Parippu", "Masoor Dal", "Uzhunnu", "Matta Rice", "Unakka Chemmeen", "Unakka Mathi", "Unakka Ayala", "Meen Podi", "Unakka Mulaku", "Coconut", "Coconut Oil", "Sunflower Oil", "Mustard", "Jeerakam", "Perinjeerakam", "Manjal Podi", "Mulaku Podi", "Malli Podi", "Sambar Podi", "Curry Leaves", "Pappadam", "Aval", "Rava", "Semiya", "Appalam", "Mixture", "Banana Chips"];
   const ORDER_KEY = "luluShoppingDiary_order_v1";
   const ITEMS_KEY = "luluShoppingDiary_items_v1";
   let orderItems = [];
@@ -5724,9 +5757,22 @@ Eggs 75.00
     host.innerHTML = sentOrders.map(o => `<div style="border:1px solid #e5ddd6;border-radius:10px;padding:9px;margin-top:8px;background:#fff;"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><strong>${escapeHtml(o.store || "Order")}</strong><span class="muted" style="font-size:12px;">${escapeHtml(o.date || "")}</span></div>${o.customer ? `<div class="muted" style="font-size:12px;">${escapeHtml(o.customer)}</div>` : ""}<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;">${(o.items || []).map(it => `<li>${escapeHtml(it.name)} — ${escapeHtml(it.qty)} ${escapeHtml(({kg:"kg",g:"g",pcs:"pcs"})[it.unit] || "kg")}</li>`).join("")}</ul></div>`).join("");
   }
 
+  const UNIT_PREFS_KEY = "luluShoppingDiary_units_v1";
+  const PCS_DEFAULT_WORDS = ["egg", "soap", "paste", "bread", "bun", "cake", "balloon", "stapler", "tape", "toothbrush", "ice cream", "mithayi", "dairy milk"];
+  function getUnitPrefs() { try { return JSON.parse(localStorage.getItem(UNIT_PREFS_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function setUnitPrefGlobal(name, unit) { const p = getUnitPrefs(); p[String(name).toLowerCase()] = unit; localStorage.setItem(UNIT_PREFS_KEY, JSON.stringify(p)); }
+  function defaultUnitForGlobal(name) {
+    const k = String(name).toLowerCase();
+    const p = getUnitPrefs();
+    if (p[k]) return p[k];
+    return PCS_DEFAULT_WORDS.some(w => k.includes(w)) ? "pcs" : "kg";
+  }
+  window.setUnitPrefGlobal = setUnitPrefGlobal;
+  window.defaultUnitForGlobal = defaultUnitForGlobal;
+  let unitSetMode = false;
   function orderAdd(name) {
     if (orderItems.some(o => o.name.toLowerCase() === name.toLowerCase())) return;
-    orderItems.push({ name, qty: 1, unit: "kg" });
+    orderItems.push({ name, qty: 1, unit: defaultUnitForGlobal(name) });
     orderSave(); orderRender();
   }
   let orderEditMode = false;
@@ -5764,13 +5810,28 @@ Eggs 75.00
     if (!list.length) pick.innerHTML = `<span class="muted" style="font-size:13px;">${q
       ? (lang === "ml" ? "ഇനം കണ്ടെത്തിയില്ല. താഴെ ചേർക്കുക." : "No match. Add it below.")
       : (ordShowAll ? (lang === "ml" ? "ഇനങ്ങളില്ല. താഴെ ചേർക്കുക." : "No items yet. Add one below.") : (lang === "ml" ? "ആദ്യ അക്ഷരം ടൈപ്പ് ചെയ്യുക അല്ലെങ്കിൽ എല്ലാം കാണുക അമർത്തുക." : "Type the first letter, or tap View all."))}</span>`;
+    if (!$("ordUnitModeBtn") && pick.parentElement) {
+      const ub = document.createElement("button");
+      ub.id = "ordUnitModeBtn"; ub.type = "button"; ub.className = "btn secondary sm";
+      ub.style.marginTop = "6px";
+      ub.onclick = () => { unitSetMode = !unitSetMode; orderRender(); };
+      pick.parentElement.insertBefore(ub, pick);
+    }
+    if ($("ordUnitModeBtn")) {
+      $("ordUnitModeBtn").textContent = unitSetMode
+        ? (lang === "ml" ? "✔ യൂണിറ്റ് സെറ്റ് ചെയ്യുന്നു (ഇനത്തിൽ അമർത്തുക)" : "✔ Setting units: tap an item to switch kg / pcs")
+        : (lang === "ml" ? "കിലോ / പീസ് സെറ്റ് ചെയ്യുക" : "Set kg / pcs");
+    }
     list.forEach(n => {
       const b = document.createElement("button");
-      b.type = "button"; b.className = "btn secondary sm"; b.textContent = n;
+      b.type = "button"; b.className = "btn secondary sm";
+      b.textContent = n;
+      if (unitSetMode) b.style.outline = "2px dashed #7c3aed";
       if (orderItems.some(o => o.name.toLowerCase() === n.toLowerCase())) { b.style.background = "#fde047"; b.style.borderColor = "#eab308"; b.style.color = "#3a0c1d"; }
       if (orderEditMode) { b.style.outline = "2px dashed #7c3aed"; }
       b.onclick = () => {
         if (orderEditMode) { renameOrderItem(n); return; }
+        if (unitSetMode) { setUnitPrefGlobal(n, defaultUnitForGlobal(n) === "kg" ? "pcs" : "kg"); orderRender(); return; }
         const at = orderItems.findIndex(o => o.name.toLowerCase() === n.toLowerCase());
         if (at >= 0) { orderItems.splice(at, 1); orderSave(); orderRender(); }
         else orderAdd(n);
@@ -5836,6 +5897,8 @@ Eggs 75.00
     if (!name) return;
     const exists = allItems().some(n => n.toLowerCase() === name.toLowerCase());
     if (!exists) { customItems.push(name); localStorage.setItem(ITEMS_KEY, JSON.stringify(customItems)); }
+    // The unit chosen here becomes this item's default (the keypad starts on it).
+    if ($("ordNewUnit")) setUnitPrefGlobal(name, $("ordNewUnit").value);
     activeLetter = name[0].toUpperCase();
     $("ordNewItem").value = "";
     orderAdd(name);
@@ -5880,11 +5943,11 @@ Eggs 75.00
     if (store && num && storeNums[store] !== num) { storeNums[store] = num; saveStoreNums(); }
     const today = new Date().toISOString().slice(0, 10);
     // WhatsApp message: date on the first line, then item name and quantity only.
-    const lines = orderItems.map(o => `${o.name} - ${o.qty} ${({ kg: "kg", g: "g", pcs: "pcs" })[o.unit] || "kg"}`);
+    // WhatsApp message: customer name (if entered), date in monospace, then numbered items.
+    const lines = orderItems.map((o, i) => `${i + 1}. ${o.name}${o.remark ? " (" + o.remark + ")" : ""} - ${o.qty} ${({ kg: "kg", g: "g", pcs: "pcs" })[o.unit] || "kg"}`);
+    const cust = ordCustomerName();
     const urgent = !!($("ordUrgent") && $("ordUrgent").checked);
-    // WhatsApp has no underline, so underscores are used under the date (same length as the date text).
-    const dateLine = `Date: ${today}`;
-    const msg = (urgent ? "URGENT DELIVERY\n" : "") + dateLine + "\n" + "_".repeat(dateLine.length) + "\n" + lines.join("\n");
+    const msg = (urgent ? "URGENT DELIVERY\n" : "") + (cust ? cust + "\n" : "") + "`" + today + "`\n" + lines.join("\n");
     // No number chosen: open WhatsApp to share the order, and pick the contact there.
     if (!num) {
       const sentInfo = { store: store || (lang === "ml" ? "ഓർഡർ" : "Order"), today, urgent };
@@ -6881,7 +6944,6 @@ Eggs 75.00
     const amount = Number($("expAmount").value);
     if (!type) { alert(ml ? "ചെലവിന്റെ തരം തിരഞ്ഞെടുക്കുക." : "Choose an expense type."); $("expType").focus(); return; }
     if (!(amount > 0)) { alert(ml ? "തുക നൽകുക." : "Enter the amount."); $("expAmount").focus(); return; }
-    if (!$("expPay").value) { expAskPay(); return; }
     const rec = {
       id: Date.now(), type, amount: Number(amount.toFixed(2)),
       date: $("expDate").value || todayISO, method: $("expPay").value,
@@ -6892,7 +6954,10 @@ Eggs 75.00
     $("expAmount").value = ""; $("expNote").value = ""; $("expPay").value = ""; $("expType").value = "";
     expPhotos = []; expRenderAtt();
     expRender();
-    // GPay is only recorded here; the GPay app is not opened when saving an expense.
+    // After saving, ask the payment method (Cash or GPay). GPay is only recorded; no app is opened here.
+    const finishPay = pm => { rec.method = pm || rec.method || ""; expPersist(); expRender(); };
+    if (typeof window.__askPayMethod === "function") window.__askPayMethod(finishPay);
+    else finishPay("");
   };
 
   function expMonthList() {
@@ -7898,7 +7963,7 @@ Eggs 75.00
       presets.append(b);
     });
 
-    let value = "", unit = "kg";
+    let value = "", unit = defaultUnitForGlobal(name);
     const disp = document.createElement("div");
     disp.style.cssText = "font-size:26px;font-weight:900;text-align:right;padding:8px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;min-height:48px;";
     const unitRow = document.createElement("div");
@@ -7907,7 +7972,7 @@ Eggs 75.00
     ["kg", "g", "pcs"].forEach(u => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = u;
-      b.onclick = () => { unit = u; refresh(); };
+      b.onclick = () => { unit = u; setUnitPrefGlobal(name, u); refresh(); };
       unitBtns[u] = b; unitRow.append(b);
     });
     const refresh = () => {
@@ -7956,10 +8021,11 @@ Eggs 75.00
 
   // Every item added to the order asks how much first
   orderAdd = function (name) {
-    if (orderItems.some(o => o.name.toLowerCase() === name.toLowerCase())) return;
     openQtyPad(name, (qty, unit, remark) => {
-      if (orderItems.some(o => o.name.toLowerCase() === name.toLowerCase())) return;
-      orderItems.push({ name, qty: Number(qty), unit, remark: remark || "" });
+      // If the item is already in the order, update it (quantity, unit and remark) instead of ignoring the add.
+      const ex = orderItems.find(o => o.name.toLowerCase() === name.toLowerCase());
+      if (ex) { ex.qty = Number(qty); ex.unit = unit; if (remark) ex.remark = remark; }
+      else orderItems.push({ name, qty: Number(qty), unit, remark: remark || "" });
       orderSave(); orderRender();
     });
   };
@@ -7982,7 +8048,27 @@ Eggs 75.00
       "beans": ["ബീൻസ്"], "cabbage": ["കാബേജ്"], "spinach": ["ചീര"], "mango": ["മാങ്ങ"], "grapes": ["മുന്തിരി"],
       "paneer": ["പനീർ"], "cheese": ["ചീസ്"], "biscuit": ["ബിസ്കറ്റ്"], "stapler": ["സ്റ്റാപ്ലർ"]
     };
-    const PCS_WORDS = ["egg", "bread", "bun", "cake", "balloon", "stapler", "tape", "toothbrush", "ice cream", "mithayi", "dairy milk"];
+    const PCS_WORDS = ["egg", "soap", "paste", "bread", "bun", "cake", "balloon", "stapler", "tape", "toothbrush", "ice cream", "mithayi", "dairy milk"];
+    function setUnitPref(name, unit) { window.setUnitPrefGlobal(name, unit); }
+    function defaultUnitFor(name) { return window.defaultUnitForGlobal(name); }
+    // Same item: equal after removing spaces and punctuation, or one letter different (for names of 4+ letters)
+    function normName(n) { return String(n).toLowerCase().replace(/[^\p{L}]/gu, ""); }
+    function editDistanceOne(a, b) {
+      if (Math.abs(a.length - b.length) > 1) return false;
+      let i = 0, j = 0, diff = 0;
+      while (i < a.length && j < b.length) {
+        if (a[i] === b[j]) { i++; j++; continue; }
+        if (++diff > 1) return false;
+        if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+      }
+      return diff + (a.length - i) + (b.length - j) <= 1;
+    }
+    function findCatalogName(name) {
+      const n = normName(name);
+      if (!n) return null;
+      const hit = allItems().find(x => { const c = normName(x); return c === n || (n.length >= 4 && c.length >= 4 && editDistanceOne(c, n)); });
+      return hit || null;
+    }
     const NUMW = {
       "ഒരു": 1, "ഒന്ന്": 1, "ഒന്ന": 1, "ഒണ്ണ്": 1, "രണ്ട്": 2, "രണ്ടു": 2, "മൂന്ന്": 3, "മൂന്ന": 3, "നാല്": 4, "നാലു": 4,
       "അഞ്ച്": 5, "അഞ്ചു": 5, "ആറ്": 6, "ആറു": 6, "ഏഴ്": 7, "ഏഴു": 7, "എട്ട്": 8, "എട്ടു": 8, "ഒമ്പത്": 9, "ഒൻപത്": 9,
@@ -8072,7 +8158,7 @@ Eggs 75.00
       }
       rows.forEach(r => {
         if (r.qty === null) r.qty = 0;
-        if (r.unit === null) r.unit = PCS_WORDS.some(w => r.name.toLowerCase().includes(w)) ? "pcs" : "kg";
+        if (r.unit === null) r.unit = defaultUnitFor(r.name);
       });
       return { rows, unknown };
     }
@@ -8101,6 +8187,7 @@ Eggs 75.00
         '<textarea id="vText" rows="3" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px;margin-top:4px"></textarea>' +
         '<div style="font-size:12px;margin-top:8px"><b>Order list:</b></div>' +
         '<div id="vRows" style="margin-top:4px"></div>' +
+        '<input id="vRemarkAll" type="text" placeholder="Remark for all items" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:8px;margin-top:8px;font-size:14px">' +
         '<div id="vUnk" style="font-size:12px;color:#b45309;margin-top:6px"></div>' +
         '<div style="font-weight:bold;margin:10px 0 6px">ശരിയാണോ?</div>' +
         '<div style="display:flex;gap:8px"><button id="vCancel" type="button" style="flex:1;padding:10px;border-radius:10px;border:1px solid #ccc;background:#f3f4f6">റദ്ദാക്കുക</button>' +
@@ -8135,22 +8222,16 @@ Eggs 75.00
       else box.innerHTML = rows.map((r, i) =>
         '<div style="display:flex;gap:6px;align-items:center;margin:4px 0">' +
         '<div style="flex:1;font-size:14px">' + esc(r.name) + '</div>' +
-        '<input data-i="' + i + '" data-f="remark" type="text" placeholder="Remark" value="' + esc(r.remark || "") + '" style="width:90px;padding:5px;border:1px solid #ccc;border-radius:6px">' +
-        '<button data-i="' + i + '" data-f="tr" type="button" style="border:0;background:#e0f2fe;border-radius:6px;padding:5px 8px;font-size:12px">Translate</button>' +
-        '<input data-i="' + i + '" data-f="qty" type="number" step="0.25" min="0" value="' + (r.qty || "") + '" style="width:64px;padding:5px;border:1px solid #ccc;border-radius:6px">' +
+        '<input data-i="' + i + '" data-f="qty" type="number" step="0.25" min="0" value="' + (r.qty || "") + '" style="width:52px;padding:4px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
         '<select data-i="' + i + '" data-f="unit" style="padding:5px;border-radius:6px">' +
         ["kg", "g", "pcs"].map(u => '<option' + (u === r.unit ? " selected" : "") + '>' + u + '</option>').join("") + '</select>' +
         '<button data-i="' + i + '" data-f="del" type="button" style="border:0;background:#fee2e2;border-radius:6px;padding:5px 8px">✕</button></div>').join("");
       box.querySelectorAll("[data-f]").forEach(el => {
         const i = +el.dataset.i, f = el.dataset.f;
         if (f === "del") el.onclick = () => { rows.splice(i, 1); renderRowsOnly(); };
-        else if (f === "tr") el.onclick = () => {
-          const inp = box.querySelector('input[data-f="remark"][data-i="' + i + '"]');
-          const before = inp ? inp.value : (rows[i].remark || "");
-          const out = window.toMalayalamText(before);
-          if (out === before && before.trim()) alert("No Malayalam word found for this remark. Type it in Malayalam, or use simpler words.");
-          rows[i].remark = out;
-          if (inp) inp.value = out;
+        else if (f === "unit") el.onchange = () => {
+          rows[i].unit = el.value;
+          setUnitPref(rows[i].name, el.value);
         };
         else el.onchange = () => { rows[i][f] = f === "qty" ? (parseFloat(el.value) || 0) : el.value; };
       });
@@ -8162,22 +8243,16 @@ Eggs 75.00
       const box = q("vRows");
       box.innerHTML = rows.map((r, i) =>
         '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><div style="flex:1;font-size:14px">' + esc(r.name) + '</div>' +
-        '<input data-i="' + i + '" data-f="remark" type="text" placeholder="Remark" value="' + esc(r.remark || "") + '" style="width:90px;padding:5px;border:1px solid #ccc;border-radius:6px">' +
-        '<button data-i="' + i + '" data-f="tr" type="button" style="border:0;background:#e0f2fe;border-radius:6px;padding:5px 8px;font-size:12px">Translate</button>' +
-        '<input data-i="' + i + '" data-f="qty" type="number" step="0.25" min="0" value="' + (r.qty || "") + '" style="width:64px;padding:5px;border:1px solid #ccc;border-radius:6px">' +
+        '<input data-i="' + i + '" data-f="qty" type="number" step="0.25" min="0" value="' + (r.qty || "") + '" style="width:52px;padding:4px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
         '<select data-i="' + i + '" data-f="unit" style="padding:5px;border-radius:6px">' +
         ["kg", "g", "pcs"].map(u => '<option' + (u === r.unit ? " selected" : "") + '>' + u + '</option>').join("") + '</select>' +
         '<button data-i="' + i + '" data-f="del" type="button" style="border:0;background:#fee2e2;border-radius:6px;padding:5px 8px">✕</button></div>').join("");
       box.querySelectorAll("[data-f]").forEach(el => {
         const i = +el.dataset.i, f = el.dataset.f;
         if (f === "del") el.onclick = () => { rows.splice(i, 1); renderRowsOnly(); };
-        else if (f === "tr") el.onclick = () => {
-          const inp = box.querySelector('input[data-f="remark"][data-i="' + i + '"]');
-          const before = inp ? inp.value : (rows[i].remark || "");
-          const out = window.toMalayalamText(before);
-          if (out === before && before.trim()) alert("No Malayalam word found for this remark. Type it in Malayalam, or use simpler words.");
-          rows[i].remark = out;
-          if (inp) inp.value = out;
+        else if (f === "unit") el.onchange = () => {
+          rows[i].unit = el.value;
+          setUnitPref(rows[i].name, el.value);
         };
         else el.onchange = () => { rows[i][f] = f === "qty" ? (parseFloat(el.value) || 0) : el.value; };
       });
@@ -8200,8 +8275,10 @@ Eggs 75.00
         .map(t => t.charAt(0).toUpperCase() + t.slice(1));
     }
     function finishVoiceList() {
+      const seen = new Set();
+      heardNames = heardNames.filter(n => { const k = normName(n); if (!k || seen.has(k)) return false; seen.add(k); return true; });
       if (!heardNames.length) { status("ഒന്നും കേട്ടില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ ബോക്സിൽ ടൈപ്പ് ചെയ്യുക."); return; }
-      rows = heardNames.map(n => ({ name: n, qty: 0, unit: PCS_WORDS.some(w => n.toLowerCase().includes(w)) ? "pcs" : "kg" }));
+      rows = heardNames.map(n => ({ name: n, qty: 0, unit: defaultUnitFor(n) }));
       q("vText").value = heardNames.join("\n");
       renderRowsOnly();
       status("ഇനങ്ങളുടെ പട്ടിക തയ്യാർ. ഓരോന്നിനും അളവ് നൽകി ഓർഡറിൽ ചേർക്കുക.");
@@ -8291,10 +8368,20 @@ Eggs 75.00
     function addAll() {
       const good = rows.filter(r => r.qty > 0);
       if (!good.length) { status("ചേർക്കാൻ ഇനങ്ങൾ ഇല്ല"); return; }
+      const allRemark = (q("vRemarkAll") ? q("vRemarkAll").value.trim() : "");
       good.forEach(r => {
-        const ex = orderItems.find(o => o.name.toLowerCase() === r.name.toLowerCase());
-        if (ex) { ex.qty = r.qty; ex.unit = r.unit; if (r.remark) ex.remark = r.remark; }
-        else orderItems.push({ name: r.name, qty: r.qty, unit: r.unit, remark: r.remark || "" });
+        // Use the existing item name when a same or similar item is already in View all items.
+        let name = findCatalogName(r.name);
+        if (!name) {
+          name = r.name;
+          customItems.push(name);
+          localStorage.setItem(ITEMS_KEY, JSON.stringify(customItems));
+        }
+        setUnitPref(name, r.unit);
+        const remark = allRemark;
+        const ex = orderItems.find(o => o.name.toLowerCase() === name.toLowerCase());
+        if (ex) { ex.qty = r.qty; ex.unit = r.unit; if (remark) ex.remark = remark; }
+        else orderItems.push({ name, qty: r.qty, unit: r.unit, remark });
       });
       orderSave(); orderRender(); close();
       alert("✔ " + good.length + " ഇനങ്ങൾ ഓർഡറിൽ ചേർത്തു. ഒന്നുകൂടി പരിശോധിക്കുക.");
@@ -9068,6 +9155,18 @@ Eggs 75.00
   else place();
 })();
 </script>
+<script id="docs-hide-pencil">
+/* Documents page: hide the pencil (✏️) field icon */
+(function () {
+  function hidePencils() {
+    document.querySelectorAll("#panelDocs button.fld-icon").forEach(function (b) {
+      if (b.textContent.trim() === "✏️") b.style.display = "none";
+    });
+  }
+  hidePencils();
+  setInterval(hidePencils, 1000);
+})();
+</script>
 </body>
 </html>
 <style id="fixed-gold-main-icon-labels">
@@ -9360,6 +9459,12 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
     var amtEl = document.getElementById("mainExpAmount");
     var cur = (document.getElementById("currency") && document.getElementById("currency").value.trim()) || "₹";
     if (amtEl) amtEl.textContent = cur + " " + monthSpent().toFixed(2);
+    // L = monthly limit, M = balance left (limit minus spent this month)
+    var limAmt = 0;
+    try { limAmt = Number((JSON.parse(localStorage.getItem("luluDiary_monthlyBudget_v1") || "{}")).amount || 0); } catch (e) { limAmt = 0; }
+    var limEl = document.getElementById("mainExpLimit"), balEl = document.getElementById("mainExpBal");
+    if (limEl) limEl.textContent = limAmt > 0 ? String(Math.round(limAmt)) : "–";
+    if (balEl) balEl.textContent = limAmt > 0 ? String(Math.round(limAmt - monthSpent())) : "–";
     var alarm = overBudget();
     expBtn.classList.toggle("exp-alarm", alarm);
     expBtn.classList.toggle("alarm-blink", alarm);
@@ -9425,31 +9530,4 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
 #expMoreBtn { margin-top: 8px; }
 #expMoreBtn[aria-expanded="false"] + .exp-more-body { display: none; }
 </style>
-<script id="expense-compact-js">
-(function () {
-  var cam = document.getElementById("expCamBtn");
-  var exp = document.getElementById("expExportBtn");
-  if (!cam || !exp) return;
-  var attach = cam.closest("div[style*='dashed']");
-  var monthBlock = exp.closest("div[style*='border-top']");
-  if (!attach || !monthBlock) return;
-  var wrap = document.createElement("div");
-  wrap.className = "exp-more-body";
-  attach.parentNode.insertBefore(wrap, attach);
-  wrap.appendChild(attach);
-  wrap.appendChild(monthBlock);
-  var more = document.createElement("button");
-  more.id = "expMoreBtn";
-  more.type = "button";
-  more.className = "btn secondary sm";
-  more.setAttribute("aria-expanded", "false");
-  more.textContent = "➕ More (photos, month, export)";
-  wrap.parentNode.insertBefore(more, wrap);
-  more.addEventListener("click", function () {
-    var open = more.getAttribute("aria-expanded") === "true";
-    more.setAttribute("aria-expanded", String(!open));
-    wrap.style.display = open ? "none" : "block";
-  });
-  wrap.style.display = "none";
-})();
-</script>
+
