@@ -1275,6 +1275,10 @@
 #mainExpBtn .exp-val { display: block !important; font-size: 9px !important; font-weight: 900 !important; white-space: nowrap; color: inherit; }
 #mainExpBtn .exp-label { display: block !important; font-size: 11px !important; font-weight: 800 !important; white-space: nowrap; }
 </style>
+<style id="order-menu-tidy">
+/* Order To Shop: the separate add-new row and the Set kg / pcs button are removed; new items are added from the search box */
+#ordAddRow, #ordUnitModeBtn { display: none !important; }
+</style>
 <style id="budget-keep-only">
 /* Budget section: keep only Monthly limit, Save budget and Budget alarm on */
 #budPanel > div:first-child { display: none !important; }
@@ -1523,8 +1527,12 @@ Eggs 75.00
           </span>
         </div>
         <div id="orderBody" hidden>
-          <input id="ordSearch" placeholder="Type first letter to search items" style="margin-top:10px;width:100%;">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center;">
+          <div id="ordTopRow" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center;">
+            <button class="btn secondary sm" id="ordVoiceBtn" type="button">🎤 Voice Order</button>
+            <button class="btn secondary sm" id="ordEditBtn" type="button">✏️ Edit item</button>
+          </div>
+          <input id="ordSearch" placeholder="Type first letter to search items" style="margin-top:8px;width:100%;">
+          <div id="ordAddRow" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center;">
             <input id="ordNewItem" placeholder="Item not in list? Type here" style="flex:1 1 180px;">
             <select id="ordNewUnit" aria-label="Default unit for the new item" style="padding:6px;border-radius:8px;">
               <option value="kg" selected>kg</option>
@@ -1532,8 +1540,6 @@ Eggs 75.00
               <option value="pcs">pcs</option>
             </select>
             <button class="btn secondary sm" id="ordAddNewBtn" type="button">+ Add item</button>
-            <button class="btn secondary sm" id="ordEditBtn" type="button">✏️ Edit item</button>
-            <button class="btn secondary sm" id="ordVoiceBtn" type="button">🎤 Voice</button>
           </div>
           <div id="alphaBar" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;"></div>
           <div id="itemPick" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
@@ -3441,7 +3447,7 @@ Eggs 75.00
         lines.forEach(line => {
           const q = Number(line.qty || 0), p = Number(line.price || 0);
           const d = document.createElement("div");
-          d.textContent = `${line.name || ""} — ${q} × ${money(p)} = ${money(q * p)}`;
+          d.textContent = `${line.name || ""} — ${q} — ${money(p)}`;
           detail.append(d);
         });
       }
@@ -3755,7 +3761,7 @@ Eggs 75.00
       let ul = document.createElement("ul");
       b.items.forEach(x => {
         let li = document.createElement("li");
-        li.textContent = `${x.name} — ${x.qty} × ${money(x.price)} = ${money(x.qty * x.price)}`;
+        li.textContent = `${x.name} — ${x.qty} — ${money(x.price)}`;
         ul.append(li);
       });
       details.append(summary, ul);
@@ -5776,6 +5782,57 @@ Eggs 75.00
     orderSave(); orderRender();
   }
   let orderEditMode = false;
+  // Ask before adding a new item: confirm and choose its default unit (kg, g or pcs).
+  function askAddNewItem(name) {
+    const ml = lang === "ml";
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;";
+    const box = document.createElement("div");
+    box.style.cssText = "width:100%;max-width:340px;background:#fffdfb;border-radius:18px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);";
+    const title = document.createElement("div");
+    title.style.cssText = "font-weight:900;font-size:16px;color:var(--primary-dark);margin-bottom:6px;";
+    title.textContent = (ml ? "പുതിയ ഇനം ചേർക്കണോ?" : "Add new item?") ;
+    const nm = document.createElement("div");
+    nm.style.cssText = "font-size:15px;font-weight:800;margin-bottom:10px;";
+    nm.textContent = name;
+    const lbl = document.createElement("div");
+    lbl.style.cssText = "font-size:13px;color:#555;margin-bottom:6px;";
+    lbl.textContent = ml ? "ഡിഫോൾട്ട് യൂണിറ്റ് തിരഞ്ഞെടുക്കുക:" : "Choose the default unit:";
+    const unitRow = document.createElement("div");
+    unitRow.style.cssText = "display:flex;gap:6px;margin-bottom:12px;";
+    let unit = defaultUnitForGlobal(name);
+    const btns = {};
+    ["kg", "g", "pcs"].forEach(u => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = u; b.className = "btn sm";
+      b.onclick = () => { unit = u; Object.keys(btns).forEach(k => { btns[k].className = "btn sm " + (k === unit ? "" : "secondary"); }); };
+      btns[u] = b; unitRow.append(b);
+    });
+    Object.keys(btns).forEach(k => { btns[k].className = "btn sm " + (k === unit ? "" : "secondary"); });
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;";
+    const cancel = document.createElement("button");
+    cancel.type = "button"; cancel.className = "btn secondary"; cancel.style.flex = "1";
+    cancel.textContent = ml ? "റദ്ദാക്കുക" : "Cancel";
+    cancel.onclick = () => ov.remove();
+    const ok = document.createElement("button");
+    ok.type = "button"; ok.className = "btn green"; ok.style.flex = "1";
+    ok.textContent = ml ? "ചേർക്കുക" : "Add";
+    ok.onclick = () => {
+      const exists = allItems().some(n => n.toLowerCase() === name.toLowerCase());
+      if (!exists) { customItems.push(name); localStorage.setItem(ITEMS_KEY, JSON.stringify(customItems)); }
+      setUnitPrefGlobal(name, unit);
+      ov.remove();
+      if ($("ordSearch")) $("ordSearch").value = "";
+      orderRender();
+      orderAdd(name);
+    };
+    row.append(cancel, ok);
+    box.append(title, nm, lbl, unitRow, row);
+    ov.append(box);
+    ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
+    document.body.append(ov);
+  }
   function orderRender() {
     const store = ordStoreName();
     if ($("orderStoreLbl")) $("orderStoreLbl").textContent = store
@@ -5821,6 +5878,14 @@ Eggs 75.00
       $("ordUnitModeBtn").textContent = unitSetMode
         ? (lang === "ml" ? "✔ യൂണിറ്റ് സെറ്റ് ചെയ്യുന്നു (ഇനത്തിൽ അമർത്തുക)" : "✔ Setting units: tap an item to switch kg / pcs")
         : (lang === "ml" ? "കിലോ / പീസ് സെറ്റ് ചെയ്യുക" : "Set kg / pcs");
+    }
+    const typed = ($("ordSearch") ? $("ordSearch").value : "").trim();
+    if (typed.length >= 2 && !allItems().some(n => n.toLowerCase().startsWith(typed.toLowerCase()))) {
+      const nb = document.createElement("button");
+      nb.type = "button"; nb.className = "btn green sm";
+      nb.textContent = (lang === "ml" ? "+ പുതിയ ഇനം: " : "+ Add new: ") + typed;
+      nb.onclick = () => askAddNewItem(typed);
+      pick.append(nb);
     }
     list.forEach(n => {
       const b = document.createElement("button");
@@ -6002,7 +6067,7 @@ Eggs 75.00
     multiInvoices.forEach((inv, i) => {
       const card = document.createElement("div");
       card.className = "bill is-credit";
-      const rows = inv.items.map(x => `<li>${x.name} — ${x.qty} × ${cur} ${Number(x.price).toFixed(2)}</li>`).join("");
+      const rows = inv.items.map(x => `<li>${x.name} — ${x.qty} — ${cur} ${Number(x.price).toFixed(2)}</li>`).join("");
       card.innerHTML = `<div class="billtop"><strong></strong><strong>${cur} ${Number(inv.total).toFixed(2)}</strong></div>
         <div class="muted" style="font-size:12px;margin-top:4px;"></div><ul style="margin:8px 0 0;padding-left:18px;font-size:13px;">${rows}</ul>`;
       card.querySelector("strong").textContent = inv.shop || (lang === "ml" ? "കട" : "Store");
