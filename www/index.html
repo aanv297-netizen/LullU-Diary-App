@@ -9,9 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
 <title>LULLU DIARY</title>
 <style>
   :root {
@@ -1332,6 +1330,9 @@
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
             </button>
+            <button id="videoGuideBtn" type="button" style="background:#fde68a;color:#450f22;border:1px solid #d4a345;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-left:6px;">
+              <span>🎬 May I help you?</span>
+            </button>
           </div>
         </div>
       </div>
@@ -2148,9 +2149,6 @@ Eggs 75.00
     </div>
     <div class="actions" style="margin-top:12px;">
       <button class="btn danger sm" id="resetAllDataBtn" type="button">Reset All App Data</button>
-      <button id="videoGuideBtn" type="button" style="background:#fde68a;color:#450f22;border:1px solid #d4a345;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-        <span>🎬 May I help you?</span>
-      </button>
     </div>
   </section>
 
@@ -8238,7 +8236,7 @@ Eggs 75.00
     }
     function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
-    let rec = null, listening = false, finalText = "", rows = [], modal = null;
+    let rec = null, listening = false, finalText = "", rows = [], modal = null, iosDictationFallback = false;
     function ml() { return (typeof lang !== "undefined" && lang === "ml"); }
     function build() {
       if (modal) return modal;
@@ -8514,10 +8512,37 @@ Eggs 75.00
         q("vText").value = finalText + interim; refresh(false);
       };
       rec.onerror = e => {
-        status(e.error === "not-allowed" || e.error === "service-not-allowed" ? vT("Allow the microphone.", "മൈക്ക് അനുമതി നൽകുക (Allow microphone).") :
-          e.error === "no-speech" ? vT("No sound heard. Try again.", "ശബ്ദം കേട്ടില്ല, വീണ്ടും ശ്രമിക്കുക.") : vT("Error: ", "പിശക്: ") + e.error);
+        // iOS Safari may terminate Web Speech recognition with "aborted" unexpectedly.
+        // Switch to the iPhone keyboard Dictation fallback instead of showing a raw error.
+        if (isIOS && e && e.error === "aborted" && listening) {
+          iosDictationFallback = true;
+          listening = false;
+          q("vText").value = finalText.trim();
+          status(vT("Safari stopped voice recognition. Tap the text box and use the microphone on the iPhone keyboard (Dictation).", "Safari ശബ്ദം തിരിച്ചറിയൽ നിർത്തി. ടെക്സ്റ്റ് ബോക്സ് അമർത്തി iPhone കീബോർഡിലെ മൈക്ക് (Dictation) ഉപയോഗിക്കുക."));
+          try { q("vText").focus(); } catch (_) {}
+          return;
+        }
+        if (e && (e.error === "not-allowed" || e.error === "service-not-allowed")) {
+          status(vT("Allow microphone access in Safari Settings, then try again.", "Safari Settings-ൽ മൈക്ക് അനുമതി നൽകുക, ശേഷം വീണ്ടും ശ്രമിക്കുക."));
+        } else if (e && e.error === "no-speech") {
+          status(vT("No sound heard. Try again.", "ശബ്ദം കേട്ടില്ല, വീണ്ടും ശ്രമിക്കുക."));
+        } else if (e && e.error === "aborted" && !listening) {
+          status(vT("Voice input stopped.", "ശബ്ദ ഇൻപുട്ട് നിർത്തി."));
+        } else {
+          status(vT("Voice recognition problem: ", "ശബ്ദ തിരിച്ചറിയൽ പ്രശ്നം: ") + ((e && e.error) || "unknown"));
+        }
       };
-      rec.onend = () => { listening = false; q("vMic").textContent = "🎤 Start speaking"; q("vMic").style.background = "#16a34a"; q("vText").value = finalText.trim(); refresh(false); };
+      rec.onend = () => {
+        listening = false;
+        q("vMic").textContent = "🎤 Start speaking";
+        q("vMic").style.background = "#16a34a";
+        q("vText").value = finalText.trim();
+        refresh(false);
+        if (iosDictationFallback) {
+          iosDictationFallback = false;
+          try { q("vText").focus(); } catch (_) {}
+        }
+      };
       try { rec.start(); listening = true; q("vMic").textContent = "⏹ നിർത്തുക"; q("vMic").style.background = "#dc2626"; status(vT("Listening… say the items.", "കേൾക്കുന്നു… ഇനങ്ങൾ പറയൂ")); }
       catch (e) { status(vT("Could not start: ", "തുടങ്ങാനായില്ല: ") + e.message); }
     }
@@ -9349,17 +9374,6 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
   });
 }
 </script>
-<style id="main-three-icons-only">
-/* Enlarge only the three main shortcut icons; keep all button sizes unchanged. */
-#mainAddBillBtn > svg,
-#mainOrderBtn > svg,
-#mainInvoicesBtn > svg {
-  width: 32px !important;
-  height: 32px !important;
-  padding: 0 !important;
-  flex: 0 0 32px !important;
-}
-</style>
 </body>
 </html>
 <style id="fixed-gold-main-icon-labels">
@@ -9724,3 +9738,54 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
 #expMoreBtn[aria-expanded="false"] + .exp-more-body { display: none; }
 </style>
 
+
+
+<!-- LULLU DIARY install helper: Android install prompt + iPhone Safari instructions -->
+<style>
+#lulluInstallBtn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:99990;border:1px solid #d4a345;border-radius:999px;padding:11px 16px;background:#450f22;color:#fff7ea;font:700 14px system-ui;box-shadow:0 5px 18px #0004;display:none}
+#lulluInstallLayer{position:fixed;inset:0;z-index:999999;background:#0009;display:none;align-items:center;justify-content:center;padding:18px;font-family:system-ui,Arial,sans-serif}
+#lulluInstallCard{width:100%;max-width:390px;background:#fff;color:#24151b;border-radius:18px;padding:20px;box-shadow:0 18px 50px #0005}
+#lulluInstallCard h2{margin:0 0 8px;color:#450f22;font-size:20px}#lulluInstallCard p,#lulluInstallCard li{font-size:14px;line-height:1.55}#lulluInstallCard button{border:0;border-radius:10px;padding:11px 16px;font-weight:700;background:#450f22;color:#fff;margin-top:10px}
+</style>
+<button id="lulluInstallBtn" type="button">＋ Install LULLU DIARY</button>
+<div id="lulluInstallLayer" role="dialog" aria-modal="true" aria-labelledby="lulluInstallTitle">
+ <div id="lulluInstallCard">
+  <h2 id="lulluInstallTitle">Install LULLU DIARY</h2>
+  <p id="lulluInstallIntro">Add LULLU DIARY to your Home Screen for quick access.</p>
+  <ol id="lulluInstallSteps"></ol>
+  <button id="lulluInstallAction" type="button">Install</button>
+  <button id="lulluInstallClose" type="button" style="background:#eee;color:#333;margin-left:6px">Close</button>
+ </div>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById('lulluInstallBtn'), layer=document.getElementById('lulluInstallLayer');
+  if(!btn||!layer) return;
+  var deferred=null, isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  var steps=document.getElementById('lulluInstallSteps'), action=document.getElementById('lulluInstallAction');
+  function close(){layer.style.display='none';}
+  function show(){
+    var list=isIOS?['Open this website in Safari.','Tap the Share button.','Choose “Add to Home Screen”.','Keep the name LULLU DIARY and tap Add.']:
+      ['Open this website in Google Chrome.','Tap the three-dot menu.','Choose “Install app” or “Add to Home screen”.','Confirm Install / Add.'];
+    steps.innerHTML=list.map(function(x){return '<li>'+x+'</li>';}).join('');
+    document.getElementById('lulluInstallIntro').textContent=isIOS?'iPhone installation uses Safari’s Add to Home Screen option.':'Install the app on this Android phone for quick access.';
+    action.textContent=deferred?'Install now':(isIOS?'How to add':'Show install steps');
+    action.dataset.done='';
+    layer.style.display='flex';
+  }
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;btn.style.display=isStandalone?'none':'block';});
+  window.addEventListener('appinstalled',function(){deferred=null;btn.style.display='none';close();});
+  if(!isStandalone){btn.style.display='block';}
+  btn.addEventListener('click',show);
+  document.getElementById('lulluInstallClose').addEventListener('click',close);
+  layer.addEventListener('click',function(e){if(e.target===layer)close();});
+  action.addEventListener('click',async function(){
+    if(deferred){var p=deferred;deferred=null;close();try{await p.prompt();}catch(e){console.warn('Install prompt unavailable',e);}return;}
+    if(isIOS){close();return;}
+    if(action.dataset.done==='1'){close();return;}
+    document.getElementById('lulluInstallIntro').textContent='If Chrome does not show Install app, use the three-dot menu and choose Add to Home screen. You can also keep using LULLU DIARY in Chrome.';
+    action.textContent='Close';action.dataset.done='1';
+  });
+})();
+</script>
