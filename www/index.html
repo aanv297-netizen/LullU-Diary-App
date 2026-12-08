@@ -2,7 +2,16 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#450f22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LULLU DIARY">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
 <title>LULLU DIARY</title>
 <style>
   :root {
@@ -1323,9 +1332,6 @@
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
             </button>
-            <button id="videoGuideBtn" type="button" style="background:#fde68a;color:#450f22;border:1px solid #d4a345;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-left:6px;">
-              <span>🎬 May I help you?</span>
-            </button>
           </div>
         </div>
       </div>
@@ -2142,11 +2148,14 @@ Eggs 75.00
     </div>
     <div class="actions" style="margin-top:12px;">
       <button class="btn danger sm" id="resetAllDataBtn" type="button">Reset All App Data</button>
+      <button id="videoGuideBtn" type="button" style="background:#fde68a;color:#450f22;border:1px solid #d4a345;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+        <span>🎬 May I help you?</span>
+      </button>
     </div>
   </section>
 
   <div class="footer" id="footerTxt">Your records are saved in this browser on this device. Export a CSV backup regularly.</div>
-  <div class="dev-credit-wrap" style="text-align:center;"><div class="dev-credit" id="devCredit">Developed by LullUMTpos Anvar Manithodika</div></div>
+  <div class="dev-credit-wrap" style="text-align:center;"><div class="dev-credit" id="devCredit">Developed by Anvar Manithodika</div></div>
   <div id="confirmYesNoModal" hidden style="position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.58);display:flex;align-items:center;justify-content:center;padding:16px;">
     <div style="background:#fffdfb;border:2px solid var(--primary);border-radius:16px;max-width:400px;width:100%;padding:20px;box-shadow:0 20px 40px rgba(0,0,0,0.28);text-align:center;">
       <div style="width:46px;height:46px;border-radius:50%;background:var(--danger-bg);color:var(--danger-text);display:inline-flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;margin-bottom:10px;">!</div>
@@ -2169,7 +2178,7 @@ Eggs 75.00
   const LULU_MASTER = Object.freeze({
     brandEn: "LULLU DIARY",
     brandMl: "LULLU DIARY",
-    devText: "Developed by LullUMTpos Anvar Manithodika",
+    devText: "Developed by Anvar Manithodika",
     storageKey: "luluShoppingDiary_storeBills_v1"
   });
 
@@ -8240,7 +8249,7 @@ Eggs 75.00
         '<div id="vPanel" style="background:#fff;color:#111;width:100%;max-width:680px;max-height:100%;box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:16px;padding:14px;font-family:inherit">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
         '<b style="font-size:16px;white-space:nowrap">🎤 Voice Order</b>' +
-        '<select id="vLang" aria-label="Language" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #ccc;font-size:14px"><option value="en-US" selected>English (US)</option><option value="en-GB">English (UK)</option></select>' +
+        '<select id="vLang" aria-label="Language" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #ccc;font-size:14px"><option value="en-US" selected>English (US)</option><option value="en-GB">English (UK)</option><option value="ml-IN">മലയാളം (India)</option></select>' +
         '<button id="vClose" type="button" aria-label="Close" style="flex:0 0 auto;width:38px;height:38px;border:0;border-radius:50%;background:#f3f4f6;font-size:18px;line-height:1">✕</button></div>' +
         '<div style="margin:10px 0 8px;font-size:12px;color:#555">Example: "two kilos of milk, ten eggs, half a kilo of onions"</div>' +
         '<button id="vMic" type="button" style="width:100%;padding:12px;font-size:16px;border:0;border-radius:10px;background:#16a34a;color:#fff">🎤 Start speaking</button>' +
@@ -8254,9 +8263,9 @@ Eggs 75.00
         '<div id="vRows" style="margin-top:4px"></div>' +
         '<input id="vRemarkAll" type="text" placeholder="Remark for all items" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:8px;margin-top:8px;font-size:14px">' +
         '<div id="vUnk" style="font-size:12px;color:#b45309;margin-top:6px"></div>' +
-        '<div style="font-weight:bold;margin:10px 0 6px">ശരിയാണോ?</div>' +
-        '<div style="display:flex;gap:8px"><button id="vCancel" type="button" style="flex:1;padding:10px;border-radius:10px;border:1px solid #ccc;background:#f3f4f6">റദ്ദാക്കുക</button>' +
-        '<button id="vAdd" type="button" style="flex:2;padding:10px;border-radius:10px;border:0;background:#2563eb;color:#fff">✔ ഓർഡറിൽ ചേർക്കുക</button></div></div>';
+        '<div style="font-weight:bold;margin:10px 0 6px">' + vT("Correct?", "ശരിയാണോ?") + '</div>' +
+        '<div style="display:flex;gap:8px"><button id="vCancel" type="button" style="flex:1;padding:10px;border-radius:10px;border:1px solid #ccc;background:#f3f4f6">' + vT("Cancel", "റദ്ദാക്കുക") + '</button>' +
+        '<button id="vAdd" type="button" style="flex:2;padding:10px;border-radius:10px;border:0;background:#2563eb;color:#fff">' + vT("✔ Add to order", "✔ ഓർഡറിൽ ചേർക്കുക") + '</button></div></div>';
       document.body.appendChild(modal);
       const q = id => modal.querySelector("#" + id);
       q("vMic").onclick = () => listening ? stop() : start();
@@ -8282,7 +8291,7 @@ Eggs 75.00
     // Voice list rows: editable name, quantity button (opens the same keypad as the search), delete.
     function drawRows() {
       const box = q("vRows");
-      if (!rows.length) { box.innerHTML = '<div style="color:#888;font-size:13px">ഇനങ്ങൾ ഒന്നും കണ്ടെത്തിയില്ല</div>'; return; }
+      if (!rows.length) { box.innerHTML = '<div style="color:#888;font-size:13px">' + vT("No items found", "ഇനങ്ങൾ ഒന്നും കണ്ടെത്തിയില്ല") + '</div>'; return; }
       box.innerHTML = rows.map((r, i) =>
         '<div style="display:flex;gap:6px;align-items:center;margin:6px 0">' +
         '<input data-i="' + i + '" data-f="name" type="text" value="' + esc(r.name) + '" style="flex:1;min-width:0;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
@@ -8306,7 +8315,7 @@ Eggs 75.00
       const p = parse(q("vText").value);
       rows = p.rows;
       drawRows();
-      q("vUnk").textContent = p.unknown.length ? "മനസ്സിലാകാത്തത്: " + p.unknown.join(", ") : "";
+      q("vUnk").textContent = p.unknown.length ? vT("Not understood: ", "മനസ്സിലാകാത്തത്: ") + p.unknown.join(", ") : "";
     }
     function renderRowsOnly() { drawRows(); }
     // ---- Native speech (Android app): uses the phone's own speech service, not the WebView ----
@@ -8316,6 +8325,7 @@ Eggs 75.00
         return (cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.SpeechRecognition) || null;
       } catch (e) { return null; }
     }
+    function vT(en, ml) { return lang === "ml" ? ml : en; }
     let heardItems = [];
     function setMicButton(on) {
       q("vMic").textContent = on ? "✔ Finish" : "🎤 Start speaking";
@@ -8409,7 +8419,7 @@ Eggs 75.00
       const box = q("vRows");
       box.innerHTML = heardItems.length
         ? heardItems.map(x => '<div style="padding:6px 0;font-size:15px;border-bottom:1px solid #eee">' + esc(x.name) + '</div>').join("")
-        : '<div style="color:#888;font-size:13px">ഇതുവരെ ഇനങ്ങൾ ഇല്ല</div>';
+        : '<div style="color:#888;font-size:13px">' + vT("No items yet", "ഇതുവരെ ഇനങ്ങൾ ഇല്ല") + '</div>';
     }
     function finishVoiceList() {
       const list = [];
@@ -8420,10 +8430,10 @@ Eggs 75.00
         else list.push({ name, qty: x.qty || 0, unit: x.unit || defaultUnitFor(name) });
       });
       rows = list.map(r => ({ name: r.name, qty: r.qty, unit: r.unit }));
-      if (!rows.length) { status("ഒന്നും കേട്ടില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ ബോക്സിൽ ടൈപ്പ് ചെയ്യുക."); return; }
+      if (!rows.length) { status(vT("Nothing heard. Try again, or type in the box.", "ഒന്നും കേട്ടില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ ബോക്സിൽ ടൈപ്പ് ചെയ്യുക.")); return; }
       q("vText").value = rows.map(r => r.name).join("\n");
       renderRowsOnly();
-      status("ഇനങ്ങളുടെ പട്ടിക തയ്യാർ. അളവും യൂണിറ്റും പരിശോധിച്ച് ഓർഡറിൽ ചേർക്കുക.");
+      status(vT("List ready. Check quantities and units, then add to the order.", "ഇനങ്ങളുടെ പട്ടിക തയ്യാർ. അളവും യൂണിറ്റും പരിശോധിച്ച് ഓർഡറിൽ ചേർക്കുക."));
     }
     async function startNativeSR() {
       const P = nativeSR();
@@ -8439,7 +8449,7 @@ Eggs 75.00
         showHeardNames();
         listening = true;
         setMicButton(true);
-        status("കേൾക്കുന്നു… സാധനങ്ങൾ അളവോടെ പറയുക. കഴിഞ്ഞാൽ ✔ Finish അമർത്തുക.");
+        status(vT("Listening… say the items with quantities. Press ✔ Finish when done.", "കേൾക്കുന്നു… സാധനങ്ങൾ അളവോടെ പറയുക. കഴിഞ്ഞാൽ ✔ Finish അമർത്തുക."));
         while (listening) {
           try {
             const res = await P.start({ language: q("vLang").value, maxResults: 1, partialResults: false, popup: false });
@@ -8448,7 +8458,7 @@ Eggs 75.00
               heardItems = heardItems.concat(parseSpokenItems(said));
               q("vText").value = heardItems.map(x => x.name).join("\n");
               showHeardNames();
-              status("കേട്ടത്: " + heardItems.length + " ഇനം. തുടരുക, അല്ലെങ്കിൽ ✔ Finish അമർത്തുക.");
+              status(vT("Heard " + heardItems.length + " item(s). Continue, or press ✔ Finish.", "കേട്ടത്: " + heardItems.length + " ഇനം. തുടരുക, അല്ലെങ്കിൽ ✔ Finish അമർത്തുക."));
             }
           } catch (e) {
             if (!listening) break;
@@ -8468,21 +8478,31 @@ Eggs 75.00
       showHelp(false);
       if (nativeSR()) { await startNativeSR(); return; }
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { status("Speech recognition is not supported in this browser. Open this app in Chrome over HTTPS."); q("vText").focus(); return; }
-      if (!window.isSecureContext) { status("Microphone access requires HTTPS. Open the installed app from its secure HTTPS address."); return; }
-      try {
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          const stream = await navigator.mediaDevices.getUserMedia({audio:true});
-          stream.getTracks().forEach(track => track.stop());
-        } else { status("Microphone access is unavailable in this app/browser. Check Android app permissions."); return; }
-      } catch (err) {
-        const denied = err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
-        status((denied ? "Microphone is blocked for this app." : "Could not access the microphone: " + (err.message || err.name)) + " [error: " + (err && err.name) + "]");
-        showHelp(!!denied);
-        return;
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (!SR) {
+        status(isIOS
+          ? vT("Speech recognition is unavailable here. Tap the text box and use the microphone on the iPhone keyboard (Dictation).", "ഇവിടെ ശബ്ദം തിരിച്ചറിയൽ ലഭ്യമല്ല. ടെക്സ്റ്റ് ബോക്സ് അമർത്തി iPhone കീബോർഡിലെ മൈക്ക് (Dictation) ഉപയോഗിക്കുക.")
+          : "Speech recognition is not supported in this browser. You can type the items below.");
+        q("vText").focus(); return;
+      }
+      if (!window.isSecureContext) { status("Microphone access requires HTTPS. Open this app from its secure HTTPS address."); return; }
+      // Android/browser fallback checks microphone permission explicitly. On iOS Safari,
+      // start recognition directly from this tap to preserve Safari's user-gesture requirement.
+      if (!isIOS) {
+        try {
+          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+            stream.getTracks().forEach(track => track.stop());
+          } else { status("Microphone access is unavailable in this browser. Type the items below."); return; }
+        } catch (err) {
+          const denied = err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
+          status((denied ? "Microphone is blocked for this app." : "Could not access the microphone: " + (err.message || err.name)) + " [error: " + (err && err.name) + "]");
+          showHelp(!!denied);
+          return;
+        }
       }
       rec = new SR();
-      rec.lang = q("vLang").value; rec.continuous = true; rec.interimResults = true;
+      rec.lang = q("vLang").value; rec.continuous = !isIOS; rec.interimResults = true;
       const base = q("vText").value ? q("vText").value.trim() + " " : "";
       finalText = base;
       rec.onresult = e => {
@@ -8494,12 +8514,12 @@ Eggs 75.00
         q("vText").value = finalText + interim; refresh(false);
       };
       rec.onerror = e => {
-        status(e.error === "not-allowed" || e.error === "service-not-allowed" ? "മൈക്ക് അനുമതി നൽകുക (Allow microphone)." :
-          e.error === "no-speech" ? "ശബ്ദം കേട്ടില്ല, വീണ്ടും ശ്രമിക്കുക." : "പിശക്: " + e.error);
+        status(e.error === "not-allowed" || e.error === "service-not-allowed" ? vT("Allow the microphone.", "മൈക്ക് അനുമതി നൽകുക (Allow microphone).") :
+          e.error === "no-speech" ? vT("No sound heard. Try again.", "ശബ്ദം കേട്ടില്ല, വീണ്ടും ശ്രമിക്കുക.") : vT("Error: ", "പിശക്: ") + e.error);
       };
       rec.onend = () => { listening = false; q("vMic").textContent = "🎤 Start speaking"; q("vMic").style.background = "#16a34a"; q("vText").value = finalText.trim(); refresh(false); };
-      try { rec.start(); listening = true; q("vMic").textContent = "⏹ നിർത്തുക"; q("vMic").style.background = "#dc2626"; status("കേൾക്കുന്നു… ഇനങ്ങൾ പറയൂ"); }
-      catch (e) { status("തുടങ്ങാനായില്ല: " + e.message); }
+      try { rec.start(); listening = true; q("vMic").textContent = "⏹ നിർത്തുക"; q("vMic").style.background = "#dc2626"; status(vT("Listening… say the items.", "കേൾക്കുന്നു… ഇനങ്ങൾ പറയൂ")); }
+      catch (e) { status(vT("Could not start: ", "തുടങ്ങാനായില്ല: ") + e.message); }
     }
     function stop() {
       listening = false;
@@ -8507,11 +8527,11 @@ Eggs 75.00
       if (P) { Promise.resolve(P.stop()).catch(() => { }); return; }
       try { rec && rec.stop(); } catch (e) { }
     }
-    function open() { build(); modal.style.display = "flex"; q("vText").value = ""; finalText = ""; q("vLang").value = "en-US"; status(""); showHelp(false); refresh(false); }
+    function open() { build(); modal.style.display = "flex"; q("vText").value = ""; finalText = ""; q("vLang").value = (lang === "ml" ? "ml-IN" : "en-US"); status(""); showHelp(false); refresh(false); }
     function close() { stop(); if (modal) modal.style.display = "none"; }
     function addAll() {
       const good = rows.filter(r => r.qty > 0);
-      if (!good.length) { status("ചേർക്കാൻ ഇനങ്ങൾ ഇല്ല"); return; }
+      if (!good.length) { status(vT("No items to add", "ചേർക്കാൻ ഇനങ്ങൾ ഇല്ല")); return; }
       const allRemark = (q("vRemarkAll") ? q("vRemarkAll").value.trim() : "");
       good.forEach(r => {
         // Use the existing item name when a same or similar item is already in View all items.
@@ -8528,7 +8548,7 @@ Eggs 75.00
         else orderItems.push({ name, qty: r.qty, unit: r.unit, remark });
       });
       orderSave(); orderRender(); close();
-      alert("✔ " + good.length + " ഇനങ്ങൾ ഓർഡറിൽ ചേർത്തു. ഒന്നുകൂടി പരിശോധിക്കുക.");
+      alert(vT("✔ " + good.length + " item(s) added to the order. Check again.", "✔ " + good.length + " ഇനങ്ങൾ ഓർഡറിൽ ചേർത്തു. ഒന്നുകൂടി പരിശോധിക്കുക."));
     }
     const btn = document.getElementById("ordVoiceBtn");
     if (btn) btn.addEventListener("click", open);
@@ -9005,7 +9025,14 @@ Eggs 75.00
     const paid=rows.filter(r=>r.status==="PAID").reduce((s,r)=>s+r.amount,0);
     const now=new Date(); const ref="LD-"+now.toISOString().replace(/[-:T.Z]/g,"").slice(0,14);
     const trs=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.date)}</td><td>${esc(r.description)}</td><td><span class="status ${r.status==='PAID'?'paid':''}">${esc(r.status)}</span></td><td class="amt">${currency} ${Number(r.amount||0).toFixed(2)}</td></tr>`).join("");
-    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} - LULLU DIARY</title><style>*{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#1f2937;background:#f4f5f7;margin:0;padding:28px}.paper{max-width:900px;margin:auto;background:white;padding:42px;border:1px solid #e5e7eb;box-shadow:0 8px 30px #00000012}.top{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #7e2446;padding-bottom:20px}.brand{font-size:25px;font-weight:900;color:#7e2446;letter-spacing:1px}.muted{color:#64748b}.meta{text-align:right;line-height:1.8}.heading{margin:28px 0 8px;font-size:23px}.period{color:#64748b;margin-bottom:22px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}.stat{border:1px solid #e5e7eb;border-radius:10px;padding:14px}.stat small{display:block;color:#64748b;margin-bottom:6px}.stat strong{font-size:18px}.stat.total{background:#fff8fb;border-color:#e9cbd8}.stat.total strong{color:#7e2446}table{width:100%;border-collapse:collapse;margin-top:18px}th{background:#f8f3f5;text-align:left;color:#6b2845;font-size:12px;text-transform:uppercase;letter-spacing:.04em}th,td{padding:12px 10px;border-bottom:1px solid #e5e7eb;vertical-align:top}.amt{text-align:right;white-space:nowrap;font-weight:700}.status{font-size:10px;font-weight:800;background:#fff3d6;color:#925b00;border-radius:20px;padding:4px 8px}.status.paid{background:#e6f6ed;color:#166534}.totalrow{display:flex;justify-content:flex-end;margin-top:20px}.totalbox{min-width:250px;border-top:2px solid #7e2446;padding-top:12px;text-align:right;font-size:18px;font-weight:900}.foot{border-top:1px solid #e5e7eb;margin-top:35px;padding-top:14px;color:#64748b;font-size:11px;display:flex;justify-content:space-between}.actions{max-width:900px;margin:14px auto;display:flex;gap:10px;justify-content:flex-end}.actions button{border:0;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer;background:#7e2446;color:white}.actions button.secondary{background:#e5e7eb;color:#1f2937}@media print{body{background:white;padding:0}.paper{border:0;box-shadow:none;padding:20px;max-width:none}.actions{display:none}@page{size:A4;margin:12mm}}@media(max-width:600px){body{padding:8px}.paper{padding:18px}.top{flex-direction:column}.meta{text-align:left}.stats{grid-template-columns:1fr 1fr}th,td{padding:8px 5px;font-size:11px}}
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#450f22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LULLU DIARY">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png"><title>${esc(title)} - LULLU DIARY</title><style>*{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#1f2937;background:#f4f5f7;margin:0;padding:28px}.paper{max-width:900px;margin:auto;background:white;padding:42px;border:1px solid #e5e7eb;box-shadow:0 8px 30px #00000012}.top{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #7e2446;padding-bottom:20px}.brand{font-size:25px;font-weight:900;color:#7e2446;letter-spacing:1px}.muted{color:#64748b}.meta{text-align:right;line-height:1.8}.heading{margin:28px 0 8px;font-size:23px}.period{color:#64748b;margin-bottom:22px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}.stat{border:1px solid #e5e7eb;border-radius:10px;padding:14px}.stat small{display:block;color:#64748b;margin-bottom:6px}.stat strong{font-size:18px}.stat.total{background:#fff8fb;border-color:#e9cbd8}.stat.total strong{color:#7e2446}table{width:100%;border-collapse:collapse;margin-top:18px}th{background:#f8f3f5;text-align:left;color:#6b2845;font-size:12px;text-transform:uppercase;letter-spacing:.04em}th,td{padding:12px 10px;border-bottom:1px solid #e5e7eb;vertical-align:top}.amt{text-align:right;white-space:nowrap;font-weight:700}.status{font-size:10px;font-weight:800;background:#fff3d6;color:#925b00;border-radius:20px;padding:4px 8px}.status.paid{background:#e6f6ed;color:#166534}.totalrow{display:flex;justify-content:flex-end;margin-top:20px}.totalbox{min-width:250px;border-top:2px solid #7e2446;padding-top:12px;text-align:right;font-size:18px;font-weight:900}.foot{border-top:1px solid #e5e7eb;margin-top:35px;padding-top:14px;color:#64748b;font-size:11px;display:flex;justify-content:space-between}.actions{max-width:900px;margin:14px auto;display:flex;gap:10px;justify-content:flex-end}.actions button{border:0;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer;background:#7e2446;color:white}.actions button.secondary{background:#e5e7eb;color:#1f2937}@media print{body{background:white;padding:0}.paper{border:0;box-shadow:none;padding:20px;max-width:none}.actions{display:none}@page{size:A4;margin:12mm}}@media(max-width:600px){body{padding:8px}.paper{padding:18px}.top{flex-direction:column}.meta{text-align:left}.stats{grid-template-columns:1fr 1fr}th,td{padding:8px 5px;font-size:11px}}
 /* Keep main shortcut names and saved record names clearly visible in gold. */
 .quick-icon-btn > span, #orderHeader > strong, #receivedTitle, #sec4Title { color:#f4c95d !important; text-shadow:0 1px 2px rgba(0,0,0,.28); }
 #sentOrderHistory strong, #savedBillsBody .bill-title, #savedBillsBody .bill-name, #savedBillsBody strong { color:#a87512 !important; }
@@ -9311,6 +9338,28 @@ Eggs 75.00
   setInterval(hidePencils, 1000);
 })();
 </script>
+
+<script id="lullu-pwa-register">
+// PWA support for Apple Safari. The APK build is unaffected by this web-only registration.
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function (err) {
+      console.warn("LULLU DIARY offline setup could not be registered:", err);
+    });
+  });
+}
+</script>
+<style id="main-three-icons-only">
+/* Enlarge only the three main shortcut icons; keep all button sizes unchanged. */
+#mainAddBillBtn > svg,
+#mainOrderBtn > svg,
+#mainInvoicesBtn > svg {
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  flex: 0 0 32px !important;
+}
+</style>
 </body>
 </html>
 <style id="fixed-gold-main-icon-labels">
