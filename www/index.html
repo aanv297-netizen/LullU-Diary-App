@@ -7995,7 +7995,7 @@ Eggs 75.00
   function openQtyPad(name, onDone) {
     const ml = lang === "ml";
     const ov = document.createElement("div");
-    ov.style.cssText = "position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;";
+    ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;";
     const box = document.createElement("div");
     box.style.cssText = "width:100%;max-width:340px;background:#fffdfb;border-radius:18px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.35);";
     const title = document.createElement("div");
@@ -8279,49 +8279,36 @@ Eggs 75.00
         "If Permissions is missing or says \"No permissions requested\", this APK was installed without the microphone permission: " +
         "uninstall the old app and install the newest APK. Until then, you can type the items in the box below.";
     }
+    // Voice list rows: editable name, quantity button (opens the same keypad as the search), delete.
+    function drawRows() {
+      const box = q("vRows");
+      if (!rows.length) { box.innerHTML = '<div style="color:#888;font-size:13px">ഇനങ്ങൾ ഒന്നും കണ്ടെത്തിയില്ല</div>'; return; }
+      box.innerHTML = rows.map((r, i) =>
+        '<div style="display:flex;gap:6px;align-items:center;margin:6px 0">' +
+        '<input data-i="' + i + '" data-f="name" type="text" value="' + esc(r.name) + '" style="flex:1;min-width:0;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
+        '<button data-i="' + i + '" data-f="qty" type="button" style="min-width:64px;padding:6px;border:1px solid #ccc;border-radius:6px;background:#fff;font-size:14px">' + (r.qty ? esc(r.qty + " " + r.unit) : "⌨") + '</button>' +
+        '<button data-i="' + i + '" data-f="del" type="button" style="border:0;background:#fee2e2;border-radius:6px;padding:5px 8px">✕</button></div>').join("");
+      box.querySelectorAll("[data-f]").forEach(el => {
+        const i = +el.dataset.i, f = el.dataset.f;
+        if (f === "del") el.onclick = () => { rows.splice(i, 1); drawRows(); };
+        else if (f === "name") el.onchange = () => { rows[i].name = el.value.trim() || rows[i].name; };
+        else if (f === "qty") el.onclick = () => {
+          openQtyPad(rows[i].name, (qty, unit) => {
+            rows[i].qty = Number(qty) || 0;
+            rows[i].unit = unit;
+            setUnitPref(rows[i].name, unit);
+            drawRows();
+          });
+        };
+      });
+    }
     function refresh(fromText) {
       const p = parse(q("vText").value);
       rows = p.rows;
-      const box = q("vRows");
-      if (!rows.length) box.innerHTML = '<div style="color:#888;font-size:13px">ഇനങ്ങൾ ഒന്നും കണ്ടെത്തിയില്ല</div>';
-      else box.innerHTML = rows.map((r, i) =>
-        '<div style="display:flex;gap:6px;align-items:center;margin:4px 0">' +
-        '<div style="flex:1;font-size:14px">' + esc(r.name) + '</div>' +
-        '<input data-i="' + i + '" data-f="qty" type="number" step="0.25" min="0" value="' + (r.qty || "") + '" style="width:52px;padding:4px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
-        '<select data-i="' + i + '" data-f="unit" style="padding:5px;border-radius:6px">' +
-        ["kg", "g", "pcs"].map(u => '<option' + (u === r.unit ? " selected" : "") + '>' + u + '</option>').join("") + '</select>' +
-        '<button data-i="' + i + '" data-f="del" type="button" style="border:0;background:#fee2e2;border-radius:6px;padding:5px 8px">✕</button></div>').join("");
-      box.querySelectorAll("[data-f]").forEach(el => {
-        const i = +el.dataset.i, f = el.dataset.f;
-        if (f === "del") el.onclick = () => { rows.splice(i, 1); renderRowsOnly(); };
-        else if (f === "unit") el.onchange = () => {
-          rows[i].unit = el.value;
-          setUnitPref(rows[i].name, el.value);
-        };
-        else el.onchange = () => { rows[i][f] = f === "qty" ? (parseFloat(el.value) || 0) : el.value; };
-      });
+      drawRows();
       q("vUnk").textContent = p.unknown.length ? "മനസ്സിലാകാത്തത്: " + p.unknown.join(", ") : "";
     }
-    function renderRowsOnly() {
-      const keep = rows.slice(), t = q("vText").value;
-      refresh(false); rows = keep; // keep edits (refresh re-parsed text)
-      const box = q("vRows");
-      box.innerHTML = rows.map((r, i) =>
-        '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><div style="flex:1;font-size:14px">' + esc(r.name) + '</div>' +
-        '<input data-i="' + i + '" data-f="qty" type="number" step="0.25" min="0" value="' + (r.qty || "") + '" style="width:52px;padding:4px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
-        '<select data-i="' + i + '" data-f="unit" style="padding:5px;border-radius:6px">' +
-        ["kg", "g", "pcs"].map(u => '<option' + (u === r.unit ? " selected" : "") + '>' + u + '</option>').join("") + '</select>' +
-        '<button data-i="' + i + '" data-f="del" type="button" style="border:0;background:#fee2e2;border-radius:6px;padding:5px 8px">✕</button></div>').join("");
-      box.querySelectorAll("[data-f]").forEach(el => {
-        const i = +el.dataset.i, f = el.dataset.f;
-        if (f === "del") el.onclick = () => { rows.splice(i, 1); renderRowsOnly(); };
-        else if (f === "unit") el.onchange = () => {
-          rows[i].unit = el.value;
-          setUnitPref(rows[i].name, el.value);
-        };
-        else el.onchange = () => { rows[i][f] = f === "qty" ? (parseFloat(el.value) || 0) : el.value; };
-      });
-    }
+    function renderRowsOnly() { drawRows(); }
     // ---- Native speech (Android app): uses the phone's own speech service, not the WebView ----
     function nativeSR() {
       try {
@@ -8329,15 +8316,10 @@ Eggs 75.00
         return (cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.SpeechRecognition) || null;
       } catch (e) { return null; }
     }
-    let heardNames = [];
+    let heardItems = [];
     function setMicButton(on) {
       q("vMic").textContent = on ? "✔ Finish" : "🎤 Start speaking";
       q("vMic").style.background = on ? "#dc2626" : "#16a34a";
-    }
-    function splitHeard(text) {
-      return String(text || "").split(/,|\band\b|\s+ഉം\s+/i)
-        .map(t => t.trim()).filter(Boolean)
-        .map(t => t.charAt(0).toUpperCase() + t.slice(1));
     }
     // Levenshtein distance: how many letters differ between two words
     function lev(a, b) {
@@ -8365,15 +8347,83 @@ Eggs 75.00
       });
       return best;
     }
+    // Spoken words -> units and numbers
+    const SPOKEN_UNIT = {
+      kg: "kg", kgs: "kg", kilo: "kg", kilos: "kg", kilogram: "kg", kilograms: "kg", "കിലോ": "kg",
+      g: "g", gm: "g", gms: "g", gram: "g", grams: "g", "ഗ്രാം": "g",
+      pc: "pcs", pcs: "pcs", piece: "pcs", pieces: "pcs", no: "pcs", nos: "pcs", number: "pcs", numbers: "pcs", "എണ്ണം": "pcs"
+    };
+    const SPOKEN_NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+      eleven: 11, twelve: 12, twenty: 20, fifty: 50, hundred: 100, half: 0.5 };
+    const SPOKEN_FILLER = ["of", "a", "an", "the", "and", "ഉം", "കുറച്ച്"];
+    // Reads one spoken line: "tomato 200 gram toothbrush 2 rice 2kg" or "two kilos of milk, ten eggs"
+    function parseSpokenItems(text) {
+      const raw = String(text || "").toLowerCase().replace(/,/g, " , ").split(/\s+/).filter(Boolean);
+      const items = [];
+      let pending = [], pendingQty = null;
+      const emit = (qtyInfo) => {
+        const name = pending.join(" ").trim();
+        if (name) {
+          const q0 = qtyInfo || { qty: 0, unit: null };
+          items.push({ name, qty: q0.qty, unit: q0.unit });
+        }
+        pending = [];
+        pendingQty = null;
+      };
+      let i = 0;
+      while (i < raw.length) {
+        const tok = raw[i];
+        if (tok === "," || SPOKEN_FILLER.includes(tok) && pending.length === 0) {
+          if (tok === "," || tok === "and" || tok === "ഉം") { if (pending.length) emit(pendingQty); }
+          i++; continue;
+        }
+        if (tok === "and" || tok === "ഉം") { if (pending.length) emit(pendingQty); i++; continue; }
+        // number with an attached unit, e.g. "2kg", "200g", "2pcs"
+        const att = tok.match(/^(\d+(?:\.\d+)?)(kgs?|kilos?|gms?|grams?|g|pcs|pc|pieces?|nos?)$/);
+        let num = null, unit = null, used = 1;
+        if (att) { num = Number(att[1]); unit = SPOKEN_UNIT[att[2]] || null; }
+        else if (/^\d+(\.\d+)?$/.test(tok)) { num = Number(tok); }
+        else if (SPOKEN_NUM[tok] !== undefined) { num = SPOKEN_NUM[tok]; }
+        if (num !== null) {
+          if (!att) {
+            let j = i + 1;
+            if (raw[j] === "a" || raw[j] === "an") j++;   // "half a kilo"
+            if (raw[j] && SPOKEN_UNIT[raw[j]]) { unit = SPOKEN_UNIT[raw[j]]; used = j - i + 1; }
+          }
+          const info = { qty: num, unit };
+          if (pending.length) {
+            if (pendingQty) { emit(pendingQty); pendingQty = info; }
+            else emit(info);
+          } else {
+            pendingQty = info;
+          }
+          i += used; continue;
+        }
+        pending.push(tok);
+        i++;
+      }
+      if (pending.length) emit(pendingQty);
+      return items;
+    }
+    function showHeardNames() {
+      const box = q("vRows");
+      box.innerHTML = heardItems.length
+        ? heardItems.map(x => '<div style="padding:6px 0;font-size:15px;border-bottom:1px solid #eee">' + esc(x.name) + '</div>').join("")
+        : '<div style="color:#888;font-size:13px">ഇതുവരെ ഇനങ്ങൾ ഇല്ല</div>';
+    }
     function finishVoiceList() {
-      heardNames = heardNames.map(n => bestCatalogMatch(n) || n);
-      const seen = new Set();
-      heardNames = heardNames.filter(n => { const k = normName(n); if (!k || seen.has(k)) return false; seen.add(k); return true; });
-      if (!heardNames.length) { status("ഒന്നും കേട്ടില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ ബോക്സിൽ ടൈപ്പ് ചെയ്യുക."); return; }
-      rows = heardNames.map(n => ({ name: n, qty: 0, unit: defaultUnitFor(n) }));
-      q("vText").value = heardNames.join("\n");
+      const list = [];
+      heardItems.forEach(x => {
+        const name = bestCatalogMatch(x.name) || x.name.charAt(0).toUpperCase() + x.name.slice(1);
+        const same = list.find(r => normName(r.name) === normName(name));
+        if (same) { if (x.qty) same.qty = x.qty; if (x.unit) same.unit = x.unit; }
+        else list.push({ name, qty: x.qty || 0, unit: x.unit || defaultUnitFor(name) });
+      });
+      rows = list.map(r => ({ name: r.name, qty: r.qty, unit: r.unit }));
+      if (!rows.length) { status("ഒന്നും കേട്ടില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ ബോക്സിൽ ടൈപ്പ് ചെയ്യുക."); return; }
+      q("vText").value = rows.map(r => r.name).join("\n");
       renderRowsOnly();
-      status("ഇനങ്ങളുടെ പട്ടിക തയ്യാർ. ഓരോന്നിനും അളവ് നൽകി ഓർഡറിൽ ചേർക്കുക.");
+      status("ഇനങ്ങളുടെ പട്ടിക തയ്യാർ. അളവും യൂണിറ്റും പരിശോധിച്ച് ഓർഡറിൽ ചേർക്കുക.");
     }
     async function startNativeSR() {
       const P = nativeSR();
@@ -8385,18 +8435,20 @@ Eggs 75.00
         }
         const av = await P.available();
         if (!av || !av.available) { status("Speech recognition is not available on this phone. Type the items below."); return; }
-        heardNames = [];
+        heardItems = [];
+        showHeardNames();
         listening = true;
         setMicButton(true);
-        status("കേൾക്കുന്നു… സാധനങ്ങൾ പറയുക. കഴിഞ്ഞാൽ ✔ Finish അമർത്തുക.");
+        status("കേൾക്കുന്നു… സാധനങ്ങൾ അളവോടെ പറയുക. കഴിഞ്ഞാൽ ✔ Finish അമർത്തുക.");
         while (listening) {
           try {
             const res = await P.start({ language: q("vLang").value, maxResults: 1, partialResults: false, popup: false });
             const said = res && res.matches && res.matches[0] ? res.matches[0] : "";
             if (said) {
-              heardNames = heardNames.concat(splitHeard(said));
-              q("vText").value = heardNames.join("\n");
-              status("കേട്ടത്: " + heardNames.length + " ഇനം. തുടരുക, അല്ലെങ്കിൽ ✔ Finish അമർത്തുക.");
+              heardItems = heardItems.concat(parseSpokenItems(said));
+              q("vText").value = heardItems.map(x => x.name).join("\n");
+              showHeardNames();
+              status("കേട്ടത്: " + heardItems.length + " ഇനം. തുടരുക, അല്ലെങ്കിൽ ✔ Finish അമർത്തുക.");
             }
           } catch (e) {
             if (!listening) break;
