@@ -31,9 +31,13 @@ MAIN_ACTIVITY = f'''package {package};
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.webkit.PermissionRequest;
+import android.webkit.WebView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebChromeClient;
 
 public class MainActivity extends BridgeActivity {{
     private static final int MIC_REQUEST_CODE = 1001;
@@ -41,6 +45,11 @@ public class MainActivity extends BridgeActivity {{
     @Override
     public void onCreate(Bundle savedInstanceState) {{
         super.onCreate(savedInstanceState);
+        if (getBridge() != null) {{
+            // Keep Capacitor's normal WebView behaviour, but grant the page's microphone request
+            // when Android has allowed the microphone for this app.
+            getBridge().getWebView().setWebChromeClient(new MicChromeClient(getBridge(), this));
+        }}
         askForMicrophone();
     }}
 
@@ -57,9 +66,34 @@ public class MainActivity extends BridgeActivity {{
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == MIC_REQUEST_CODE && grantResults.length > 0
                 && grantResults[0] == PackageManager.PERMISSION_GRANTED && getBridge() != null) {{
-            // Click the page's "Try microphone again" button, if the voice box is open.
             getBridge().getWebView().evaluateJavascript(
                     "var b=document.getElementById('vRetry'); if(b){{b.click();}}", null);
+        }}
+    }}
+
+    static class MicChromeClient extends BridgeWebChromeClient {{
+        private final MainActivity activity;
+
+        MicChromeClient(Bridge bridge, MainActivity activity) {{
+            super(bridge);
+            this.activity = activity;
+        }}
+
+        @Override
+        public void onPermissionRequest(final PermissionRequest request) {{
+            boolean wantsMic = false;
+            for (String r : request.getResources()) {{
+                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) wantsMic = true;
+            }}
+            boolean androidAllowsMic = ContextCompat.checkSelfPermission(activity,
+                    Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+            if (wantsMic && androidAllowsMic) {{
+                request.grant(request.getResources());
+            }} else if (wantsMic) {{
+                request.deny();
+            }} else {{
+                super.onPermissionRequest(request);
+            }}
         }}
     }}
 }}

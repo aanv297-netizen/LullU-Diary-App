@@ -1,15 +1,27 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
+<script id="storage-fallback">
+/* If the browser blocks localStorage (for example a file opened directly on some devices), use a temporary in-page store so the app still works. */
+(function () {
+  var ok = false;
+  try { if (typeof window.localStorage !== "undefined" && window.localStorage) { window.localStorage.setItem("__t", "1"); window.localStorage.removeItem("__t"); ok = true; } } catch (e) { ok = false; }
+  if (ok) return;
+  var mem = {};
+  var store = {
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
+    setItem: function (k, v) { mem[k] = String(v); },
+    removeItem: function (k) { delete mem[k]; },
+    clear: function () { mem = {}; },
+    key: function (i) { return Object.keys(mem)[i] || null; },
+    get length() { return Object.keys(mem).length; }
+  };
+  try { Object.defineProperty(window, "localStorage", { value: store, configurable: true }); } catch (e) { window.localStorage = store; }
+})();
+</script>
+
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#450f22">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="LULLU DIARY">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LULLU DIARY</title>
 <style>
   :root {
@@ -1297,6 +1309,85 @@
 /* Documents: the "Attach / Photo" title is removed; Notify days before sits in the attach box */
 #lblDocAttach { display: none !important; }
 </style>
+<style id="bigger-top-tiles">
+/* Top tiles: bigger for mobile. Expense is the largest. */
+.quick-nav-group > #mainAddBillBtn,
+.quick-nav-group > #mainOrderBtn { min-height: 118px !important; }
+.quick-nav-group > #mainExpBtn { min-height: 150px !important; }
+.quick-nav-group .quick-icon-btn svg { width: 44px !important; height: 44px !important; padding: 10px !important; box-sizing: content-box !important; }
+#mainExpBtn svg { width: 52px !important; height: 52px !important; }
+.quick-nav-group .quick-icon-btn > span { font-size: 14px !important; font-weight: 900 !important; }
+.quick-nav-group .quick-icon-btn small.tile-amt { font-size: 16px !important; font-weight: 900 !important; }
+#mainExpBtn .exp-word { font-size: 10px !important; }
+#mainExpBtn .exp-val { font-size: 13px !important; }
+#mainExpBtn .exp-label { font-size: 16px !important; }
+</style>
+<style id="balance-limit-small">
+/* Balance and Limit words and amounts: smaller */
+#mainExpBtn .exp-word { font-size: 7px !important; }
+#mainExpBtn .exp-val { font-size: 9px !important; }
+</style>
+<style id="expense-old-size-balance-limit-big">
+/* Expense tile back to its earlier size */
+.quick-nav-group > #mainExpBtn { min-height: 110px !important; }
+#mainExpBtn .exp-icon-row svg { width: 36px !important; height: 36px !important; padding: 8px !important; }
+#mainExpBtn > span:not(.exp-icon-row):not(.exp-bottom-row) { font-size: 12px !important; }
+#mainExpBtn small.tile-amt { font-size: 13px !important; }
+/* Balance and Limit: big */
+#mainExpBtn .exp-word { font-size: 10px !important; font-weight: 800 !important; }
+#mainExpBtn .exp-val { font-size: 14px !important; font-weight: 900 !important; }
+</style>
+<style id="premium-cards">
+/* Premium colour for the white cards and stat boxes */
+.card { background: linear-gradient(160deg, #fffdf8 0%, #f6ead8 100%) !important; border: 1px solid #d4a345 !important; }
+.stat { background: linear-gradient(160deg, #fffdf8 0%, #f3e6cf 100%) !important; border-color: #d4a345 !important; }
+</style>
+
+<style id="lower-icons-maroon">
+/* Documents, Reports, Invoices: maroon icon circles, white icons */
+#lowerQuickRow .quick-icon-btn svg {
+  background: linear-gradient(135deg, #350a19 0%, #6d1d38 56%, #8f2a4b 100%) !important;
+  color: #ffffff !important;
+  border-radius: 50% !important;
+}
+</style>
+<style id="lower-tiles-same-as-top">
+/* Documents, Reports, Invoices: same design as the top tiles (dark purple tile, sky-blue icon circle, pale gold label) */
+#lowerQuickRow .quick-icon-btn {
+  background: linear-gradient(135deg, #350a19 0%, #6d1d38 56%, #8f2a4b 100%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.28) !important;
+  color: #f8e7a0 !important;
+  font-weight: 900 !important;
+}
+#lowerQuickRow .quick-icon-btn svg {
+  background: linear-gradient(135deg, #350a19 0%, #6d1d38 56%, #8f2a4b 100%) !important;
+  color: #ffffff !important;
+  border-radius: 50% !important;
+}
+#lowerQuickRow .quick-icon-btn > span { color: #f8e7a0 !important; font-weight: 900 !important; }
+</style>
+<style id="fast-open">
+/* Menus and tiles open at once (no fading or sliding delay) */
+.quick-icon-btn, .card, .stat, #receivedBox, #orderBody, #savedBillsBody, #remindersCard, #reportsCard { transition: none !important; animation: none !important; }
+</style>
+
+<style id="dark-grey-pages-and-chips">
+/* Page background: dark grey (tiles and icons keep their colours) */
+html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
+/* Same style for the action chips and the short headings in every section */
+.chip-tile {
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 4px;
+  background: #fffaf2 !important; color: #5a1430 !important; border: 1px solid #d4a345 !important;
+  border-radius: 999px !important; padding: 6px 12px !important; min-height: 32px;
+  font-size: 13px !important; font-weight: 800 !important; box-shadow: 0 2px 6px rgba(0,0,0,.18) !important;
+  cursor: pointer;
+}
+.chip-head {
+  display: inline-block !important; background: #fffaf2 !important; color: #5a1430 !important;
+  border: 1px solid #d4a345 !important; border-radius: 12px !important; padding: 5px 12px !important;
+  font-size: 13px !important; font-weight: 800 !important; margin: 4px 0 !important;
+}
+</style>
 </head>
 <body>
 <body>
@@ -1330,9 +1421,7 @@
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
             </button>
-            <button id="videoGuideBtn" type="button" style="background:#fde68a;color:#450f22;border:1px solid #d4a345;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-left:6px;">
-              <span>🎬 May I help you?</span>
-            </button>
+
           </div>
         </div>
       </div>
@@ -1561,8 +1650,10 @@ Eggs 75.00
             <div id="orderSheet" style="margin-top:6px;"></div>
           </div>
           <div style="margin-top:12px;padding-top:10px;border-top:1px solid #e3d8cf;">
-            <strong style="font-size:13px;display:block;margin-bottom:6px;">Store selection</strong>
+            <strong id="ordStoreToggle" style="font-size:13px;display:block;margin-bottom:6px;cursor:pointer;">Store selection ▸</strong>
+          <div id="ordStoreBlock" hidden>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center;">
+            <span class="store-shop-icon" aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9l2-5h12l2 5" stroke="#6d1d38" stroke-width="2" stroke-linejoin="round"/><path d="M5 9v10h14V9" stroke="#6d1d38" stroke-width="2" stroke-linejoin="round"/><path d="M9 19v-5h6v5" stroke="#6d1d38" stroke-width="2" stroke-linejoin="round"/><path d="M4 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3" stroke="#6d1d38" stroke-width="2" fill="none"/></svg></span>
             <select id="ordStoreSel" style="flex:1 1 180px;"></select>
             <input id="ordNewStore" placeholder="Add store name" style="flex:1 1 150px;">
             <button class="btn secondary sm" id="ordSaveStoreBtn" type="button">+ Save store</button>
@@ -1572,10 +1663,12 @@ Eggs 75.00
             <button class="btn secondary sm" id="ordSaveWaBtn" type="button">Save number</button>
           </div>
           </div>
+          </div>
           <div id="orderStoreLbl" class="muted" style="font-size:13px;margin-top:8px;"></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
-            <button class="btn green sm" id="ordSendBtn" type="button">💬 Send on WhatsApp</button>
+            <button class="btn green sm" id="ordSendBtn" type="button">💬</button>
             <button class="btn secondary sm" id="ordClearBtn" type="button">Clear order</button>
+            <button class="btn secondary sm" id="ordLastBtn" type="button">📋 Last order</button>
           </div>
         </div>
       </div>
@@ -1716,7 +1809,7 @@ Eggs 75.00
     <div id="budMainWrap"><div class="stats bud-stats " style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));"><div class="stat"><small data-budlbl="budget">Monthly Budget</small><strong data-bud="budget">—</strong></div><div class="stat"><small data-budlbl="spent">Total Expenses This Month</small><strong data-bud="spent">—</strong></div><div class="stat"><small data-budlbl="remaining">Remaining Budget</small><strong data-bud="remaining">—</strong></div><div class="stat"><small data-budlbl="pct">Budget Used</small><strong data-bud="pct">—</strong></div><div class="stat"><small data-budlbl="alarm">Alarm Status</small><strong data-bud="alarm">—</strong></div></div></div>
     <div class="actions">
       <button class="btn secondary" id="export" type="button">Export report as CSV</button>
-      <button class="btn whatsapp" id="sendWhatsappReport" type="button">Send on WhatsApp</button>
+      <button class="btn whatsapp" id="sendWhatsappReport" type="button">💬</button>
     </div>
   </section>
 
@@ -2122,7 +2215,7 @@ Eggs 75.00
       <option value="purchase">Purchase report</option>
     </select>
     <div id="reportBody"></div>
-      <button class="btn green sm" id="repWaBtn" type="button" style="margin-top:10px;">💬 Send report on WhatsApp</button>
+      <button class="btn green sm" id="repWaBtn" type="button" style="margin-top:10px;">💬</button>
     </div>
   </section>
 
@@ -2149,6 +2242,11 @@ Eggs 75.00
     </div>
     <div class="actions" style="margin-top:12px;">
       <button class="btn danger sm" id="resetAllDataBtn" type="button">Reset All App Data</button>
+    </div>
+    <div class="actions" style="margin-top:10px;">
+      <button id="videoGuideBtn" type="button" style="background:#fde68a;color:#450f22;border:1px solid #d4a345;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-left:6px;">
+              <span>🎬 May I help you?</span>
+            </button>
     </div>
   </section>
 
@@ -2319,7 +2417,7 @@ Eggs 75.00
       statPaidLbl: "Paid amount",
       statBillsLbl: "Bills / Items",
       exportBtn: "Export report as CSV",
-      whatsappBtn: "Send on WhatsApp",
+      whatsappBtn: "💬",
       waBillBtn: "WhatsApp",
       sec4Title: "Invoices",
       seeAllBillsBtn: "View all bills",
@@ -2431,7 +2529,7 @@ Eggs 75.00
       statPaidLbl: "അടച്ച തുക (Paid)",
       statBillsLbl: "ബില്ലുകൾ / സാധനങ്ങൾ",
       exportBtn: "റിപ്പോർട്ട് CSV ആയി ഡൗൺലോഡ് ചെയ്യുക",
-      whatsappBtn: "വാട്സ്ആപ്പിലേക്ക് അയക്കുക",
+      whatsappBtn: "💬",
       waBillBtn: "വാട്സ്ആപ്പ്",
       sec4Title: "ഇൻവോയ്സുകൾ",
       seeAllBillsBtn: "എല്ലാ ബില്ലുകളും കാണുക",
@@ -3774,7 +3872,7 @@ Eggs 75.00
       details.append(summary, ul);
       amount.onclick = () => {
         details.open = !details.open;
-        if (details.open) details.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        if (details.open) details.scrollIntoView({ behavior: "auto", block: "nearest" });
       };
       div.append(top, details);
       return div;
@@ -4209,7 +4307,7 @@ Eggs 75.00
         btn.innerHTML = near ? '<span class="alert-circle-dot"></span>' : "";
         btn.onclick = () => {
           $(panelId).hidden = false;
-          $(cardId).scrollIntoView({ behavior: "smooth", block: "nearest" });
+          $(cardId).scrollIntoView({ behavior: "auto", block: "nearest" });
         };
       }
       if (quickBtnId && $(quickBtnId)) {
@@ -4574,7 +4672,7 @@ Eggs 75.00
     const grid = document.querySelector("#remindersCard .sep-rem-grid");
     if (grid) grid.style.display = "";
     $(panelId).hidden = false;
-    (targetEl || $("remindersCard")).scrollIntoView({ behavior: "smooth", block: "start" });
+    (targetEl || $("remindersCard")).scrollIntoView({ behavior: "auto", block: "start" });
   }
 
   $("triggerDocsBtn").onclick = () => {
@@ -4590,7 +4688,7 @@ Eggs 75.00
   $("quickExpenseBtn").onclick = () => {
     $("billDetailsBody").hidden = false;
     syncToggleButtons();
-    $("addBillSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("addBillSection").scrollIntoView({ behavior: "auto", block: "start" });
   };
   $("quickDocBtn").onclick = () => openCategoryPanel("panelDocs", $("cardDocs"));
   $("quickPayBtn").onclick = () => { if (window.__openExpenses) window.__openExpenses(); };
@@ -5302,7 +5400,7 @@ Eggs 75.00
     const sec = $("hospitalSection");
     const opening = sec.hidden;
     sec.hidden = !opening;
-    if (opening) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (opening) sec.scrollIntoView({ behavior: "auto", block: "start" });
   };
   renderHospList();
 
@@ -5559,7 +5657,7 @@ Eggs 75.00
     const sec = $("schoolSection");
     const opening = sec.hidden;
     sec.hidden = !opening;
-    if (opening) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (opening) sec.scrollIntoView({ behavior: "auto", block: "start" });
   };
   $("triggerSchoolBtn").onclick = () => $("quickSchoolBtn").click();
   schRenderSelect();
@@ -5605,7 +5703,7 @@ Eggs 75.00
     hPhotos = (r.photos || []).slice();
     renderHospMeds();
     $("hospitalSection").hidden = false;
-    $("hospitalSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("hospitalSection").scrollIntoView({ behavior: "auto", block: "start" });
   }
   $("hSaveBtn").onclick = (() => {
     const original = $("hSaveBtn").onclick;
@@ -5762,6 +5860,30 @@ Eggs 75.00
   function saveSentOrder(info, items) {
     sentOrders.unshift({ id: Date.now(), date: info.today || new Date().toISOString().slice(0,10), store: info.store || "Order", customer: ordCustomerName(), urgent: !!info.urgent, items: items.map(o => ({ name:o.name, qty:o.qty, unit:o.unit })) });
     sentOrders = sentOrders.slice(0,200); localStorage.setItem(SENT_ORDERS_KEY, JSON.stringify(sentOrders)); renderSentOrders();
+    // Last order: only one is kept. A new order replaces it.
+    localStorage.setItem("luluShoppingDiary_lastOrder_v1", JSON.stringify(sentOrders[0]));
+  }
+  function showLastOrder() {
+    const ml = lang === "ml";
+    let rec = null;
+    try { rec = JSON.parse(localStorage.getItem("luluShoppingDiary_lastOrder_v1") || "null"); } catch (e) { rec = null; }
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;";
+    const box = document.createElement("div");
+    box.style.cssText = "width:100%;max-width:360px;max-height:80vh;overflow:auto;background:#fffdf8;border-radius:18px;padding:16px;border:1px solid #d4a345;";
+    let body = "";
+    if (!rec) {
+      body = '<div style="color:#666;">' + (ml ? "അവസാന ഓർഡർ ഇല്ല." : "No last order yet.") + "</div>";
+    } else {
+      const rows = (rec.items || []).map(x => '<div style="padding:5px 0;border-bottom:1px solid #eee;">' + x.name + " — " + x.qty + " " + (x.unit || "") + (x.remark ? " (" + x.remark + ")" : "") + "</div>").join("");
+      body = '<div style="font-size:13px;color:#555;margin-bottom:8px;">' + (rec.date || "") + (rec.customer ? " · " + rec.customer : "") + (rec.urgent ? " · (Urgent)" : "") + "</div>" + rows;
+    }
+    box.innerHTML = '<div style="font-weight:900;font-size:16px;margin-bottom:8px;">' + (ml ? "അവസാന ഓർഡർ" : "Last order") + "</div>" + body +
+      '<button type="button" id="lastOrderClose" class="btn secondary" style="margin-top:12px;width:100%;">' + (ml ? "ശരി" : "OK") + "</button>";
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+    box.querySelector("#lastOrderClose").onclick = () => ov.remove();
+    ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
   }
   function renderSentOrders() {
     const host = $("sentOrderHistory"); if (!host) return;
@@ -5922,10 +6044,11 @@ Eggs 75.00
       row.style.cssText = "display:flex;gap:6px;align-items:center;flex-wrap:nowrap;padding:3px 0;border-bottom:1px solid #f1e9e2;font-size:13px;";
       const nm = document.createElement("strong");
       nm.textContent = o.name + (o.remark ? " · " + o.remark : ""); nm.style.cssText = "flex:1 1 auto;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-      const qty = document.createElement("input");
-      qty.type = "number"; qty.min = "0"; qty.step = "0.25"; qty.value = o.qty;
+      const qty = document.createElement("button");
+      qty.type = "button"; qty.className = "btn secondary sm";
+      qty.textContent = o.qty ? String(o.qty) : (lang === "ml" ? "⌨ അളവ്" : "⌨ Qty");
       qty.style.cssText = "width:66px;padding:4px 6px;min-height:32px;";
-      qty.onchange = () => { o.qty = Number(qty.value) || 0; orderSave(); };
+      qty.onclick = () => openQtyPad(o.name, (q2, u2, r2) => { o.qty = Number(q2) || 0; o.unit = u2; if (r2) o.remark = r2; orderSave(); orderRender(); });
       const unit = document.createElement("select");
       unit.style.cssText = "width:72px;padding:4px 6px;min-height:32px;";
       [["kg", "Kg"], ["g", "Gram"], ["pcs", "Pieces"]].forEach(([u, lbl]) => { const op = document.createElement("option"); op.value = u; op.textContent = lbl; unit.append(op); });
@@ -5975,6 +6098,7 @@ Eggs 75.00
     $("ordNewItem").value = "";
     orderAdd(name);
   };
+  if ($("ordLastBtn")) $("ordLastBtn").onclick = () => showLastOrder();
   $("ordClearBtn").onclick = () => {
     if (!orderItems.length) return;
     if (!confirm(lang === "ml" ? "ഓർഡർ മായ്ക്കണോ?" : "Clear the whole order?")) return;
@@ -6019,7 +6143,7 @@ Eggs 75.00
     const lines = orderItems.map((o, i) => `${i + 1}. ${o.name}${o.remark ? " (" + o.remark + ")" : ""} - ${o.qty} ${({ kg: "kg", g: "g", pcs: "pcs" })[o.unit] || "kg"}`);
     const cust = ordCustomerName();
     const urgent = !!($("ordUrgent") && $("ordUrgent").checked);
-    const msg = (urgent ? "URGENT DELIVERY\n" : "") + (cust ? cust + "\n" : "") + "`" + today + "`\n" + lines.join("\n");
+    const msg = (urgent ? "(Urgent)\n" : "") + (cust ? cust + "\n" : "") + "`" + today + "`\n" + lines.join("\n");
     // No number chosen: open WhatsApp to share the order, and pick the contact there.
     if (!num) {
       const sentInfo = { store: store || (lang === "ml" ? "ഓർഡർ" : "Order"), today, urgent };
@@ -6140,7 +6264,7 @@ Eggs 75.00
           ${cust ? `<div>${ml ? "കസ്റ്റമർ" : "Customer"}: ${esc(cust)}</div>` : ""}
         </div>
       </div>
-      ${info.urgent ? `<div style="margin-top:10px;padding:6px 10px;border-radius:8px;background:#fee2e2;color:#b91c1c;font-weight:800;font-size:13px;">🚨 ${ml ? "അടിയന്തിര ഡെലിവറി" : "URGENT DELIVERY"}</div>` : ""}
+      ${info.urgent ? `<div style="margin-top:10px;padding:6px 10px;border-radius:8px;background:#fee2e2;color:#b91c1c;font-weight:800;font-size:13px;">(Urgent)</div>` : ""}
       <table style="width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;">
         <thead><tr style="background:#f8faf9;"><th style="text-align:left;padding:6px;">${ml ? "ഇനം" : "Item"}</th><th style="padding:6px;">${ml ? "അളവ്" : "Qty"}</th><th style="padding:6px;">${ml ? "യൂണിറ്റ്" : "Unit"}</th></tr></thead>
         <tbody>${rows}</tbody>
@@ -6148,7 +6272,7 @@ Eggs 75.00
       <div style="margin-top:8px;font-size:13px;color:#334155;">${ml ? "ആകെ ഇനങ്ങൾ" : "Total items"}: <strong>${orderItems.length}</strong></div>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;">
         <button class="btn secondary sm" id="invCancel" type="button">${ml ? "റദ്ദാക്കുക" : "Cancel"}</button>
-        <button class="btn green sm" id="invSend" type="button">💬 ${ml ? "WhatsApp-ൽ അയക്കുക" : "Send on WhatsApp"}</button>
+        <button class="btn green sm" id="invSend" type="button">💬</button>
       </div>`;
     ov.appendChild(box);
     document.body.appendChild(ov);
@@ -6632,7 +6756,7 @@ Eggs 75.00
     e.stopPropagation();
     const body = $("savedBillsBody");
     body.hidden = !body.hidden;
-    if (!body.hidden) { renderBills(); $("savedBillsSection").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    if (!body.hidden) { renderBills(); $("savedBillsSection").scrollIntoView({ behavior: "auto", block: "start" }); }
     syncToggleButtons();
   };
   const savedHead = $("savedBillsSection") && $("savedBillsSection").querySelector("h2");
@@ -6845,7 +6969,7 @@ Eggs 75.00
   if (sendBtnRef && !$("ordUrgent")) {
     const lab = document.createElement("label");
     lab.style.cssText = "display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:700;cursor:pointer;";
-    lab.innerHTML = '<input id="ordUrgent" type="checkbox" style="width:auto;min-height:auto;"> <span>🚨 Urgent delivery</span>';
+    lab.innerHTML = '<input id="ordUrgent" type="checkbox" style="width:auto;min-height:auto;"> <span>(Urgent)</span>';
     sendBtnRef.parentElement.insertBefore(lab, sendBtnRef.parentElement.firstChild);
   }
   // Daily Life Manager: the icon row opens when the title is tapped
@@ -7170,7 +7294,7 @@ Eggs 75.00
     const setLabels = () => {
       const ml = lang === "ml";
       xl.textContent = ml ? "📊 Excel എക്സ്പോർട്ട്" : "📊 Export Excel";
-      wa.textContent = ml ? "💬 WhatsApp-ൽ അയക്കുക" : "💬 Send on WhatsApp";
+      wa.textContent = "💬";
     };
     setLabels();
     document.querySelectorAll(".lang-btn").forEach(b => b.addEventListener("click", () => setTimeout(setLabels, 0)));
@@ -7180,7 +7304,7 @@ Eggs 75.00
     const s = $("myExpenseSection");
     const opening = s.hidden;
     s.hidden = !opening;
-    if (opening) { expFillPlaces(); s.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    if (opening) { expFillPlaces(); s.scrollIntoView({ behavior: "auto", block: "start" }); }
   };
   $("expCloseBtn").onclick = () => { $("myExpenseSection").hidden = true; };
 
@@ -7514,7 +7638,8 @@ Eggs 75.00
     typeExp: ["Detailed Expense Report", "വിശദമായ ചെലവ് റിപ്പോർട്ട്", "x"],
     shopTotal: ["Order Received", "ലഭിച്ച ഓർഡർ", "x"],
     shopItems: ["Received Items Report", "ലഭിച്ച ഇനങ്ങളുടെ റിപ്പോർട്ട്", "x"],
-    cashGpay: ["Cash & GPay Report", "കാഷ്, GPay റിപ്പോർട്ട്", "x"]
+    cashGpay: ["Cash & GPay Report", "കാഷ്, GPay റിപ്പോർട്ട്", "x"],
+    docsReport: ["Documents Report", "രേഖകളുടെ റിപ്പോർട്ട്", "x"]
   };
   Object.keys(REP_TYPES).forEach(k => delete REP_TYPES[k]);
   Object.assign(REP_TYPES, REP7);
@@ -7693,6 +7818,27 @@ Eggs 75.00
       repReportTotal(box, ml ? "ആകെ" : "Total", repSumOf(list, x => Number(x.amount || 0)));
     },
     cashGpay(box, r) { return REP_RENDER.tx(box, r, "both"); },
+    docsReport(box, r) {
+      const ml = lang === "ml";
+      const list = (typeof reminders !== "undefined" ? reminders : [])
+        .filter(x => x.category === "documents" && repMatch((x.title || "") + " " + (x.person || "")))
+        .slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      if (!list.length) return repEmpty(box, ml ? "രേഖകൾ ഇല്ല." : "No documents saved.");
+      let exp = 0, soon = 0, ok = 0;
+      list.forEach(x => { const d = daysUntilDate(x.date); if (d < 0) exp++; else if (d <= 30) soon++; else ok++; });
+      box.appendChild(repCards([
+        [ml ? "കാലാവധി കഴിഞ്ഞത്" : "Expired", String(exp), "#b91c1c"],
+        [ml ? "30 ദിവസത്തിനുള്ളിൽ" : "Within 30 days", String(soon), "#b45309"],
+        [ml ? "സാധുവായത്" : "Valid", String(ok), "#15803d"]
+      ]));
+      list.forEach(x => {
+        const d = daysUntilDate(x.date);
+        const st = d < 0 ? (ml ? "കാലാവധി കഴിഞ്ഞു" : "Expired") : d <= 30 ? (ml ? "30 ദിവസത്തിനുള്ളിൽ" : "Expires within 30 days") : (ml ? "സാധുവാണ്" : "Valid");
+        const col = d < 0 ? "#b91c1c" : d <= 30 ? "#b45309" : "#15803d";
+        const right = d < 0 ? (ml ? "കഴിഞ്ഞു" : "Expired") : d + (ml ? " ദിവസം" : " days");
+        box.appendChild(repRow2([repTitle(x.title || ""), repMuted([x.person, (ml ? "കാലാവധി: " : "Expiry: ") + (x.date || "-"), st].filter(Boolean).join(" · "))], right, col));
+      });
+    },
     sendOrders(box, r) {
       const ml = lang === "ml";
       const list = sentOrders.filter(o => repInRange(o.date, r) && repMatch((o.store || "") + " " + (o.customer || "") + " " + (o.items || []).map(it => it.name || "").join(" ")))
@@ -8093,13 +8239,9 @@ Eggs 75.00
 
   // Every item added to the order asks how much first
   orderAdd = function (name) {
-    openQtyPad(name, (qty, unit, remark) => {
-      // If the item is already in the order, update it (quantity, unit and remark) instead of ignoring the add.
-      const ex = orderItems.find(o => o.name.toLowerCase() === name.toLowerCase());
-      if (ex) { ex.qty = Number(qty); ex.unit = unit; if (remark) ex.remark = remark; }
-      else orderItems.push({ name, qty: Number(qty), unit, remark: remark || "" });
-      orderSave(); orderRender();
-    });
+    if (orderItems.some(o => o.name.toLowerCase() === name.toLowerCase())) return;
+    orderItems.push({ name, qty: 0, unit: defaultUnitForGlobal(name), remark: "" });
+    orderSave(); orderRender();
   };
 
   // ===== Voice order (Malayalam / English) =====
@@ -8236,7 +8378,7 @@ Eggs 75.00
     }
     function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
-    let rec = null, listening = false, finalText = "", rows = [], modal = null, iosDictationFallback = false;
+    let rec = null, listening = false, finalText = "", rows = [], modal = null;
     function ml() { return (typeof lang !== "undefined" && lang === "ml"); }
     function build() {
       if (modal) return modal;
@@ -8247,7 +8389,7 @@ Eggs 75.00
         '<div id="vPanel" style="background:#fff;color:#111;width:100%;max-width:680px;max-height:100%;box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:16px;padding:14px;font-family:inherit">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
         '<b style="font-size:16px;white-space:nowrap">🎤 Voice Order</b>' +
-        '<select id="vLang" aria-label="Language" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #ccc;font-size:14px"><option value="en-US" selected>English (US)</option><option value="en-GB">English (UK)</option><option value="ml-IN">മലയാളം (India)</option></select>' +
+        '<select id="vLang" aria-label="Language" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #ccc;font-size:14px"><option value="en-US" selected>English (US)</option><option value="en-GB">English (UK)</option></select>' +
         '<button id="vClose" type="button" aria-label="Close" style="flex:0 0 auto;width:38px;height:38px;border:0;border-radius:50%;background:#f3f4f6;font-size:18px;line-height:1">✕</button></div>' +
         '<div style="margin:10px 0 8px;font-size:12px;color:#555">Example: "two kilos of milk, ten eggs, half a kilo of onions"</div>' +
         '<button id="vMic" type="button" style="width:100%;padding:12px;font-size:16px;border:0;border-radius:10px;background:#16a34a;color:#fff">🎤 Start speaking</button>' +
@@ -8476,31 +8618,21 @@ Eggs 75.00
       showHelp(false);
       if (nativeSR()) { await startNativeSR(); return; }
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      if (!SR) {
-        status(isIOS
-          ? vT("Speech recognition is unavailable here. Tap the text box and use the microphone on the iPhone keyboard (Dictation).", "ഇവിടെ ശബ്ദം തിരിച്ചറിയൽ ലഭ്യമല്ല. ടെക്സ്റ്റ് ബോക്സ് അമർത്തി iPhone കീബോർഡിലെ മൈക്ക് (Dictation) ഉപയോഗിക്കുക.")
-          : "Speech recognition is not supported in this browser. You can type the items below.");
-        q("vText").focus(); return;
-      }
-      if (!window.isSecureContext) { status("Microphone access requires HTTPS. Open this app from its secure HTTPS address."); return; }
-      // Android/browser fallback checks microphone permission explicitly. On iOS Safari,
-      // start recognition directly from this tap to preserve Safari's user-gesture requirement.
-      if (!isIOS) {
-        try {
-          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-            const stream = await navigator.mediaDevices.getUserMedia({audio:true});
-            stream.getTracks().forEach(track => track.stop());
-          } else { status("Microphone access is unavailable in this browser. Type the items below."); return; }
-        } catch (err) {
-          const denied = err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
-          status((denied ? "Microphone is blocked for this app." : "Could not access the microphone: " + (err.message || err.name)) + " [error: " + (err && err.name) + "]");
-          showHelp(!!denied);
-          return;
-        }
+      if (!SR) { status("Speech recognition is not supported in this browser. Open this app in Chrome over HTTPS."); q("vText").focus(); return; }
+      if (!window.isSecureContext) { status("Microphone access requires HTTPS. Open the installed app from its secure HTTPS address."); return; }
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+          stream.getTracks().forEach(track => track.stop());
+        } else { status("Microphone access is unavailable in this app/browser. Check Android app permissions."); return; }
+      } catch (err) {
+        const denied = err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
+        status((denied ? "Microphone is blocked for this app." : "Could not access the microphone: " + (err.message || err.name)) + " [error: " + (err && err.name) + "]");
+        showHelp(!!denied);
+        return;
       }
       rec = new SR();
-      rec.lang = q("vLang").value; rec.continuous = !isIOS; rec.interimResults = true;
+      rec.lang = q("vLang").value; rec.continuous = true; rec.interimResults = true;
       const base = q("vText").value ? q("vText").value.trim() + " " : "";
       finalText = base;
       rec.onresult = e => {
@@ -8512,37 +8644,10 @@ Eggs 75.00
         q("vText").value = finalText + interim; refresh(false);
       };
       rec.onerror = e => {
-        // iOS Safari may terminate Web Speech recognition with "aborted" unexpectedly.
-        // Switch to the iPhone keyboard Dictation fallback instead of showing a raw error.
-        if (isIOS && e && e.error === "aborted" && listening) {
-          iosDictationFallback = true;
-          listening = false;
-          q("vText").value = finalText.trim();
-          status(vT("Safari stopped voice recognition. Tap the text box and use the microphone on the iPhone keyboard (Dictation).", "Safari ശബ്ദം തിരിച്ചറിയൽ നിർത്തി. ടെക്സ്റ്റ് ബോക്സ് അമർത്തി iPhone കീബോർഡിലെ മൈക്ക് (Dictation) ഉപയോഗിക്കുക."));
-          try { q("vText").focus(); } catch (_) {}
-          return;
-        }
-        if (e && (e.error === "not-allowed" || e.error === "service-not-allowed")) {
-          status(vT("Allow microphone access in Safari Settings, then try again.", "Safari Settings-ൽ മൈക്ക് അനുമതി നൽകുക, ശേഷം വീണ്ടും ശ്രമിക്കുക."));
-        } else if (e && e.error === "no-speech") {
-          status(vT("No sound heard. Try again.", "ശബ്ദം കേട്ടില്ല, വീണ്ടും ശ്രമിക്കുക."));
-        } else if (e && e.error === "aborted" && !listening) {
-          status(vT("Voice input stopped.", "ശബ്ദ ഇൻപുട്ട് നിർത്തി."));
-        } else {
-          status(vT("Voice recognition problem: ", "ശബ്ദ തിരിച്ചറിയൽ പ്രശ്നം: ") + ((e && e.error) || "unknown"));
-        }
+        status(e.error === "not-allowed" || e.error === "service-not-allowed" ? vT("Allow the microphone.", "മൈക്ക് അനുമതി നൽകുക (Allow microphone).") :
+          e.error === "no-speech" ? vT("No sound heard. Try again.", "ശബ്ദം കേട്ടില്ല, വീണ്ടും ശ്രമിക്കുക.") : vT("Error: ", "പിശക്: ") + e.error);
       };
-      rec.onend = () => {
-        listening = false;
-        q("vMic").textContent = "🎤 Start speaking";
-        q("vMic").style.background = "#16a34a";
-        q("vText").value = finalText.trim();
-        refresh(false);
-        if (iosDictationFallback) {
-          iosDictationFallback = false;
-          try { q("vText").focus(); } catch (_) {}
-        }
-      };
+      rec.onend = () => { listening = false; q("vMic").textContent = "🎤 Start speaking"; q("vMic").style.background = "#16a34a"; q("vText").value = finalText.trim(); refresh(false); };
       try { rec.start(); listening = true; q("vMic").textContent = "⏹ നിർത്തുക"; q("vMic").style.background = "#dc2626"; status(vT("Listening… say the items.", "കേൾക്കുന്നു… ഇനങ്ങൾ പറയൂ")); }
       catch (e) { status(vT("Could not start: ", "തുടങ്ങാനായില്ല: ") + e.message); }
     }
@@ -8552,7 +8657,7 @@ Eggs 75.00
       if (P) { Promise.resolve(P.stop()).catch(() => { }); return; }
       try { rec && rec.stop(); } catch (e) { }
     }
-    function open() { build(); modal.style.display = "flex"; q("vText").value = ""; finalText = ""; q("vLang").value = (lang === "ml" ? "ml-IN" : "en-US"); status(""); showHelp(false); refresh(false); }
+    function open() { build(); modal.style.display = "flex"; q("vText").value = ""; finalText = ""; q("vLang").value = "en-US"; status(""); showHelp(false); refresh(false); }
     function close() { stop(); if (modal) modal.style.display = "none"; }
     function addAll() {
       const good = rows.filter(r => r.qty > 0);
@@ -8837,7 +8942,7 @@ Eggs 75.00
     importantBtn.onclick = () => {
       $("impDetailsBody").hidden = false;
       syncToggleButtons();
-      $("impDetailsBody").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      $("impDetailsBody").scrollIntoView({ behavior: "auto", block: "nearest" });
     };
   }
 
@@ -8870,7 +8975,7 @@ Eggs 75.00
       usageSection.style.display = willOpen ? "block" : "none";
       usageBtn.setAttribute("aria-expanded", String(willOpen));
       if (willOpen) {
-        usageSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        usageSection.scrollIntoView({ behavior: "auto", block: "nearest" });
       }
     });
   }
@@ -8920,7 +9025,7 @@ Eggs 75.00
 (function () {
   "use strict";
   const $ = id => document.getElementById(id);
-  const go = el => { if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); };
+  const go = el => { if (el) el.scrollIntoView({behavior: "auto", block:"start"}); };
   function updateUnpaid() {
     const src = $("ordUnpaidAmt"), dst = $("mainUnpaidAmount");
     if (!src || !dst) return;
@@ -8941,7 +9046,7 @@ Eggs 75.00
   };
   $("mainAddBillBtn").onclick = () => {
     const r = $("receivedBody"), order = $("orderBody");
-    if (!r || !order) { go($("addBillSection")); window.scrollTo({top:0,behavior:"smooth"}); return; }
+    if (!r || !order) { go($("addBillSection")); window.scrollTo({top:0,behavior: "auto"}); return; }
     // Decide open/closed from the outer box too: another window (Documents, Reports, Invoices)
     // can hide the outer box, and then Add Bill must open again instead of closing.
     const rb = $("receivedBox");
@@ -8952,7 +9057,7 @@ Eggs 75.00
       if ($("receivedBox")) $("receivedBox").style.display = "block";
       if ($("receivedArrow")) $("receivedArrow").textContent = "▴";
       go($("receivedBox"));
-      window.scrollTo({top:0,behavior:"smooth"});
+      window.scrollTo({top:0,behavior: "auto"});
       // Keyboard stays closed; it opens only when the paste box is tapped.
     } else {
       r.hidden = true;
@@ -9038,6 +9143,14 @@ Eggs 75.00
         }));
         return out.sort(byDate);
       }
+      case "docsReport": {
+        const docs = (typeof reminders !== "undefined" ? reminders : []).filter(x => x.category === "documents" && matchQ(`${x.title || ""} ${x.person || ""}`));
+        return docs.map(x => {
+          const d = daysUntilDate(x.date);
+          const st = d < 0 ? "EXPIRED" : d <= 30 ? "EXPIRING" : "VALID";
+          return { date: day(x.date) || "-", description: [x.title, x.person, "Expiry " + (x.date || "-")].filter(Boolean).join(" — "), status: st, amount: 0 };
+        }).sort(byDate);
+      }
       default: return [];
     }
   }
@@ -9050,14 +9163,7 @@ Eggs 75.00
     const paid=rows.filter(r=>r.status==="PAID").reduce((s,r)=>s+r.amount,0);
     const now=new Date(); const ref="LD-"+now.toISOString().replace(/[-:T.Z]/g,"").slice(0,14);
     const trs=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.date)}</td><td>${esc(r.description)}</td><td><span class="status ${r.status==='PAID'?'paid':''}">${esc(r.status)}</span></td><td class="amt">${currency} ${Number(r.amount||0).toFixed(2)}</td></tr>`).join("");
-    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#450f22">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="LULLU DIARY">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png"><title>${esc(title)} - LULLU DIARY</title><style>*{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#1f2937;background:#f4f5f7;margin:0;padding:28px}.paper{max-width:900px;margin:auto;background:white;padding:42px;border:1px solid #e5e7eb;box-shadow:0 8px 30px #00000012}.top{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #7e2446;padding-bottom:20px}.brand{font-size:25px;font-weight:900;color:#7e2446;letter-spacing:1px}.muted{color:#64748b}.meta{text-align:right;line-height:1.8}.heading{margin:28px 0 8px;font-size:23px}.period{color:#64748b;margin-bottom:22px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}.stat{border:1px solid #e5e7eb;border-radius:10px;padding:14px}.stat small{display:block;color:#64748b;margin-bottom:6px}.stat strong{font-size:18px}.stat.total{background:#fff8fb;border-color:#e9cbd8}.stat.total strong{color:#7e2446}table{width:100%;border-collapse:collapse;margin-top:18px}th{background:#f8f3f5;text-align:left;color:#6b2845;font-size:12px;text-transform:uppercase;letter-spacing:.04em}th,td{padding:12px 10px;border-bottom:1px solid #e5e7eb;vertical-align:top}.amt{text-align:right;white-space:nowrap;font-weight:700}.status{font-size:10px;font-weight:800;background:#fff3d6;color:#925b00;border-radius:20px;padding:4px 8px}.status.paid{background:#e6f6ed;color:#166534}.totalrow{display:flex;justify-content:flex-end;margin-top:20px}.totalbox{min-width:250px;border-top:2px solid #7e2446;padding-top:12px;text-align:right;font-size:18px;font-weight:900}.foot{border-top:1px solid #e5e7eb;margin-top:35px;padding-top:14px;color:#64748b;font-size:11px;display:flex;justify-content:space-between}.actions{max-width:900px;margin:14px auto;display:flex;gap:10px;justify-content:flex-end}.actions button{border:0;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer;background:#7e2446;color:white}.actions button.secondary{background:#e5e7eb;color:#1f2937}@media print{body{background:white;padding:0}.paper{border:0;box-shadow:none;padding:20px;max-width:none}.actions{display:none}@page{size:A4;margin:12mm}}@media(max-width:600px){body{padding:8px}.paper{padding:18px}.top{flex-direction:column}.meta{text-align:left}.stats{grid-template-columns:1fr 1fr}th,td{padding:8px 5px;font-size:11px}}
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} - LULLU DIARY</title><style>*{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#1f2937;background:#f4f5f7;margin:0;padding:28px}.paper{max-width:900px;margin:auto;background:white;padding:42px;border:1px solid #e5e7eb;box-shadow:0 8px 30px #00000012}.top{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #7e2446;padding-bottom:20px}.brand{font-size:25px;font-weight:900;color:#7e2446;letter-spacing:1px}.muted{color:#64748b}.meta{text-align:right;line-height:1.8}.heading{margin:28px 0 8px;font-size:23px}.period{color:#64748b;margin-bottom:22px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}.stat{border:1px solid #e5e7eb;border-radius:10px;padding:14px}.stat small{display:block;color:#64748b;margin-bottom:6px}.stat strong{font-size:18px}.stat.total{background:#fff8fb;border-color:#e9cbd8}.stat.total strong{color:#7e2446}table{width:100%;border-collapse:collapse;margin-top:18px}th{background:#f8f3f5;text-align:left;color:#6b2845;font-size:12px;text-transform:uppercase;letter-spacing:.04em}th,td{padding:12px 10px;border-bottom:1px solid #e5e7eb;vertical-align:top}.amt{text-align:right;white-space:nowrap;font-weight:700}.status{font-size:10px;font-weight:800;background:#fff3d6;color:#925b00;border-radius:20px;padding:4px 8px}.status.paid{background:#e6f6ed;color:#166534}.totalrow{display:flex;justify-content:flex-end;margin-top:20px}.totalbox{min-width:250px;border-top:2px solid #7e2446;padding-top:12px;text-align:right;font-size:18px;font-weight:900}.foot{border-top:1px solid #e5e7eb;margin-top:35px;padding-top:14px;color:#64748b;font-size:11px;display:flex;justify-content:space-between}.actions{max-width:900px;margin:14px auto;display:flex;gap:10px;justify-content:flex-end}.actions button{border:0;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer;background:#7e2446;color:white}.actions button.secondary{background:#e5e7eb;color:#1f2937}@media print{body{background:white;padding:0}.paper{border:0;box-shadow:none;padding:20px;max-width:none}.actions{display:none}@page{size:A4;margin:12mm}}@media(max-width:600px){body{padding:8px}.paper{padding:18px}.top{flex-direction:column}.meta{text-align:left}.stats{grid-template-columns:1fr 1fr}th,td{padding:8px 5px;font-size:11px}}
 /* Keep main shortcut names and saved record names clearly visible in gold. */
 .quick-icon-btn > span, #orderHeader > strong, #receivedTitle, #sec4Title { color:#f4c95d !important; text-shadow:0 1px 2px rgba(0,0,0,.28); }
 #sentOrderHistory strong, #savedBillsBody .bill-title, #savedBillsBody .bill-name, #savedBillsBody strong { color:#a87512 !important; }
@@ -9175,6 +9281,12 @@ Eggs 75.00
     root.style.cssText = 'position:fixed;left:0;top:0;width:794px;background:#fff;z-index:2147483646;font:14px Arial,sans-serif;color:#1f2937;box-sizing:border-box;';
     const st = document.createElement('style'); st.textContent = css;
     root.appendChild(st);
+    // Isolate the PDF from the app's page-wide styles (dark/gold colours, opacity, cards), so the report is always printed dark-on-white.
+    const iso = document.createElement('style');
+    iso.textContent = '#pdfRoot,#pdfRoot *{opacity:1!important;visibility:visible!important;text-shadow:none!important;filter:none!important;color-scheme:light!important;}' +
+      '#pdfRoot{color:#1f2937!important;background:#ffffff!important;}' +
+      '#pdfRoot .card,#pdfRoot .stat,#pdfRoot .paper{background:#ffffff!important;border:0!important;box-shadow:none!important;}';
+    root.appendChild(iso);
     root.appendChild(document.importNode(paperSrc, true));
     const paper = root.querySelector('.paper');
     paper.style.maxWidth = 'none'; paper.style.boxShadow = 'none'; paper.style.border = '0'; paper.style.margin = '0';
@@ -9259,7 +9371,7 @@ Eggs 75.00
     prn.style.cssText = 'padding:4px 8px;font-size:12px;';
     const pdfBtn = document.createElement('button'); pdfBtn.id = 'sendProfessionalReportBtn'; pdfBtn.type = 'button'; pdfBtn.className = 'btn green sm';
     pdfBtn.style.cssText = 'padding:4px 8px;font-size:12px;';
-    pdfBtn.textContent = langNow()==='ml' ? '📲 WhatsApp-ൽ അയയ്ക്കുക' : '📲 Send on WhatsApp';
+    pdfBtn.textContent = '💬';
     pdfBtn.onclick = () => sendReportPdfWhatsApp();
     bar.append(lbl, pdfBtn);
     const fr = document.createElement('iframe'); fr.id = 'repInlineFrame';
@@ -9364,15 +9476,108 @@ Eggs 75.00
 })();
 </script>
 
-<script id="lullu-pwa-register">
-// PWA support for Apple Safari. The APK build is unaffected by this web-only registration.
-if ("serviceWorker" in navigator && location.protocol === "https:") {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function (err) {
-      console.warn("LULLU DIARY offline setup could not be registered:", err);
+<script id="lower-label-style">
+/* Documents, Reports, Invoices labels: same font, size and colour as the top menu labels. */
+(function () {
+  function sync() {
+    var row = document.getElementById("lowerQuickRow");
+    if (!row) return;
+    var src = null;
+    ["mainOrderBtn", "mainAddBillBtn", "mainExpBtn"].forEach(function (id) {
+      if (src) return;
+      var span = document.querySelector("#" + id + " > span");
+      if (span) src = span;
     });
+    if (!src) return;
+    var cs = getComputedStyle(src);
+    row.querySelectorAll("button > span").forEach(function (span) {
+      span.style.setProperty("font-size", cs.fontSize, "important");
+      span.style.setProperty("font-weight", cs.fontWeight, "important");
+      span.style.setProperty("font-family", cs.fontFamily, "important");
+      span.style.setProperty("color", cs.color, "important");
+    });
+  }
+  sync();
+  setTimeout(sync, 800);
+  setTimeout(sync, 2500);
+})();
+</script>
+
+
+<script id="store-block-toggle">
+/* Order To Shop: the store block is hidden. Tap "Store selection" or the shop icon to open and close it. */
+(function () {
+  function setup() {
+    var title = document.getElementById("ordStoreToggle");
+    var block = document.getElementById("ordStoreBlock");
+    if (!title || !block) return;
+    var icon = document.querySelector("#ordStoreBlock .store-shop-icon");
+    function toggle() {
+      block.hidden = !block.hidden;
+      title.textContent = "Store selection " + (block.hidden ? "▸" : "▾");
+    }
+    title.onclick = toggle;
+    if (icon) { icon.style.cursor = "pointer"; icon.onclick = toggle; }
+    var sel = document.getElementById("ordStoreSel");
+    if (sel) sel.addEventListener("mousedown", function () { if (block.hidden) toggle(); });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup);
+  else setup();
+})();
+</script>
+<script id="flat-icons">
+/* Six main tiles: coloured flat icons. */
+(function () {
+  var ICONS = {
+    mainAddBillBtn: '<rect x="4" y="3" width="16" height="18" rx="2" fill="#4f8ef7"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>',
+    mainOrderBtn: '<path d="M7.5 7h12.6l-1.8 7.5H9.2z" fill="#fbbf24"/><path d="M3 4h2.5l2.2 10.5h10.6" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="9.5" cy="19.5" r="1.8" fill="#7c2d12"/><circle cx="17" cy="19.5" r="1.8" fill="#7c2d12"/>',
+    mainExpBtn: '<rect x="3" y="6" width="18" height="13" rx="2.5" fill="#10b981"/><rect x="14" y="11" width="7" height="4" rx="1" fill="#fbbf24"/><circle cx="16.5" cy="13" r="1" fill="#065f46"/><path d="M6 6V5a2 2 0 0 1 2-2h8" fill="none" stroke="#065f46" stroke-width="1.5"/>',
+    mainDocBtn: '<path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#3b82f6"/><path d="M14 2v5h5z" fill="#93c5fd"/><path d="M8 12h8M8 16h8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>',
+    mainReportBtn: '<rect x="3" y="3" width="18" height="18" rx="3" fill="#f1f5f9"/><rect x="6" y="12" width="3" height="7" rx="1" fill="#ef4444"/><rect x="10.5" y="8" width="3" height="11" rx="1" fill="#f59e0b"/><rect x="15" y="5" width="3" height="14" rx="1" fill="#22c55e"/>',
+    mainInvoicesBtn: '<path d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2z" fill="#8b5cf6"/><path d="M8 7h8M8 11h8M8 15h5" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>'
+  };
+  Object.keys(ICONS).forEach(function (id) {
+    var b = document.getElementById(id); if (!b) return;
+    var svg = b.querySelector("svg"); if (!svg) return;
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.innerHTML = ICONS[id];
+    svg.style.setProperty("background", "transparent", "important");
+    svg.style.setProperty("border-radius", "0", "important");
+    svg.style.setProperty("padding", "0", "important");
+    svg.style.setProperty("color", "inherit", "important");
   });
-}
+})();
+</script>
+<script id="chip-style">
+/* Apply the same chip style to the action buttons and short headings in every section. */
+(function () {
+  // Sections that use the same chip style: Expense, Documents, Reports, Invoices (and the Add Bill / Order parts above)
+  var SECTIONS = ["myExpenseSection", "remindersCard", "reportsCard", "savedBillsSection", "receivedBox", "orderBody"];
+  function applySections() {
+    SECTIONS.forEach(function (id) {
+      var box = document.getElementById(id); if (!box) return;
+      box.querySelectorAll("button.btn").forEach(function (b) {
+        if (!b.classList.contains("btn-danger") && !b.classList.contains("danger")) b.classList.add("chip-tile");
+      });
+      box.querySelectorAll("strong, h2, label").forEach(function (el) {
+        var t = (el.textContent || "").trim();
+        if (t && t.length <= 28 && el.children.length === 0) el.classList.add("chip-head");
+      });
+    });
+  }
+  function apply() { applyAll(); applySections(); }
+  function applyAll() {
+    ["pasteAttachBtn","addStoreTopBtn","maxAlarmBtn","billEnterBtn","ordStoreToggle"].forEach(function (id) {
+      var el = document.getElementById(id); if (el) el.classList.add("chip-tile");
+    });
+    document.querySelectorAll("strong").forEach(function (el) {
+      var t = (el.textContent || "").trim();
+      if (t === "Shop sheet" || t.indexOf("Store selection") === 0) el.classList.add("chip-head");
+    });
+  }
+  apply();
+  setInterval(apply, 1500);
+})();
 </script>
 </body>
 </html>
@@ -9494,45 +9699,42 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
 }
 </style>
 <script id="single-window-open">
-/* When a window opens, any other open window closes automatically.
-   A window that contains the new one (or sits inside it) stays open. */
+/* Only one menu window is open at a time. Opening one closes the others
+   (a window that contains the new one, or sits inside it, stays open). */
 (function () {
-  var IDS = ["usageSection", "myExpenseSection", "remindersCard", "hospitalSection", "schoolSection",
-             "reportsCard", "panelDocs", "panelPays", "panelWed",
-             "receivedBox", "orderBody", "savedBillsBody"];
+  var IDS = ["usageSection","myExpenseSection","remindersCard","hospitalSection","schoolSection",
+             "reportsCard","panelDocs","panelPays","panelWed","receivedBox","orderBody","savedBillsBody"];
+  var SEC = document.getElementById("savedBillsSection"), BODY = document.getElementById("savedBillsBody");
   var ARROWS = { receivedBox: "receivedArrow", orderBody: "orderArrow" };
-  function allWindows() {
-    return IDS.map(function (id) { return document.getElementById(id); }).filter(Boolean);
-  }
+  function els() { return IDS.map(function (id) { return document.getElementById(id); }).filter(Boolean); }
   function isOpen(el) {
     for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
       if (n.hidden || getComputedStyle(n).display === "none") return false;
     }
     return true;
   }
-  var before = null;
-  document.addEventListener("click", function () {
-    before = allWindows().filter(isOpen);
-  }, true);
-  document.addEventListener("click", function () {
-    var snap = before || [];
-    before = null;
-    setTimeout(function () {
-      var now = allWindows().filter(isOpen);
-      var fresh = now.filter(function (e) { return snap.indexOf(e) < 0; });
-      if (!fresh.length) return;
-      snap.forEach(function (o) {
-        if (now.indexOf(o) < 0) return;                      // already closed
-        if (fresh.indexOf(o) >= 0) return;                   // newly opened
-        var keep = fresh.some(function (n) { return o.contains(n) || n.contains(o); });
-        if (keep) return;                                    // parent/child of the new window
+  var prev = [];
+  function check() {
+    if (SEC && BODY) SEC.hidden = BODY.hidden;                    // Invoices section always follows its list
+    var now = els().filter(isOpen);
+    var fresh = now.filter(function (e) { return prev.indexOf(e) < 0; });
+    if (fresh.length) {
+      prev.forEach(function (o) {
+        if (now.indexOf(o) < 0) return;                                              // already closed
+        if (fresh.some(function (n) { return o.contains(n) || n.contains(o); })) return; // related window stays
         o.hidden = true;
         if (o.style.display === "block") o.style.display = "none";
         var arrow = ARROWS[o.id] && document.getElementById(ARROWS[o.id]);
         if (arrow) arrow.textContent = "▾";
       });
-    }, 0);
-  }, false);
+      now = els().filter(isOpen);
+    }
+    prev = now;
+  }
+  if (SEC && BODY) SEC.hidden = BODY.hidden;                    // Invoices section starts closed
+  var mo = new MutationObserver(check);
+  els().forEach(function (el) { mo.observe(el, { attributes: true, attributeFilter: ["hidden", "style"] }); });
+  check();
 })();
 </script>
 <script id="video-guide">
@@ -9625,7 +9827,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
     ["panelPays", "panelWed"].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = true; });
     ["cardPays", "cardWed"].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = "none"; });
     panel.hidden = false;
-    card.scrollIntoView({ behavior: "smooth", block: "start" });
+    card.scrollIntoView({ behavior: "auto", block: "start" });
   }
   var reportBtn = document.getElementById("mainReportBtn");
   if (reportBtn) reportBtn.addEventListener("click", function () {
@@ -9635,7 +9837,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
       var card = document.getElementById("reportsCard");
       if (card) card.hidden = false;
       if (wrap && title && wrap.style.display === "none") title.click();
-      if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (card) card.scrollIntoView({ behavior: "auto", block: "start" });
     }, 80);
   });
   if (expBtn) expBtn.addEventListener("click", openExpenses);
@@ -9738,54 +9940,3 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
 #expMoreBtn[aria-expanded="false"] + .exp-more-body { display: none; }
 </style>
 
-
-
-<!-- LULLU DIARY install helper: Android install prompt + iPhone Safari instructions -->
-<style>
-#lulluInstallBtn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:99990;border:1px solid #d4a345;border-radius:999px;padding:11px 16px;background:#450f22;color:#fff7ea;font:700 14px system-ui;box-shadow:0 5px 18px #0004;display:none}
-#lulluInstallLayer{position:fixed;inset:0;z-index:999999;background:#0009;display:none;align-items:center;justify-content:center;padding:18px;font-family:system-ui,Arial,sans-serif}
-#lulluInstallCard{width:100%;max-width:390px;background:#fff;color:#24151b;border-radius:18px;padding:20px;box-shadow:0 18px 50px #0005}
-#lulluInstallCard h2{margin:0 0 8px;color:#450f22;font-size:20px}#lulluInstallCard p,#lulluInstallCard li{font-size:14px;line-height:1.55}#lulluInstallCard button{border:0;border-radius:10px;padding:11px 16px;font-weight:700;background:#450f22;color:#fff;margin-top:10px}
-</style>
-<button id="lulluInstallBtn" type="button">＋ Install LULLU DIARY</button>
-<div id="lulluInstallLayer" role="dialog" aria-modal="true" aria-labelledby="lulluInstallTitle">
- <div id="lulluInstallCard">
-  <h2 id="lulluInstallTitle">Install LULLU DIARY</h2>
-  <p id="lulluInstallIntro">Add LULLU DIARY to your Home Screen for quick access.</p>
-  <ol id="lulluInstallSteps"></ol>
-  <button id="lulluInstallAction" type="button">Install</button>
-  <button id="lulluInstallClose" type="button" style="background:#eee;color:#333;margin-left:6px">Close</button>
- </div>
-</div>
-<script>
-(function(){
-  var btn=document.getElementById('lulluInstallBtn'), layer=document.getElementById('lulluInstallLayer');
-  if(!btn||!layer) return;
-  var deferred=null, isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  var isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
-  var steps=document.getElementById('lulluInstallSteps'), action=document.getElementById('lulluInstallAction');
-  function close(){layer.style.display='none';}
-  function show(){
-    var list=isIOS?['Open this website in Safari.','Tap the Share button.','Choose “Add to Home Screen”.','Keep the name LULLU DIARY and tap Add.']:
-      ['Open this website in Google Chrome.','Tap the three-dot menu.','Choose “Install app” or “Add to Home screen”.','Confirm Install / Add.'];
-    steps.innerHTML=list.map(function(x){return '<li>'+x+'</li>';}).join('');
-    document.getElementById('lulluInstallIntro').textContent=isIOS?'iPhone installation uses Safari’s Add to Home Screen option.':'Install the app on this Android phone for quick access.';
-    action.textContent=deferred?'Install now':(isIOS?'How to add':'Show install steps');
-    action.dataset.done='';
-    layer.style.display='flex';
-  }
-  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;btn.style.display=isStandalone?'none':'block';});
-  window.addEventListener('appinstalled',function(){deferred=null;btn.style.display='none';close();});
-  if(!isStandalone){btn.style.display='block';}
-  btn.addEventListener('click',show);
-  document.getElementById('lulluInstallClose').addEventListener('click',close);
-  layer.addEventListener('click',function(e){if(e.target===layer)close();});
-  action.addEventListener('click',async function(){
-    if(deferred){var p=deferred;deferred=null;close();try{await p.prompt();}catch(e){console.warn('Install prompt unavailable',e);}return;}
-    if(isIOS){close();return;}
-    if(action.dataset.done==='1'){close();return;}
-    document.getElementById('lulluInstallIntro').textContent='If Chrome does not show Install app, use the three-dot menu and choose Add to Home screen. You can also keep using LULLU DIARY in Chrome.';
-    action.textContent='Close';action.dataset.done='1';
-  });
-})();
-</script>
