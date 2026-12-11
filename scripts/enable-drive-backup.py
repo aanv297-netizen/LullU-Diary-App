@@ -8,18 +8,18 @@ if not gradle.exists():
 g = gradle.read_text(encoding="utf-8")
 dep = "implementation 'com.google.android.gms:play-services-auth:22.0.0'"
 if dep not in g:
-    m = re.search(r"dependencies\\s*\\{", g)
+    m = re.search(r"dependencies\s*\{", g)
     if not m:
         raise SystemExit("Could not find dependencies block in app/build.gradle")
     pos = m.end()
-    g = g[:pos] + "\\n    " + dep + g[pos:]
+    g = g[:pos] + "\n    " + dep + g[pos:]
     gradle.write_text(g, encoding="utf-8")
 
 # Create a Capacitor 6 native plugin using Google's AuthorizationClient.
 activity = next(Path("android/app/src/main/java").rglob("MainActivity.java"), None)
 if activity is None:
     raise SystemExit("MainActivity.java not found")
-m = re.search(r"^package\\s+([^;]+);", activity.read_text(encoding="utf-8"), re.M)
+m = re.search(r"^package\s+([^;]+);", activity.read_text(encoding="utf-8"), re.M)
 if not m:
     raise SystemExit("Could not determine Android package")
 package = m.group(1).strip()
@@ -104,4 +104,13 @@ public class LulluDriveAuthPlugin extends Plugin {
 }
 """.replace("__PACKAGE__", package)
 (folder / "LulluDriveAuthPlugin.java").write_text(source, encoding="utf-8")
-print("Google Drive native authorization plugin and dependency installed.")
+
+# Register the custom plugin before Capacitor initializes its bridge.
+text = activity.read_text(encoding="utf-8")
+import_line = f"import {package}.plugins.LulluDriveAuthPlugin;"
+if import_line not in text:
+    text = text.replace(f"package {package};", f"package {package};\\n\\n{import_line}", 1)
+if "registerPlugin(LulluDriveAuthPlugin.class);" not in text:
+    text = re.sub(r"(public void onCreate\\(Bundle savedInstanceState\\) \\{)", r"\\1\\n        registerPlugin(LulluDriveAuthPlugin.class);", text, count=1)
+activity.write_text(text, encoding="utf-8")
+print("Google Drive native authorization plugin, dependency, and registration installed.")
