@@ -109,8 +109,8 @@ public class LulluDriveAuthPlugin extends Plugin {
 text = activity.read_text(encoding="utf-8")
 import_line = f"import {package}.plugins.LulluDriveAuthPlugin;"
 if import_line not in text:
-    text = text.replace(f"package {package};", f"package {package};\\n\\n{import_line}", 1)
+    text = text.replace(f"package {package};", f"package {package};\n\n{import_line}", 1)
 if "registerPlugin(LulluDriveAuthPlugin.class);" not in text:
-    text = re.sub(r"(public void onCreate\\(Bundle savedInstanceState\\) \\{)", r"\\1\\n        registerPlugin(LulluDriveAuthPlugin.class);", text, count=1)
+    text = re.sub(r"(super\\.onCreate\\(savedInstanceState\\);)", r"registerPlugin(LulluDriveAuthPlugin.class);\\n        \\1", text, count=1)
 activity.write_text(text, encoding="utf-8")
 print("Google Drive native authorization plugin, dependency, and registration installed.")
