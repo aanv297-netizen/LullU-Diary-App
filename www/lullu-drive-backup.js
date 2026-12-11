@@ -22,7 +22,7 @@
     for (var i = 0; i < a.length; i += 0x8000) bin += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000));
     return btoa(bin);
   }
-  function unb64(s) {
+  function decodeB64(s) {
     var bin = atob(s), out = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
@@ -138,11 +138,6 @@
       return {data:data, key:key, salt:env.salt};
     });
   }
-  function unb64(s) { return unb64Bytes(s); }
-  function unb64Bytes(s) { return unb64Core(s); }
-  function unb64Core(s) { return unb64Original(s); }
-  var unb64Original = unb64;
-  // Preserve the byte decoder as the single implementation.
   function restoreLocal(data) {
     return unpack(data.documents || {}).then(function (files) {
       restoring = true;
