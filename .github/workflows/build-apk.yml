@@ -3,7 +3,7 @@ name: Build APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, google-drive-backup-test]
 
 jobs:
   build:
@@ -19,6 +19,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Cache Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: lullu-diary-debug-keystore-v1
 
       - name: Install npm packages
         run: npm install
