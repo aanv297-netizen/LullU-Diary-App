@@ -9752,7 +9752,7 @@ ${docs.length ? `<table><thead><tr>${H.map(h => `<th>${h}</th>`).join("")}</tr><
     row.setAttribute("role", "group");
     row.setAttribute("aria-label", "Documents, reports and invoices");
     row.style.cssText = "display:flex;gap:10px;justify-content:center;flex-wrap:wrap;background:transparent;";
-    ["mainDocBtn", "mainReportBtn", "mainInvoicesBtn", "mainEventBtn", "mainSettingsBtn", "mainAiPriceBtn"].forEach(function (id) {
+    ["mainDocBtn", "mainEventBtn", "mainInvoicesBtn", "mainReportBtn", "mainSettingsBtn", "mainAiPriceBtn"].forEach(function (id) {
       var b = document.getElementById(id);
       if (b) { b.hidden = false; b.style.display = ""; row.appendChild(b); }
     });
@@ -13520,4 +13520,17 @@ header.head { padding-top: 0 !important; }
 #addBillSection #billDetailsBody { display: block !important; }
 #addBillSection #billDetailsBody > * { display: revert; }
 #addBillSection #raw { display: block !important; }
+</style>
+<style id="phone-tile-headline-smallest">
+/* Phones only: smallest tile headlines, top three tiles and bottom six tiles. Change 4px to adjust. */
+@media (max-width: 600px) {
+  #mainAddBillBtn > span, #mainOrderBtn > span, #mainExpBtn > span,
+  #mainAddBillBtn .tile-label, #mainOrderBtn .tile-label, #mainExpBtn .tile-label,
+  #mainExpBtn .exp-label, #mainExpBtn .exp-word, #mainExpBtn .exp-side span, #mainExpBtn .exp-side small,
+  #mainDocBtn span, #mainReportBtn span, #mainInvoicesBtn span, #mainEventBtn span, #mainSettingsBtn span, #mainAiPriceBtn span,
+  #mainDocBtn small, #mainReportBtn small, #mainInvoicesBtn small, #mainEventBtn small, #mainSettingsBtn small, #mainAiPriceBtn small {
+    font-size: 4px !important;
+    line-height: 1.15 !important;
+  }
+}
 </style>
