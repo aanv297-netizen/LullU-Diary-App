@@ -181,6 +181,12 @@
       }).then(function () { restoring = false; }, function (e) { restoring = false; throw e; });
     });
   }
+  function withTimeout(promise, ms, msg) {
+    return new Promise(function (resolve, reject) {
+      var t = setTimeout(function () { reject(new Error(msg)); }, ms);
+      promise.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+    });
+  }
   function nativeAvailable() { return !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LulluDriveAuth); }
   function loadGis() {
     if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
@@ -194,7 +200,7 @@
     if (nativeAvailable()) {
       if (nativeToken && Date.now() < nativeTokenExpires - 60000) return Promise.resolve(nativeToken);
       if (!fromClick && !localStorage.getItem("__lulluBackupConnected")) return Promise.reject(new Error(tr("Tap Connect Google Drive to renew access.","Drive access പുതുക്കാൻ Connect Google Drive അമർത്തുക.")));
-      return window.Capacitor.Plugins.LulluDriveAuth.getAccessToken({silent: !fromClick}).then(function (r) {
+      return withTimeout(window.Capacitor.Plugins.LulluDriveAuth.getAccessToken({silent: !fromClick}), fromClick ? 90000 : 15000, tr("Google sign-in did not respond. Check the Google OAuth Android client (package com.lullu.diary and this APK's SHA-1), then try Connect Google Drive again.","Google sign-in പ്രതികരിച്ചില്ല. Google OAuth Android client (com.lullu.diary, ഈ APK-യുടെ SHA-1) പരിശോധിച്ച് വീണ്ടും Connect Google Drive അമർത്തുക.")).then(function (r) {
         nativeToken = r.accessToken; nativeTokenExpires = Date.now() + 50 * 60 * 1000; connected = true;
         localStorage.setItem("__lulluBackupConnected","1"); return nativeToken;
       }, function (e) {
@@ -203,13 +209,13 @@
     }
     if (token && Date.now() < tokenExpires - 60000) return Promise.resolve(token);
     if (!fromClick) return Promise.reject(new Error(tr("Tap Connect Google Drive to renew access.","Drive access പുതുക്കാൻ Connect Google Drive അമർത്തുക.")));
-    return loadGis().then(function () { return new Promise(function (resolve, reject) {
+    return withTimeout(loadGis().then(function () { return new Promise(function (resolve, reject) {
       gisClient = google.accounts.oauth2.initTokenClient({client_id:WEB_CLIENT_ID,scope:DRIVE_SCOPE,callback:function (r) {
         if (r && r.access_token) { token = r.access_token; tokenExpires = Date.now() + Number(r.expires_in || 3600) * 1000; connected = true; resolve(token); }
         else reject(new Error((r && r.error_description) || "Google authorization failed."));
       },error_callback:function (e) { reject(new Error(e.message || "Google authorization cancelled.")); }});
       gisClient.requestAccessToken({prompt:"consent"});
-    }); });
+    }); }), 90000, tr("Google sign-in did not respond. Try Connect Google Drive again.","Google sign-in പ്രതികരിച്ചില്ല. Connect Google Drive വീണ്ടും അമർത്തുക."));
   }
   function driveFetch(url, options, access) {
     options = options || {}; options.headers = Object.assign({}, options.headers || {}, {Authorization:"Bearer "+access});
