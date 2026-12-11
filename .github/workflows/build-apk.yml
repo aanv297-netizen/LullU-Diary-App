@@ -2,6 +2,11 @@ name: Build APK
 
 on:
   workflow_dispatch:
+    inputs:
+      export_keystore:
+        description: 'One-time: also upload the debug keystore (to save as the DEBUG_KEYSTORE_B64 secret)'
+        type: boolean
+        default: false
   push:
     branches: [main, google-drive-backup-test]
 
@@ -25,6 +30,18 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: lullu-diary-debug-keystore-v1
+
+      - name: Use the saved debug keystore (if the DEBUG_KEYSTORE_B64 secret exists)
+        env:
+          KS: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            mkdir -p ~/.android
+            echo "$KS" | base64 -d > ~/.android/debug.keystore
+            echo "Using debug keystore from the repository secret."
+          else
+            echo "No DEBUG_KEYSTORE_B64 secret set; using cached/auto-created keystore."
+          fi
 
       - name: Install npm packages
         run: npm install
@@ -62,3 +79,15 @@ jobs:
         with:
           name: LullU-Diary-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Export debug keystore (only when requested)
+        if: ${{ github.event.inputs.export_keystore == 'true' }}
+        run: |
+          mkdir -p keystore-export
+          cp ~/.android/debug.keystore keystore-export/debug.keystore
+          base64 -w0 keystore-export/debug.keystore > keystore-export/debug.keystore.b64.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.event.inputs.export_keystore == 'true' }}
+        with:
+          name: debug-keystore-DELETE-AFTER-USE
+          path: keystore-export/debug.keystore.b64.txt
+          retention-days: 1
