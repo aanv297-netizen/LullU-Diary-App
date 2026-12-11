@@ -288,6 +288,23 @@
     proto.removeItem=function(k){var r=oldRemove.call(this,k);if(this===localStorage)scheduleBackup();return r;};
     proto.clear=function(){var r=oldClear.call(this);if(this===localStorage)scheduleBackup();return r;};
   } catch(e) {}
+  try {
+    ["put","add","delete","clear"].forEach(function (method) {
+      var original = IDBObjectStore.prototype[method];
+      if (!original || original.__lulluWrapped) return;
+      var wrapped = function () {
+        var result = original.apply(this, arguments);
+        try {
+          if (this.transaction && this.transaction.db && this.transaction.db.name === DB_NAME && this.name === STORE_NAME) {
+            result.onsuccess = function () { scheduleBackup(); };
+          }
+        } catch (e) {}
+        return result;
+      };
+      wrapped.__lulluWrapped = true;
+      IDBObjectStore.prototype[method] = wrapped;
+    });
+  } catch (e) {}
   window.addEventListener("online",function(){backup(false);});
   document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")backup(false);});
   window.addEventListener("load",function(){createUi();setTimeout(function(){backup(false);},2500);});
