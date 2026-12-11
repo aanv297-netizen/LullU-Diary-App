@@ -103,7 +103,7 @@
   function unpack(v) {
     if (Array.isArray(v)) return Promise.all(v.map(unpack));
     if (v && typeof v === "object") {
-      if (Object.prototype.hasOwnProperty.call(v, "__lulluBlob")) return Promise.resolve(new Blob([unb64(v.__lulluBlob)], {type:v.type || "application/octet-stream"}));
+      if (Object.prototype.hasOwnProperty.call(v, "__lulluBlob")) return Promise.resolve(new Blob([decodeB64(v.__lulluBlob)], {type:v.type || "application/octet-stream"}));
       var keys = Object.keys(v), out = {};
       return Promise.all(keys.map(function (k) { return unpack(v[k]).then(function (x) { out[k] = x; }); })).then(function () { return out; });
     }
@@ -130,12 +130,12 @@
   function decryptPayload(text, password) {
     var env = JSON.parse(text);
     if (env.format !== "LULLU-DIARY-ENCRYPTED" || env.version !== 1) throw new Error(tr("Unsupported backup file.","ഈ backup version പിന്തുണയ്ക്കുന്നില്ല."));
-    return deriveKey(password, unb64(env.salt)).then(function (key) {
-      return crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(env.iv)},key,unb64(env.data));
+    return deriveKey(password, decodeB64(env.salt)).then(function (key) {
+      return crypto.subtle.decrypt({name:"AES-GCM",iv:decodeB64(env.iv)},key,decodeB64(env.data));
     }).then(function (plain) {
       var data = JSON.parse(new TextDecoder().decode(plain));
       if (data.format !== "LULLU-DIARY" || data.version !== 1 || !data.localStorage) throw new Error("Invalid LULLU backup contents.");
-      return {data:data, key:key};
+      return {data:data, key:key, salt:env.salt};
     });
   }
   function unb64(s) { return unb64Bytes(s); }
@@ -236,7 +236,7 @@
     }).then(function (text) { return decryptPayload(text,password); }).then(function (result) {
       if (!confirm(tr("Restore will replace the current diary data on this phone. Continue?","Restore ചെയ്താൽ ഈ ഫോണിലെ നിലവിലെ diary data മാറ്റിസ്ഥാപിക്കും. തുടരണോ?"))) throw new Error(tr("Restore cancelled.","Restore റദ്ദാക്കി."));
       return restoreLocal(result.data).then(function () {
-        return Promise.all([keySet("cryptoKey",result.key),keySet("salt",JSON.parse(text).salt)]);
+        return Promise.all([keySet("cryptoKey",result.key),keySet("salt",result.salt)]);
       });
     }).then(function () {
       setStatus(tr("Restore complete. Reloading the diary…","Restore പൂർത്തിയായി. Diary വീണ്ടും തുറക്കുന്നു…"));
