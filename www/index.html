@@ -1472,7 +1472,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
           
           <button class="quick-icon-btn" id="mainEventBtn" type="button" aria-label="My Events">
             <svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="9" width="18" height="4" rx="1" stroke="currentColor" stroke-width="2.2"/><path d="M5 13v7h14v-7" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 9v11" stroke="currentColor" stroke-width="2.2"/><path d="M12 9C10 4 6 4 7 6.5 7.6 8 12 9 12 9ZM12 9c2-5 6-5 5-2.5C16.4 8 12 9 12 9Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-            <span>My Events</span>
+            <span>EVENTS</span>
           </button>
           
 <button class="quick-icon-btn" id="mainSettingsBtn" type="button" aria-label="Settings">
@@ -1481,7 +1481,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
           </button>
           <button class="quick-icon-btn" id="mainAiPriceBtn" type="button" aria-label="AI Price Finder" title="AI Price Finder">
             <svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="2.2"/><path d="m16 16 5 5M8.2 8.5h5.2M8.2 11h4.2M8.2 13.5h2.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17.5 3.5v3M16 5h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-            <span>AI Price Finder</span>
+            <span>AI SHOPING</span>
           </button>
           
 <button class="quick-icon-btn" id="quickExpenseBtn" type="button" title="Shop Orders" aria-label="Shop Orders" hidden></button>
@@ -9822,7 +9822,6 @@ ${docs.length ? `<table><thead><tr>${H.map(h => `<th>${h}</th>`).join("")}</tr><
     if (!src) return;
     var cs = getComputedStyle(src);
     row.querySelectorAll("button > span").forEach(function (span) {
-      span.style.setProperty("font-size", cs.fontSize, "important");
       span.style.setProperty("font-weight", cs.fontWeight, "important");
       span.style.setProperty("font-family", cs.fontFamily, "important");
       span.style.setProperty("color", cs.color, "important");
@@ -10950,6 +10949,7 @@ button[id*="save" i]:hover,
     var host = $("appSubtitle"); if (!host) return;
     var w = $("welcomeLine");
     if (!w) { w = document.createElement("div"); w.id = "welcomeLine"; host.insertAdjacentElement("afterend", w); }
+    window.__loginName = name;
     w.textContent = (ml() ? "സ്വാഗതം, " : "Welcome, ") + name;
   }
 
@@ -11278,7 +11278,7 @@ button[id*="save" i]:hover,
   // 3. Invoice tile is called "Your orders".
   setInterval(function () {
     var t = $("mainInvoicesBtn"); if (!t) return;
-    var sp = t.querySelector("span"); var name = ml() ? "നിങ്ങളുടെ ഓർഡറുകൾ" : "Your orders";
+    var sp = t.querySelector("span"); var name = ml() ? "നിങ്ങളുടെ ഓർഡറുകൾ" : "ORDERS";
     if (sp && sp.textContent !== name) sp.textContent = name;
     t.setAttribute("aria-label", name);
   }, 1000);
@@ -12925,7 +12925,7 @@ header.head { padding-top: 0 !important; }
     if ($("aiPriceSearchBtn")) $("aiPriceSearchBtn").textContent = m ? "🔎 വിലകൾ തിരയുക" : "🔎 Search prices";
     if ($("aiPriceClearBtn")) $("aiPriceClearBtn").textContent = m ? "✕ തിരച്ചിൽ മായ്ക്കുക" : "✕ Clear search";
     if ($("aiPriceNote")) $("aiPriceNote").textContent = m ? "വില, സ്റ്റോക്ക്, ഡെലിവറി എന്നിവ കടയുടെ വെബ്സൈറ്റിൽ പരിശോധിക്കുക." : "Check price, stock and delivery on the shop website.";
-    var tile = $("mainAiPriceBtn"); if (tile) { var span = tile.querySelector("span"); if (span) span.textContent = m ? "AI വില തിരച്ചിൽ" : "AI Price Finder"; }
+    var tile = $("mainAiPriceBtn"); if (tile) { var span = tile.querySelector("span"); if (span) span.textContent = m ? "AI വില തിരച്ചിൽ" : "AI SHOPING"; }
   }
   function init() {
     input = $("aiPriceSearchInput"); suggestBox = $("aiPriceSuggestions"); resultsBox = $("aiPriceResults");
@@ -13534,3 +13534,115 @@ header.head { padding-top: 0 !important; }
   }
 }
 </style>
+<style id="alert-ticker-slow">
+/* Very slow ticker: moves from the right edge of the bar to the left, stops for 3 seconds, then starts again from the right. */
+#alarmBelowRow #alarmMsgText.alarm-marquee {
+  animation: s48Ticker var(--s48-total, 60s) linear infinite !important;
+  transform: translateX(var(--s48-start, 0px));
+}
+@media (prefers-reduced-motion: reduce) { #alarmBelowRow #alarmMsgText.alarm-marquee { animation: none !important; } }
+</style>
+<script id="alert-ticker-slow-js">
+(function () {
+  var SPEED = 12;   /* pixels per second. Lower = slower. */
+  var PAUSE = 4;    /* seconds to stop at the left end */
+  var styleEl = document.createElement("style");
+  styleEl.id = "s48-keyframes";
+  document.head.appendChild(styleEl);
+  var lastKey = "";
+  function fitTicker() {
+    var bar = document.getElementById("alarmMsgBar");
+    var txt = document.getElementById("alarmMsgText");
+    if (!bar || !txt) return;
+    var barW = bar.clientWidth;
+    var textW = txt.scrollWidth;
+    var flow = Math.max(1, (textW + barW) / SPEED);
+    var total = flow + PAUSE;
+    var flowPct = (flow / total * 100).toFixed(3);
+    var key = barW + "|" + textW;
+    if (key === lastKey) return;
+    lastKey = key;
+    styleEl.textContent =
+      "@keyframes s48Ticker {" +
+      "0% { transform: translateX(" + barW + "px); }" +
+      flowPct + "% { transform: translateX(" + (-textW) + "px); }" +
+      "100% { transform: translateX(" + (-textW) + "px); }" +
+      "}";
+    txt.style.setProperty("--s48-total", total.toFixed(2) + "s");
+  }
+  fitTicker();
+  setInterval(fitTicker, 500);
+  window.addEventListener("resize", fitTicker);
+})();
+</script>
+<style id="alert-one-by-one">
+@keyframes s49Pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  100% { opacity: 1; transform: scale(1); }
+}
+</style>
+<script id="alert-one-by-one-js">
+(function () {
+  var SHOW_MS = 10000;
+  var idx = 0, lastSwitch = 0, lastCount = -1;
+  function setImp(el, prop, val) { el.style.setProperty(prop, val, "important"); }
+  function tick() {
+    var txt = document.getElementById("alarmMsgText");
+    if (!txt) return;
+    var pills = Array.prototype.slice.call(txt.children);
+    var now = Date.now();
+    if (pills.length !== lastCount) { lastCount = pills.length; idx = 0; lastSwitch = now; }
+    else if (pills.length > 1 && now - lastSwitch >= SHOW_MS) { idx = (idx + 1) % pills.length; lastSwitch = now; }
+    if (idx >= pills.length) idx = 0;
+    setImp(txt, "animation", "none");
+    setImp(txt, "transform", "none");
+    setImp(txt, "display", "flex");
+    setImp(txt, "justify-content", "center");
+    setImp(txt, "align-items", "center");
+    setImp(txt, "width", "100%");
+    setImp(txt, "min-width", "100%");
+    setImp(txt, "padding", "0");
+    setImp(txt, "white-space", "normal");
+    var nm = window.__loginName;
+
+    function personalMsg(n, t) {
+      var m;
+      if ((m = t.match(/^Expenses over budget by (.*)$/))) return n + ", your expenses are over budget by " + m[1] + ".";
+      if (t === "Expenses reached maximum amount") return n + ", your expenses have reached the maximum amount.";
+      if ((m = t.match(/^Document expiry alarm \((.*?)\): (.*?)(?: \(.*\))?$/))) return n + ", your document \"" + m[2] + "\" expires " + m[1] + ".";
+      if ((m = t.match(/^Function payment alarm \((.*?)\): (.*?)(?: \(.*\))?$/))) return n + ", your function payment for \"" + m[2] + "\" is due " + m[1] + ".";
+      if ((m = t.match(/^Function alarm \((.*?)\): (.*?)(?: \(.*\))?$/))) return n + ", your function \"" + m[2] + "\" is coming up " + m[1] + ".";
+      if ((m = t.match(/^Bill amount alarm reached: (.*?) — /))) return n + ", your bill limit has been reached for " + m[1] + ".";
+      if ((m = t.match(/^Unpaid limit exceeded (.*)$/))) return n + ", your unpaid amount " + m[1] + " has exceeded the limit.";
+      return n + ", " + t;
+    }
+    pills.forEach(function (p, i) {
+      if (nm && p.textContent.indexOf(nm + ", ") !== 0) p.textContent = personalMsg(nm, p.textContent.replace(/^⚠️\s*/, ""));
+      if (i === idx) {
+        var txtOnly = p.textContent; var color = /ചെലവ്|[Ee]xpense/.test(txtOnly) ? "#2563eb" : /എക്സ്പയറി|[Dd]ocument/.test(txtOnly) ? "#16a34a" : /ഇവന്റ്|[Ee]vent|Function/.test(txtOnly) ? "#facc15" : "#ffffff";
+        p.dataset.col = color;
+        setImp(p, "display", "block");
+        setImp(p, "background", "transparent");
+        setImp(p, "color", color);
+        setImp(p, "border", "none");
+        setImp(p, "box-shadow", "none");
+        setImp(p, "padding", "8px 16px");
+        setImp(p, "margin", "0 auto");
+        setImp(p, "border-radius", "999px");
+        setImp(p, "font-size", "14px");
+        setImp(p, "font-weight", "800");
+        setImp(p, "text-align", "center");
+        setImp(p, "white-space", "normal");
+        setImp(p, "width", "fit-content");
+        setImp(p, "max-width", "100%");
+        setImp(p, "animation", "s49Pop 0.35s ease-out both");
+        setImp(p, "animation-duration", "0.35s");
+      } else {
+        setImp(p, "display", "none");
+      }
+    });
+  }
+  setInterval(tick, 150);
+  tick();
+})();
+</script>
