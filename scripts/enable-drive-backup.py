@@ -114,6 +114,6 @@ if "registerPlugin(LulluDriveAuthPlugin.class);" not in text:
     marker = "        super.onCreate(savedInstanceState);"
     if marker not in text:
         raise SystemExit("Could not find super.onCreate in MainActivity")
-    text = text.replace(marker, "        registerPlugin(LulluDriveAuthPlugin.class);\\n" + marker, 1)
+    text = text.replace(marker, "        registerPlugin(LulluDriveAuthPlugin.class);\n" + marker, 1)
 activity.write_text(text, encoding="utf-8")
 print("Google Drive native authorization plugin, dependency, and registration installed.")
