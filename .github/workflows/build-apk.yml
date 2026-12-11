@@ -36,6 +36,9 @@ jobs:
       - name: Add Android microphone permission
         run: python3 scripts/enable-microphone.py
 
+      - name: Add Google Drive backup authorization
+        run: python3 scripts/enable-drive-backup.py
+
       - name: Generate launcher icons from resources/icon.png
         if: hashFiles('resources/icon.png') != ''
         run: npx @capacitor/assets generate --android --iconBackgroundColor "#6d1d38" --iconBackgroundColorDark "#450f22"
