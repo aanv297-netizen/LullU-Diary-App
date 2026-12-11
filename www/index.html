@@ -11464,6 +11464,37 @@ button[id*="save" i]:hover,
   setInterval(check, 1000);
 })();
 </script>
+<style id="tiles-and-headings-css">
+/* Top three tiles: smallest words in capital letters, icons unchanged */
+#mainAddBillBtn > span, #mainOrderBtn > span, #mainExpBtn > span,
+#mainAddBillBtn .tile-label, #mainOrderBtn .tile-label, #mainExpBtn .tile-label,
+#mainExpBtn .exp-label, #mainExpBtn .exp-word, #mainExpBtn .exp-side span, #mainExpBtn .exp-side small {
+  font-size: 10px !important; font-weight: 800 !important; text-transform: uppercase !important; letter-spacing: .5px !important; line-height: 1.2 !important;
+}
+#mainAddBillBtn small.tile-amt, #mainOrderBtn small.tile-amt, #mainExpBtn small.tile-amt, #mainExpBtn .exp-val {
+  font-size: 11px !important; font-weight: 800 !important;
+}
+/* Section headings under the tiles: small, capital letters */
+.card-title, section.card > h2, section.card > .card-title, #docsSavedHead, #evHeading,
+#eventsSection > div:first-child, #settingsSection > div:first-child, #myExpenseSection > div:first-child,
+#remindersCard > h2, #reportsCard > h2, #aiPriceFinderSection > div:first-child {
+  font-size: 12px !important; text-transform: uppercase !important; letter-spacing: .6px !important; font-weight: 900 !important;
+}
+</style>
+<style id="lower-six-tiles-caps">
+/* Lower row of six tiles: capital letters */
+#mainDocBtn, #mainReportBtn, #mainInvoicesBtn, #mainEventBtn, #mainSettingsBtn, #mainAiPriceBtn { text-transform: uppercase !important; }
+#mainDocBtn span, #mainReportBtn span, #mainInvoicesBtn span, #mainEventBtn span, #mainSettingsBtn span, #mainAiPriceBtn span,
+#mainDocBtn small, #mainReportBtn small, #mainInvoicesBtn small, #mainEventBtn small, #mainSettingsBtn small, #mainAiPriceBtn small {
+  text-transform: uppercase !important;
+}
+</style>
+<style id="lower-six-tiles-small">
+#mainDocBtn span, #mainReportBtn span, #mainInvoicesBtn span, #mainEventBtn span, #mainSettingsBtn span, #mainAiPriceBtn span,
+#mainDocBtn small, #mainReportBtn small, #mainInvoicesBtn small, #mainEventBtn small, #mainSettingsBtn small, #mainAiPriceBtn small {
+  font-size: 10px !important; font-weight: 800 !important; line-height: 1.2 !important;
+}
+</style>
 </body>
 </html>
 <style id="fixed-gold-main-icon-labels">
