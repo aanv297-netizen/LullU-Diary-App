@@ -4390,6 +4390,16 @@ Eggs 75.00
     renderAlarmReasonBanner(totalAlerts);
   }
 
+  function alertIsMl() {
+    const pref = localStorage.getItem("luluDiary_alarmMessageLanguage_v1") || "app";
+    return pref === "app" ? lang === "ml" : pref === "ml";
+  }
+  function dayLabel(d) {
+    const m = alertIsMl();
+    return d < 0 ? (m ? `${Math.abs(d)} ദിവസം മുമ്പ്` : `${Math.abs(d)}d overdue`)
+      : d === 0 ? (m ? "ഇന്ന്" : "today")
+      : (m ? `${d} ദിവസത്തിനുള്ളിൽ` : `in ${d}d`);
+  }
   function getAlarmReasonsList() {
     const cur = ($("currency") && $("currency").value.trim()) || "₹";
     const { docItems, payItems, funItems, highBills, limitReachedBills, unpaidTotal } = getAlarmTriggeredItems();
@@ -4398,8 +4408,8 @@ Eggs 75.00
     docItems.forEach(r => {
       const alDt = getEffectiveAlarmDate(r);
       const d = daysUntilDate(alDt);
-      const dayText = d < 0 ? `${Math.abs(d)}d overdue` : d === 0 ? "today" : `in ${d}d`;
-      reasons.push(lang === "ml"
+      const dayText = dayLabel(d);
+      reasons.push(alertIsMl()
         ? `എക്സ്പയറി അലാറം (${dayText}): ${r.title}${r.person ? ` (${r.person})` : ""}`
         : `Document expiry alarm (${dayText}): ${r.title}${r.person ? ` (${r.person})` : ""}`);
     });
@@ -4407,8 +4417,8 @@ Eggs 75.00
     payItems.forEach(r => {
       const alDt = getEffectiveAlarmDate(r);
       const d = daysUntilDate(alDt);
-      const dayText = d < 0 ? `${Math.abs(d)}d overdue` : d === 0 ? "today" : `in ${d}d`;
-      reasons.push(lang === "ml"
+      const dayText = dayLabel(d);
+      reasons.push(alertIsMl()
         ? `ഫംഗ്ഷൻ പേയ്‌മെന്റ് അലാറം (${dayText}): ${r.title}${r.person ? ` (${r.person})` : ""}`
         : `Function payment alarm (${dayText}): ${r.title}${r.person ? ` (${r.person})` : ""}`);
     });
@@ -4416,27 +4426,27 @@ Eggs 75.00
     funItems.forEach(r => {
       const alDt = getEffectiveAlarmDate(r);
       const d = daysUntilDate(alDt);
-      const dayText = d < 0 ? `${Math.abs(d)}d overdue` : d === 0 ? "today" : `in ${d}d`;
-      reasons.push(lang === "ml"
+      const dayText = dayLabel(d);
+      reasons.push(alertIsMl()
         ? `ഫംഗ്ഷൻ അലാറം (${dayText}): ${r.title}${r.person ? ` (${r.person})` : ""}`
         : `Function alarm (${dayText}): ${r.title}${r.person ? ` (${r.person})` : ""}`);
     });
 
 
     limitReachedBills.forEach(b => {
-      reasons.push(lang === "ml"
+      reasons.push(alertIsMl()
         ? `ബിൽ എമൗണ്ട് അലാറം എത്തി: ${b.shop} — Total ${cur} ${Number(b.total || 0).toFixed(2)} >= Alarm ${cur} ${Number(b.amountAlarm || 0).toFixed(2)}`
         : `Bill amount alarm reached: ${b.shop} — Total ${cur} ${Number(b.total || 0).toFixed(2)} >= Alarm ${cur} ${Number(b.amountAlarm || 0).toFixed(2)}`);
     });
 
     getActiveAmountAlarms().forEach(a => {
-      reasons.push(lang === "ml"
+      reasons.push(alertIsMl()
         ? `എമൗണ്ട് അലാറം സജീവമായി (${cur} ${Number(a.amount || 0).toFixed(2)})${a.shop ? ` — ${a.shop}` : ""}`
         : `Amount alarm triggered (${cur} ${Number(a.amount || 0).toFixed(2)})${a.shop ? ` — ${a.shop}` : ""}`);
     });
 
     if (highBills.length) {
-      reasons.push(lang === "ml"
+      reasons.push(alertIsMl()
         ? `ബാക്കി പരിധി കവിഞ്ഞു ${cur} ${unpaidTotal.toFixed(2)}`
         : `Unpaid limit exceeded ${cur} ${unpaidTotal.toFixed(2)}`);
     }
@@ -5962,7 +5972,17 @@ window.__pauseAlarmSound = function () {
         if (rec.urgent) { const urg=document.createElement("div"); urg.textContent=ml?"അടിയന്തരം":"Urgent"; urg.style.cssText="color:#b91c1c;font-weight:800;margin-top:5px;"; details.append(urg); }
         view.onclick=()=>{const open=details.style.display!=="none";details.style.display=open?"none":"block";view.textContent=open?(ml?"വിശദാംശങ്ങൾ":"View details"):(ml?"അടയ്ക്കുക":"Hide details");};
         del.onclick=()=>{if(!confirm(ml?"ഈ ഓർഡർ ഡിലീറ്റ് ചെയ്യണോ?":"Delete this order permanently?"))return;sentOrders=sentOrders.filter(x=>x.id!==rec.id);persistOrderArchive();renderSentOrders();showLastOrder();ov.remove();};
-        actions.append(view,del); card.append(head,meta,actions,details); box.append(card);
+        // Send a saved order to WhatsApp: urgent, date, items and remark (no store name)
+        const wa = document.createElement("button"); wa.type="button"; wa.className="btn sm"; wa.style.cssText="background:#25D366;color:#fff;border-color:#1da851;font-weight:800;"; wa.textContent=ml?"💬 WhatsApp":"💬 Send WhatsApp";
+        wa.onclick=()=>{
+          const lines=(rec.items||[]).map((it,i)=>`${i+1}. ${it.name}${it.remark?" ("+it.remark+")":""} - ${it.qty} ${({kg:"kg",g:"g",pcs:"pcs"})[it.unit]||it.unit||"kg"}`);
+          const msg=(rec.urgent?"(Urgent)\n":"")+(rec.customer?rec.customer+"\n":"")+"`"+(rec.date||"")+"`\n"+lines.join("\n")+(rec.remark?"\nRemark: "+rec.remark:"");
+          const num=(rec.store&&storeNums[rec.store])||"";
+          window.open("https://wa.me/"+num+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");
+          rec.status="sent"; rec.sentAt=Date.now(); persistOrderArchive(); renderSentOrders();
+          status.textContent=ml?"അയച്ചു":"Sent"; status.style.color="#15803d";
+        };
+        actions.append(wa,view,del); card.append(head,meta,actions,details); box.append(card);
       });
     }
     const close=document.createElement("button"); close.type="button"; close.className="btn secondary"; close.style.cssText="width:100%;margin-top:10px;"; close.textContent=ml?"അടയ്ക്കുക":"Close"; close.onclick=()=>ov.remove();
@@ -6237,10 +6257,21 @@ window.__pauseAlarmSound = function () {
   function ordOpenSave() {
     if (!orderItems.length) { alert(lang === "ml" ? "ആദ്യം ഇനങ്ങൾ ചേർക്കുക." : "Add items to the order first."); return; }
     const ml = lang === "ml";
-    if ($("ordSendBtn")) $("ordSendBtn").textContent = ml ? "📤 ഓർഡർ അയയ്ക്കുക" : "📤 Send order";
-    if ($("ordSaveOnlyBtn")) $("ordSaveOnlyBtn").textContent = ml ? "💾 ഓർഡർ സേവ് ചെയ്യുക" : "💾 Save order";
+    if ($("ordSendBtn")) $("ordSendBtn").textContent = ml ? "💬 WhatsApp-ൽ അയയ്ക്കുക" : "💬 Send WhatsApp";
+    if ($("ordSaveOnlyBtn")) $("ordSaveOnlyBtn").textContent = ml ? "💾 സേവ് ചെയ്യുക" : "💾 Save";
     if ($("ordSaveCancelBtn")) $("ordSaveCancelBtn").textContent = ml ? "റദ്ദാക്കുക" : "Cancel";
     const m = $("ordSaveModal");
+    // Show the order (items and quantity) before sending or saving
+    let pv = $("ordPreviewList");
+    if (!pv) {
+      pv = document.createElement("div"); pv.id = "ordPreviewList";
+      pv.style.cssText = "max-height:45vh;overflow:auto;border:1px solid #eadfce;border-radius:12px;padding:8px 10px;background:#fff;";
+      const box = m.firstElementChild; box.insertBefore(pv, box.firstChild);
+    }
+    const unitTxt = u => ({ kg: "kg", g: "g", pcs: "pcs" })[u] || "kg";
+    const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    pv.innerHTML = '<div style="font-weight:900;font-size:15px;color:#6d1d38;margin-bottom:6px;">' + (ml ? "🛒 ഓർഡർ" : "🛒 Your order") + ' (' + orderItems.length + ')</div>' +
+      orderItems.map((o, i) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #f1e9e2;font-size:14px;color:#1f2937;"><span>' + (i + 1) + '. ' + esc(o.name) + (o.remark ? ' (' + esc(o.remark) + ')' : '') + '</span><strong style="white-space:nowrap;">' + esc(o.qty) + ' ' + unitTxt(o.unit) + '</strong></div>').join("");
     document.body.appendChild(m);
     m.style.display = "flex";
   }
@@ -7559,7 +7590,7 @@ window.__pauseAlarmSound = function () {
     if (vb) {
       const col = document.createElement("div");
       col.style.cssText = "display:flex;flex-direction:column;gap:6px;flex:0 0 auto;";
-      col.append(vb, btn);
+      col.append(btn, vb);
       row.append(inp, col);
       row.style.alignItems = "flex-end";
     } else row.append(inp, btn);
@@ -8083,7 +8114,7 @@ window.__pauseAlarmSound = function () {
       : (ml ? `മാസ ബജറ്റ് പരിധിയിലെത്തി: ${cur} ${snap.spent.toFixed(2)} (ബജറ്റ് ${cur} ${snap.amt.toFixed(2)})`
             : `Monthly budget limit reached: ${cur} ${snap.spent.toFixed(2)} of ${cur} ${snap.amt.toFixed(2)}.`);
     try { playAlarmBeepOnce(); } catch (e) {}
-        alert(msg);
+    void msg; // popup removed; the alarm bar still shows the message
   }
 
   // Alarm fires once when the limit is reached and once more when it is exceeded, per month.
@@ -8459,7 +8490,7 @@ window.__pauseAlarmSound = function () {
       "curd": ["തൈര്"], "ginger": ["ഇഞ്ചി"], "salt": ["ഉപ്പ്", "ഉപ്പ"], "chicken": ["ചിക്കൻ", "കോഴി"],
       "cashew": ["കശുവണ്ടി", "അണ്ടിപ്പരിപ്പ്"], "sharkara": ["ശർക്കര"], "jaggery": ["ശർക്കര"], "maida": ["മൈദ"],
       "carrot": ["കാരറ്റ്", "ക്യാരറ്റ്"], "lemon": ["നാരങ്ങ"], "sugar": ["പഞ്ചസാര"], "rice": ["അരി"],
-      "oil": ["എണ്ണ"], "coconut": ["തേങ്ങ"], "potato": ["ഉരുളക്കിഴങ്ങ്", "ഉരുള"], "tea": ["ചായപ്പൊടി", "ചായ"],
+      "oil": ["എണ്ണ"], "coconut": ["തേങ്ങ"], "potato": ["ഉരുളക്കിഴങ്ങ്", "ഉരുള"], "tea": ["ചായപ്പൊടി", "ചായ"], "sugra": ["പഞ്ചസാര", "sugar"], "coconut oil": ["വെളിച്ചെണ്ണ"], "sharkara": ["ശർക്കര"], "curry leaves": ["കറിവേപ്പില"],
       "coffee": ["കാപ്പിപ്പൊടി", "കാപ്പി"], "bread": ["ബ്രെഡ്"], "butter": ["വെണ്ണ", "ബട്ടർ"],
       "ghee": ["നെയ്യ്", "നെയ്യ"], "garlic": ["വെളുത്തുള്ളി"], "chilli": ["മുളക്"], "chilly": ["മുളക്"],
       "turmeric": ["മഞ്ഞൾ"], "pepper": ["കുരുമുളക്"], "banana": ["വാഴപ്പഴം", "പഴം", "ഏത്തപ്പഴം"],
@@ -8524,6 +8555,50 @@ window.__pauseAlarmSound = function () {
         d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
       return 1 - d[m][n] / Math.max(m, n);
     }
+    // ---- Better voice matching: Malayalam letters -> English letters, then a sound-alike key ----
+    const ML_V = { "അ":"a","ആ":"a","ഇ":"i","ഈ":"i","ഉ":"u","ഊ":"u","ഋ":"ru","എ":"e","ഏ":"e","ഐ":"ai","ഒ":"o","ഓ":"o","ഔ":"au" };
+    const ML_C = { "ക":"k","ഖ":"k","ഗ":"g","ഘ":"g","ങ":"ng","ച":"ch","ഛ":"ch","ജ":"j","ഝ":"j","ഞ":"nj","ട":"t","ഠ":"t","ഡ":"d","ഢ":"d","ണ":"n","ത":"th","ഥ":"th","ദ":"d","ധ":"d","ന":"n","പ":"p","ഫ":"f","ബ":"b","ഭ":"b","മ":"m","യ":"y","ര":"r","ല":"l","വ":"v","ശ":"sh","ഷ":"sh","സ":"s","ഹ":"h","ള":"l","ഴ":"zh","റ":"r" };
+    const ML_S = { "ാ":"a","ി":"i","ീ":"i","ു":"u","ൂ":"u","ൃ":"ru","െ":"e","േ":"e","ൈ":"ai","ൊ":"o","ോ":"o","ൌ":"au","ൗ":"au" };
+    const ML_K = { "ൻ":"n","ർ":"r","ൽ":"l","ൾ":"l","ൺ":"n","ൿ":"k","ം":"m","ഃ":"h" };
+    function mlToLatin(str) {
+      const t = String(str || "").replace(/[‌‍]/g, "").replace(/റ്റ/g, "tt").replace(/ന്റ/g, "nd");
+      let out = "";
+      for (let i = 0; i < t.length; i++) {
+        const ch = t[i];
+        if (ML_C[ch]) {
+          out += ML_C[ch];
+          const nx = t[i + 1];
+          if (nx === "്") i++;
+          else if (ML_S[nx]) { out += ML_S[nx]; i++; }
+          else out += "a";
+        } else if (ML_V[ch]) out += ML_V[ch];
+        else if (ML_S[ch]) out += ML_S[ch];
+        else if (ML_K[ch]) out += ML_K[ch];
+        else if (ch !== "്") out += ch;
+      }
+      return out;
+    }
+    function phon(str) {
+      let t = mlToLatin(str).toLowerCase().replace(/[^a-z]/g, "").replace(/njch|nch/g, "nj");
+      [["ph","f"],["bh","b"],["kh","k"],["gh","g"],["dh","d"],["th","t"],["sh","s"],["zh","l"],["ch","c"],["jh","j"],
+       ["nj","n"],["ng","n"],["ck","k"],["w","v"],["z","s"],["q","k"],["x","ks"],["y","i"],["c","k"],["ee","i"],["oo","u"],["ea","i"]]
+        .forEach(([a, b]) => { t = t.split(a).join(b); });
+      t = t.replace(/(.)\1+/g, "$1");           // tomatto -> tomato
+      if (t.replace(/[aeiou]+$/, "").length >= 3) t = t.replace(/[aeiou]+$/, ""); // ending vowel often lost
+      if (t.length > 2) t = t.replace(/(e?s)$/, "");     // plurals: tomatos -> tomato, eggs -> egg
+      return t;
+    }
+    function voiceScore(segText, c) {
+      const k = norm(segText), pk = phon(segText);
+      let s = sim(k, c.key);
+      if (pk.length >= 2 && c.pkey) {
+        if (pk === c.pkey) s = Math.max(s, 0.97);
+        else if (Math.min(pk.length, c.pkey.length) >= 3) s = Math.max(s, sim(pk, c.pkey) * 0.95);
+        // said only the start of a long name: "jeera" -> "Jeerakam"
+        if (pk.length >= 3 && c.pkey.startsWith(pk)) s = Math.max(s, 0.8);
+      }
+      return s;
+    }
     function buildCandidates() {
       const items = allItems(), cands = [];
       const baseOf = n => Object.keys(itemRenames).find(k => itemRenames[k] === n) || n;
@@ -8535,7 +8610,9 @@ window.__pauseAlarmSound = function () {
             (!items.some(x => x.toLowerCase() === en) && (low.startsWith(en + " ") || low.endsWith(" " + en) || baseLow.startsWith(en + " ")));
           if (hit) ALIASES[en].forEach(a => keys.add(norm(a)));
         });
-        keys.forEach(k => { if (k) cands.push({ key: k, name: n }); });
+        Object.keys(ALIASES).forEach(en => { if (low === en || baseLow === en) keys.add(norm(en)); });
+        keys.forEach(k => { if (k) cands.push({ key: k, pkey: phon(k), name: n }); });
+        cands.push({ key: norm(n), pkey: phon(n), name: n });
       });
       return cands;
     }
@@ -8567,10 +8644,10 @@ window.__pauseAlarmSound = function () {
         for (let len = Math.min(3, toks.length - i); len >= 1; len--) {
           const seg = toks.slice(i, i + len);
           if (seg.some(s => s.t !== "word")) continue;
-          const k = norm(seg.map(s => s.v).join(""));
+          const segText = seg.map(s => s.v).join("");
           let b = null;
-          cands.forEach(c => { const s = sim(k, c.key); if (s >= 0.75 && (!b || s > b.s)) b = { s, name: c.name }; });
-          if (b && (!best || b.s > best.s + 0.05)) best = { s: b.s, name: b.name, len };
+          cands.forEach(c => { const s = voiceScore(segText, c); if (s >= 0.72 && (!b || s > b.s)) b = { s, name: c.name }; });
+          if (b && (!best || b.s > best.s + 0.1)) best = { s: b.s, name: b.name, len };
         }
         if (best) {
           cur = { name: best.name, qty: pendNum, unit: pendUnit };
@@ -9357,9 +9434,12 @@ window.__pauseAlarmSound = function () {
         return out.sort(byDate);
       }
       case "docsReport": {
-        const docs = (typeof reminders !== "undefined" ? reminders : []).filter(x => x.category === "documents" && matchQ(`${x.title || ""} ${x.person || ""}`));
+        let allRem = [];
+        try { allRem = JSON.parse(localStorage.getItem("luluShoppingDiary_reminders_v1") || "[]"); } catch (e) {}
+        const dUntil = v => { const t = new Date(String(v || "").slice(0, 10) + "T00:00:00"); const n = new Date(); n.setHours(0, 0, 0, 0); return isNaN(t) ? 9999 : Math.round((t - n) / 86400000); };
+        const docs = (Array.isArray(allRem) ? allRem : []).filter(x => x.category === "documents" && matchQ(`${x.title || ""} ${x.person || ""}`));
         return docs.map(x => {
-          const d = daysUntilDate(x.date);
+          const d = dUntil(x.date);
           const st = d < 0 ? "EXPIRED" : d <= 30 ? "EXPIRING" : "VALID";
           return { date: day(x.date) || "-", description: [x.title, x.person, "Expiry " + (x.date || "-")].filter(Boolean).join(" — "), status: st, amount: 0 };
         }).sort(byDate);
@@ -9368,7 +9448,43 @@ window.__pauseAlarmSound = function () {
     }
   }
   function reportTitle() { return $('reportMenu')?.selectedOptions?.[0]?.textContent || "Business Report"; }
+  // Documents Report: its own simple list (type, person, expiry), not a money statement
+  function buildDocsReportHtml() {
+    const ml = langNow() === 'ml';
+    const q = (($('repSearch') && $('repSearch').value) || "").trim().toLowerCase();
+    let allRem = [];
+    try { allRem = JSON.parse(localStorage.getItem("luluShoppingDiary_reminders_v1") || "[]"); } catch (e) {}
+    const daysUntilDate = d => { const t = new Date(String(d || "").slice(0, 10) + "T00:00:00"); const n = new Date(); n.setHours(0, 0, 0, 0); return isNaN(t) ? 9999 : Math.round((t - n) / 86400000); };
+    const docs = (Array.isArray(allRem) ? allRem : []).filter(x => x.category === "documents" && (!q || `${x.title || ""} ${x.person || ""}`.toLowerCase().indexOf(q) !== -1))
+      .slice().sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+    const now = new Date();
+    const fmt = d => { if (!d) return "-"; const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "-" + m[2] + "-" + m[1] : esc(d); };
+    let nExp = 0, nSoon = 0, nOk = 0;
+    const trs = docs.map((x, i) => {
+      const d = daysUntilDate(x.date);
+      let st, cls;
+      if (d < 0) { st = ml ? "കാലാവധി കഴിഞ്ഞു" : "Expired"; cls = "exp"; nExp++; }
+      else if (d <= 30) { st = (ml ? "ഉടൻ തീരും · " : "Expiring · ") + d + (ml ? " ദിവസം" : " days"); cls = "soon"; nSoon++; }
+      else { st = ml ? "സാധുവാണ്" : "Valid"; cls = "ok"; nOk++; }
+      return `<tr><td>${i + 1}</td><td><b>${esc(x.title || "-")}</b></td><td>${esc(x.person || "-")}</td><td>${fmt(x.date)}</td><td><span class="st ${cls}">${st}</span></td></tr>`;
+    }).join("");
+    const H = ml ? ["#", "രേഖയുടെ തരം", "വ്യക്തിയുടെ പേര്", "കാലാവധി തീയതി", "നില"] : ["#", "Document type", "Person name", "Expiry date", "Status"];
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${ml ? "രേഖകളുടെ റിപ്പോർട്ട്" : "Documents Report"} - LULLU DIARY</title><style>
+*{box-sizing:border-box}body{font:14px Arial,sans-serif;color:#1f2937;background:#f4f5f7;margin:0;padding:20px}
+.paper{max-width:900px;margin:auto;background:#fff;padding:24px;border:1px solid #e5e7eb;border-radius:10px}
+.brand{font-size:20px;font-weight:900;color:#7e2446}.muted{color:#64748b;font-size:12px}
+h1{font-size:18px;color:#7e2446;margin:14px 0 4px}
+.cnt{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.cnt div{flex:1 1 90px;border:1px solid #e5e7eb;border-radius:8px;padding:8px;font-size:12px}.cnt b{display:block;font-size:18px}
+table{width:100%;border-collapse:collapse;margin-top:8px}th{background:#7e2446;color:#fff;text-align:left;padding:8px;font-size:12px}td{padding:8px;border-bottom:1px solid #eee;vertical-align:top}
+.st{font-weight:800;font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}.st.exp{background:#fee2e2;color:#b91c1c}.st.soon{background:#fef3c7;color:#b45309}.st.ok{background:#dcfce7;color:#15803d}
+</style></head><body><main class="paper"><div class="brand">LULLU DIARY</div><div class="muted">${ml ? "തയ്യാറാക്കിയത്" : "Generated"}: ${esc(now.toLocaleString())}</div>
+<h1>${ml ? "രേഖകളുടെ റിപ്പോർട്ട്" : "Documents Report"}</h1>
+<div class="cnt"><div>${ml ? "ആകെ" : "Total"}<b>${docs.length}</b></div><div style="color:#b91c1c">${ml ? "കഴിഞ്ഞു" : "Expired"}<b>${nExp}</b></div><div style="color:#b45309">${ml ? "30 ദിവസത്തിനുള്ളിൽ" : "Within 30 days"}<b>${nSoon}</b></div><div style="color:#15803d">${ml ? "സാധുവാണ്" : "Valid"}<b>${nOk}</b></div></div>
+${docs.length ? `<table><thead><tr>${H.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${trs}</tbody></table>` : `<p class="muted">${ml ? "രേഖകൾ ഒന്നും സേവ് ചെയ്തിട്ടില്ല." : "No documents saved yet."}</p>`}
+</main></body></html>`;
+  }
   function buildReportHtml() {
+    if ((($('reportMenu') && $('reportMenu').value) || "") === "docsReport") return buildDocsReportHtml();
     const rows=getRows(), title=reportTitle(), [from,to]=rangeForReport();
     const total=rows.reduce((s,r)=>s+Number(r.amount||0),0);
     const currency=($('currency')&&$('currency').value.trim())||"₹";
@@ -9542,7 +9658,9 @@ window.__pauseAlarmSound = function () {
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     } catch (e) {
-      alert(ml ? 'PDF സേവ് ചെയ്യാനായില്ല. ഇന്റർനെറ്റ് പരിശോധിക്കുക, അല്ലെങ്കിൽ പ്രിന്റ് / PDF ഉപയോഗിക്കുക.' : 'Could not save the PDF. Check the internet connection, or use Print / PDF instead.');
+      // No internet for the PDF maker: open the report with "Print / Save PDF" (choose "Save as PDF" there)
+      try { showReportOverlay(buildReportHtml()); } catch (e2) {}
+      alert(ml ? 'ഇന്റർനെറ്റ് ഇല്ലാത്തതിനാൽ നേരിട്ട് PDF ഉണ്ടാക്കാനായില്ല. മുകളിലെ "🖨 പ്രിന്റ് / PDF" അമർത്തി "Save as PDF" തിരഞ്ഞെടുക്കുക.' : 'Could not make the PDF directly (no internet). Tap "🖨 Print / Save PDF" at the top and choose "Save as PDF".');
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = ml ? '💾 PDF സേവ്' : '💾 Save PDF'; }
     }
@@ -9598,12 +9716,12 @@ window.__pauseAlarmSound = function () {
     wrap.appendChild(box);
     prn.onclick = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { alert(langNow()==='ml' ? 'പ്രിന്റ് ചെയ്യാനായില്ല. ഡൗൺലോഡ് ഉപയോഗിക്കുക.' : 'Could not print here. Please try again in Chrome.'); } };
     const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
-    const send = document.createElement('button'); send.id = 'repExcelBtn'; send.type = 'button'; send.className = 'btn secondary sm';
-    send.textContent = '📊 Export Excel';
-    send.onclick = () => exportReportExcel();
+    const send = document.createElement('button'); send.id = 'repInlinePdf'; send.type = 'button'; send.className = 'btn green sm';
+    send.textContent = langNow() === 'ml' ? '💾 PDF സേവ്' : '💾 Save PDF';
+    send.onclick = () => saveReportPdf();
     row.append(send); wrap.appendChild(row);
     const title = $('reportTitle'); if (title) { title.style.cursor = 'pointer'; }
-    document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => setTimeout(() => { refreshInlineReport(); send.textContent = '📊 Export Excel'; }, 0)));
+    document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => setTimeout(() => { refreshInlineReport(); send.textContent = langNow() === 'ml' ? '💾 PDF സേവ്' : '💾 Save PDF'; }, 0)));
     const rm = $('reportMenu'); if (rm) rm.addEventListener('change', () => { repViewOn = false; setTimeout(refreshInlineReport, 0); });
     ['repPeriod','repMonth','repWeek','repDay','repFrom','repTo'].forEach(id => { const el = $(id); if (el) el.addEventListener('change', () => setTimeout(refreshInlineReport, 0)); });
     const srch = $('repSearch'); if (srch) srch.addEventListener('input', () => setTimeout(refreshInlineReport, 0));
@@ -10450,6 +10568,902 @@ button[id*="save" i]:hover,
 @keyframes alarmMsgLtr { from { transform: translateX(calc(-1 * var(--tw, 300px))); } to { transform: translateX(var(--bw, 300px)); } }
 #alarmMsgBar #alarmMsgText > span:not(.one-msg-hidden) { animation: alarmMsgLtr 7s linear 1 both !important; }
 </style>
+<style id="same-tile-label-font">
+/* All tiles: same serif font as the screenshot (names, amounts, limit) */
+.quick-nav-group .quick-icon-btn,
+.quick-nav-group .quick-icon-btn span,
+.quick-nav-group .quick-icon-btn small,
+.quick-nav-group .quick-icon-btn .tile-amt { font-family: Georgia, Cambria, "Times New Roman", serif !important; }
+.quick-nav-group .quick-icon-btn > span:not(.exp-word):not(.exp-val):not(#expBellIcon),
+#mainExpBtn .exp-label { font-size: 15px !important; font-weight: 700 !important; color: rgb(246, 215, 120) !important; letter-spacing: 0.2px !important; }
+.quick-nav-group .quick-icon-btn small.tile-amt { font-weight: 700 !important; }
+</style>
+<style id="top-tiles-fill-header">
+/* Top three tiles stretch to fill the full header width (no empty space after Expense) */
+.head-top > div:has(> .quick-nav-group) { flex: 1 1 100% !important; width: 100% !important; max-width: 100% !important; }
+.head-top .quick-nav-group { width: 100% !important; max-width: 100% !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.head-top .quick-nav-group > .quick-icon-btn { width: auto !important; max-width: none !important; }
+</style>
+<style id="order-whatsapp-btn">
+/* Order popup: Send WhatsApp button in WhatsApp green */
+#ordSaveModal #ordSendBtn { background: #25D366 !important; color: #fff !important; border-color: #1da851 !important; font-weight: 800 !important; }
+</style>
+<style id="ai-price-scroll-fix">
+/* AI Price Finder: the suggestion list and results scroll by finger */
+#aiPriceSuggestions { position: static !important; margin-top: 6px !important; max-height: 50vh !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch; touch-action: pan-y !important; overscroll-behavior: contain; }
+#aiPriceSuggestions button { touch-action: pan-y !important; }
+</style>
+<style id="docs-events-tidy-style">
+/* Documents: one heading box, names readable, Download button */
+#docsSavedBox { margin-top: 12px; border: 1px solid #e3d3bd; border-radius: 14px; background: #fffaf3; padding: 10px; }
+#docsSavedBox > .docs-head { font-weight: 900; font-size: 15px; color: #6d1d38; margin: 0 0 6px; display: flex; justify-content: space-between; align-items: center; }
+#listDocs .rem-item strong, #evList strong { color: #5a1630 !important; text-shadow: none !important; }
+.doc-dl-btn { background: #0f766e !important; color: #fff !important; border-color: #0f766e !important; }
+/* Events: each saved event is one short line; details open with View */
+.ev-compact-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ev-compact-head .ev-view-btn { flex: 0 0 auto; }
+</style>
+<script id="docs-events-tidy-script">
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var ml = function () { try { return localStorage.getItem("luluShoppingDiaryLang") === "ml"; } catch (e) { return false; } };
+  var REM_KEY = "luluShoppingDiary_reminders_v1";
+  function reminders() { try { var r = JSON.parse(localStorage.getItem(REM_KEY) || "[]"); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
+
+  // ---------- Document files are kept on this device (IndexedDB) so they can be downloaded later ----------
+  var dbP = null;
+  function db() {
+    if (dbP) return dbP;
+    dbP = new Promise(function (res, rej) {
+      if (!window.indexedDB) return rej(new Error("no idb"));
+      var rq = indexedDB.open("luluDocFiles", 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore("files"); };
+      rq.onsuccess = function () { res(rq.result); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+    return dbP;
+  }
+  function tx(mode, fn) { return db().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction("files", mode), st = t.objectStore("files"), out = fn(st); t.oncomplete = function () { res(out && out.result); }; t.onerror = function () { rej(t.error); }; }); }); }
+  function putFile(id, rec) { return tx("readwrite", function (st) { st.put(rec, String(id)); }); }
+  function delFile(id) { return tx("readwrite", function (st) { st.delete(String(id)); }); }
+  function allFiles() {
+    return db().then(function (d) { return new Promise(function (res) {
+      var out = {}, t = d.transaction("files", "readonly"), cur = t.objectStore("files").openCursor();
+      cur.onsuccess = function () { var c = cur.result; if (c) { out[c.key] = c.value; c.continue(); } else res(out); };
+      cur.onerror = function () { res(out); };
+    }); }).catch(function () { return {}; });
+  }
+
+  var pending = null; // the file picked for the next document save
+  document.addEventListener("change", function (e) {
+    var t = e.target; if (!t || (t.id !== "docAttachInput" && t.id !== "docCamInput")) return;
+    var f = t.files && t.files[0]; if (!f) return;
+    pending = { name: f.name, type: f.type || "application/octet-stream", blob: f.slice(0, f.size, f.type), at: Date.now() };
+  }, true);
+
+  function fileNameOf(r) { var m = String(r.extra || "").match(/(?:Doc|ഫയൽ):\s*([^·]+?)\s*(?:·|$)/); return m ? m[1].trim() : ""; }
+
+  var busy = false;
+  function syncDocs() {
+    if (busy) return; busy = true;
+    var docs = reminders().filter(function (r) { return r.category === "documents"; });
+    allFiles().then(function (files) {
+      var jobs = [];
+      var ids = {}; docs.forEach(function (r) { ids[String(r.id)] = r; });
+      // new save: link the picked file to the new document
+      if (pending) {
+        var hit = docs.filter(function (r) { return !files[String(r.id)] && fileNameOf(r) === pending.name; }).sort(function (a, b) { return b.id - a.id; })[0];
+        if (hit) { var rec = { name: pending.name, type: pending.type, blob: pending.blob }; files[String(hit.id)] = rec; jobs.push(putFile(hit.id, rec)); pending = null; }
+      }
+      // after Edit a document gets a new id: move its file across
+      docs.forEach(function (r) {
+        if (files[String(r.id)]) return;
+        var nm = fileNameOf(r); if (!nm) return;
+        var orphan = Object.keys(files).find(function (k) { return !ids[k] && files[k] && files[k].name === nm; });
+        if (orphan) { files[String(r.id)] = files[orphan]; jobs.push(putFile(r.id, files[orphan])); jobs.push(delFile(orphan)); delete files[orphan]; }
+      });
+      return Promise.all(jobs).then(function () { decorateDocs(docs, files); });
+    }).catch(function () { decorateDocs(docs, {}); }).then(function () { busy = false; }, function () { busy = false; });
+  }
+
+  function download(rec) {
+    try {
+      var url = URL.createObjectURL(rec.blob);
+      var a = document.createElement("a"); a.href = url; a.download = rec.name || "document"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+    } catch (e) { alert(ml() ? "ഡൗൺലോഡ് ചെയ്യാനായില്ല." : "Could not download this file."); }
+  }
+
+  function decorateDocs(docs, files) {
+    var list = $("listDocs"); if (!list) return;
+    var box = $("docsSavedBox");
+    if (!box) {
+      box = document.createElement("div"); box.id = "docsSavedBox";
+      var h = document.createElement("div"); h.className = "docs-head"; h.id = "docsSavedHead";
+      list.parentNode.insertBefore(box, list); box.appendChild(h); box.appendChild(list);
+      // Only the heading shows; tap it to open or close the saved documents
+      list.hidden = true; h.style.cursor = "pointer";
+      h.onclick = function () { list.hidden = !list.hidden; setHead(); };
+    }
+    function setHead() { $("docsSavedHead").textContent = (ml() ? "📂 സേവ് ചെയ്ത രേഖകൾ" : "📂 My Saved Documents") + " (" + docs.length + ")  " + (list.hidden ? "▾" : "▴"); }
+    setHead();
+    var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    var fmt = function (d) { var m = String(d || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "-" + m[2] + "-" + m[1] : (d || "-"); };
+    list.querySelectorAll(".rem-item").forEach(function (item) {
+      var strong = item.querySelector("strong");
+      var title = strong ? strong.textContent.trim() : "";
+      var meta = (item.querySelector(".muted") || {}).textContent || "";
+      var r = docs.find(function (d) { return (d.title || "") === title && meta.indexOf(d.date || "#") !== -1; }) || docs.find(function (d) { return (d.title || "") === title; });
+      var acts = item.querySelector(".rem-actions");
+      if (!item.dataset.docTidy) {
+        item.dataset.docTidy = "1";
+        // one short line: name + View; everything else opens with View
+        var head = document.createElement("div"); head.className = "ev-compact-head";
+        var nm = document.createElement("strong"); nm.textContent = title; nm.style.flex = "1 1 auto";
+        var v = document.createElement("button"); v.type = "button"; v.className = "btn secondary sm doc-view-btn";
+        var body = document.createElement("div"); body.className = "doc-compact-body"; body.hidden = true; body.style.marginTop = "8px";
+        Array.prototype.slice.call(item.childNodes).forEach(function (n) { body.appendChild(n); });
+        var first = body.firstElementChild; if (first && first.querySelector && first.querySelector("strong")) first.style.display = "none";
+        var info = document.createElement("div"); info.className = "doc-info"; info.style.cssText = "font-size:13px;color:#334155;line-height:1.6;margin-bottom:6px;";
+        body.insertBefore(info, body.firstChild);
+        var setV = function () { v.textContent = body.hidden ? (ml() ? "👁 കാണുക" : "👁 View") : (ml() ? "▲ മറയ്ക്കുക" : "▲ Hide"); };
+        v.onclick = function () {
+          var open = body.hidden;
+          list.querySelectorAll(".doc-compact-body").forEach(function (x) { x.hidden = true; });
+          list.querySelectorAll(".doc-view-btn").forEach(function (x) { x.textContent = ml() ? "👁 കാണുക" : "👁 View"; });
+          body.hidden = !open; setV();
+        };
+        setV();
+        head.append(nm, v);
+        item.append(head, body);
+        item.style.display = "block";
+      }
+      var infoEl = item.querySelector(".doc-info");
+      var rec = r && files[String(r.id)];
+      if (infoEl && r) {
+        var note = String(r.extra || "").split("·").map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^(Doc|ഫയൽ):/.test(x); }).join(" · ");
+        infoEl.innerHTML =
+          "<div>👤 <b>" + (ml() ? "വ്യക്തി" : "Person") + ":</b> " + esc(r.person || "-") + "</div>" +
+          "<div>📅 <b>" + (ml() ? "കാലാവധി" : "Expiry date") + ":</b> " + esc(fmt(r.date)) + "</div>" +
+          (note ? "<div>📝 <b>" + (ml() ? "കുറിപ്പ്" : "Notes") + ":</b> " + esc(note) + "</div>" : "") +
+          (fileNameOf(r) ? "<div>📎 <b>" + (ml() ? "ഫയൽ" : "File") + ":</b> " + esc(fileNameOf(r)) + (rec ? "" : (ml() ? " (ഫയൽ സൂക്ഷിച്ചിട്ടില്ല, വീണ്ടും അറ്റാച്ച് ചെയ്യുക)" : " (file not stored, attach it again)")) + "</div>" : "");
+        var old = infoEl.querySelector(".doc-thumb"); if (old) old.remove();
+        if (rec && /^image\//.test(rec.type || "")) {
+          var img = document.createElement("img"); img.className = "doc-thumb";
+          img.src = URL.createObjectURL(rec.blob); img.alt = rec.name || "";
+          img.style.cssText = "display:block;max-width:100%;max-height:220px;border-radius:10px;border:1px solid #e3d3bd;margin-top:6px;";
+          infoEl.appendChild(img);
+        }
+      }
+      if (!acts) return;
+      var oldB = acts.querySelector(".doc-dl-btn"); if (oldB) oldB.remove();
+      if (!rec) return;
+      var b = document.createElement("button"); b.type = "button"; b.className = "btn sm doc-dl-btn";
+      b.textContent = ml() ? "⬇ ഡൗൺലോഡ്" : "⬇ Download";
+      b.title = rec.name;
+      b.onclick = function () { download(rec); };
+      acts.insertBefore(b, acts.firstChild);
+    });
+  }
+
+  // ---------- Events: one short line per event, details open with View ----------
+  function tidyEvents() {
+    var list = $("evList"); if (!list) return;
+    Array.prototype.forEach.call(list.children, function (card) {
+      if (card.dataset.evTidy || card.children.length < 2) return;
+      card.dataset.evTidy = "1";
+      var head = card.children[0];
+      var rest = Array.prototype.slice.call(card.children, 1);
+      var body = document.createElement("div"); body.className = "ev-compact-body"; body.hidden = true;
+      rest.forEach(function (el) { body.appendChild(el); });
+      card.appendChild(body);
+      var row = document.createElement("div"); row.className = "ev-compact-head";
+      card.insertBefore(row, head); row.appendChild(head); head.style.flex = "1 1 auto";
+      var v = document.createElement("button"); v.type = "button"; v.className = "btn secondary sm ev-view-btn";
+      v.textContent = ml() ? "👁 കാണുക" : "👁 View";
+      v.onclick = function () {
+        var open = body.hidden;
+        list.querySelectorAll(".ev-compact-body").forEach(function (b) { b.hidden = true; });
+        list.querySelectorAll(".ev-view-btn").forEach(function (x) { x.textContent = ml() ? "👁 കാണുക" : "👁 View"; });
+        body.hidden = !open;
+        v.textContent = open ? (ml() ? "▲ മറയ്ക്കുക" : "▲ Hide") : (ml() ? "👁 കാണുക" : "👁 View");
+      };
+      row.appendChild(v);
+    });
+  }
+
+  // ---------- Documents Report: period and month pickers are not needed ----------
+  function repControls() {
+    var sel = $("reportMenu"); if (!sel) return;
+    var docsRep = sel.value === "docsReport";
+    var per = $("repPeriod"); if (per && per.parentElement) per.parentElement.style.display = docsRep ? "none" : "";
+    var cw = $("repCustomWrap"); if (cw && docsRep) cw.hidden = true;
+    var pk = $("repPickers"); if (pk) pk.style.display = docsRep ? "none" : "";
+    var rs = $("repSearch"); if (rs && rs.parentElement) rs.parentElement.style.display = docsRep ? "none" : "";
+    var bar = $("repControls"); if (bar) bar.style.display = docsRep ? "none" : "";
+  }
+
+  function watch(id, fn) {
+    var el = $(id); if (!el) return;
+    new MutationObserver(function () { fn(); }).observe(el, { childList: true });
+    fn();
+  }
+  function init() {
+    watch("listDocs", syncDocs);
+    watch("evList", tidyEvents);
+    var sel = $("reportMenu"); if (sel) { sel.addEventListener("change", function () { setTimeout(repControls, 0); }); repControls(); }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<style id="ev-done-module-css">
+#eventsSection #evList { display: none; }
+#eventsSection #evList.ev-open { display: block; }
+#eventsSection #evHeading { cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; }
+#eventsSection #evHeading .ev-caret { font-size: 14px; color: #7e2446; }
+#eventsSection #evArchiveBtn { margin-top: 12px; width: 100%; }
+#eventsSection #evArchive { display: none; margin-top: 10px; }
+#eventsSection #evArchive.ev-open { display: block; }
+.ev-done-tag { display: inline-block; background: #e3f5ec; color: #136342; border: 1px solid #b6e3cd; border-radius: 999px; font-size: 11px; font-weight: 800; padding: 2px 8px; margin-left: 6px; }
+.ev-arch-row { border-bottom: 1px solid #eee; padding: 7px 0; font-size: 13px; }
+</style>
+<script id="events-done-module">
+(function () {
+  var EVENTS_KEY = "luluDiary_events_v1", ARCH_KEY = "luluDiary_eventsArchive_v1";
+  var KEEP_DAYS = 30;
+  function $(id) { return document.getElementById(id); }
+  function ml() { try { return localStorage.getItem("luluShoppingDiaryLang") === "ml"; } catch (e) { return false; } }
+  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { alert(ml() ? "സ്റ്റോറേജ് നിറഞ്ഞു." : "Storage is full."); return false; } }
+  function todayStr() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function daysBetween(a, b) { return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000); }
+
+  // 1. Done events stay in the list for one month, then leave the list. Their record stays in the event report.
+  (function purge() {
+    var ev = load(EVENTS_KEY, []); if (!Array.isArray(ev)) return;
+    var t = todayStr();
+    var kept = ev.filter(function (x) { return !(x.done && x.doneOn && daysBetween(x.doneOn, t) >= KEEP_DAYS); });
+    if (kept.length !== ev.length) save(EVENTS_KEY, kept);
+  })();
+
+  // 2. Mark as done: the event keeps a Done tag, its alarm stops, and a copy goes to the event report.
+  function markDone(name, date) {
+    var ev = load(EVENTS_KEY, []), arch = load(ARCH_KEY, []);
+    var idx = -1;
+    for (var i = 0; i < ev.length; i++) { if (ev[i].name === name && ev[i].date === date && !ev[i].done) { idx = i; break; } }
+    if (idx < 0) return;
+    var e = ev[idx], when = todayStr();
+    e.done = true; e.doneOn = when; e.notify = -1; // -1 means no alarm and no popup
+    arch.push({ id: e.id, name: e.name, type: e.type, date: e.date, notes: e.notes || "", location: e.location || null, doneOn: when });
+    if (save(EVENTS_KEY, ev) && save(ARCH_KEY, arch)) location.reload();
+  }
+
+  // 3. Decorate each event card with a Done button or Done tag.
+  function decorate() {
+    var host = $("evList"); if (!host) return;
+    var all = load(EVENTS_KEY, []);
+    Array.prototype.forEach.call(host.children, function (card) {
+      if (card.dataset.evdone) return;
+      var strong = card.querySelector("strong"), when = card.querySelector("span"), meta = card.children[1];
+      if (!strong || !when) return;
+      var name = strong.textContent, date = (when.textContent.split(" · ")[0] || "").trim();
+      var ev = null;
+      all.forEach(function (x) { if (x.name === name && x.date === date && (!ev || (ev.done && !x.done))) ev = x; });
+      card.dataset.evdone = "1";
+      if (!ev) return;
+      var actions = card.lastElementChild;
+      if (ev.done) {
+        var tag = document.createElement("span"); tag.className = "ev-done-tag";
+        tag.textContent = ml() ? "✔ പൂർത്തിയായി" : "✔ Done";
+        when.insertAdjacentElement("afterend", tag);
+        if (meta) meta.textContent = "🏷 " + ev.type + "   " + (ml() ? "✔ പൂർത്തിയായ തീയതി: " + ev.doneOn + " (ഒരു മാസത്തിന് ശേഷം ലിസ്റ്റിൽ നിന്ന് മാറും)" : "✔ Done on " + ev.doneOn + " (leaves the list after one month)");
+      } else if (actions) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "btn green sm";
+        b.textContent = ml() ? "✔ പൂർത്തിയായി" : "✔ Mark as done";
+        b.onclick = function () { markDone(name, date); };
+        actions.insertBefore(b, actions.firstChild);
+      }
+    });
+  }
+
+  // 4. Heading toggles the saved events list (hidden until clicked).
+  var section = $("eventsSection"), evList = $("evList");
+  if (section && evList) {
+    var heading = section.firstElementChild;
+    heading.id = "evHeading";
+    var caret = document.createElement("span"); caret.className = "ev-caret"; caret.textContent = "▾";
+    heading.appendChild(caret);
+    heading.onclick = function () {
+      var open = evList.classList.toggle("ev-open");
+      caret.textContent = open ? "▴" : "▾";
+    };
+
+    // 5. Done events report: a button under the list, opens the archive.
+    var rb = document.createElement("button"); rb.type = "button"; rb.id = "evArchiveBtn"; rb.className = "btn secondary sm";
+    rb.textContent = ml() ? "📊 പൂർത്തിയായ ഇവന്റുകളുടെ റിപ്പോർട്ട്" : "📊 Done events report";
+    var panel = document.createElement("div"); panel.id = "evArchive";
+    evList.insertAdjacentElement("afterend", rb);
+    rb.insertAdjacentElement("afterend", panel);
+    rb.onclick = function () {
+      var open = panel.classList.toggle("ev-open");
+      if (!open) return;
+      var arch = load(ARCH_KEY, []);
+      panel.innerHTML = "";
+      if (!arch.length) {
+        var none = document.createElement("div"); none.className = "muted"; none.style.fontSize = "12px";
+        none.textContent = ml() ? "പൂർത്തിയായ ഇവന്റുകൾ ഇതുവരെ ഇല്ല." : "No events marked as done yet.";
+        panel.appendChild(none); return;
+      }
+      arch.slice().sort(function (a, b) { return String(b.doneOn).localeCompare(String(a.doneOn)); }).forEach(function (a) {
+        var row = document.createElement("div"); row.className = "ev-arch-row";
+        row.textContent = "✔ " + a.name + "  ·  " + (a.type || "") + "  ·  " + (ml() ? "തീയതി " : "Event ") + a.date + "  ·  " + (ml() ? "പൂർത്തിയാക്കിയത് " : "Done on ") + a.doneOn;
+        panel.appendChild(row);
+      });
+    };
+  }
+  setInterval(decorate, 800); decorate();
+
+  // 6. Reset All App Data: a real factory reset. Deletes everything the app stored on this device.
+  var rst = $("resetAllDataBtn");
+  if (rst) rst.onclick = async function () {
+    var pin = prompt(ml() ? "റീസെറ്റ് PIN നൽകുക:" : "Enter reset PIN:");
+    if (pin === null) return;
+    if (String(pin).trim() !== "1465") { alert(ml() ? "PIN തെറ്റാണ്. ഡാറ്റ റീസെറ്റ് ചെയ്തിട്ടില്ല." : "Incorrect PIN. Data was not reset."); return; }
+    if (!confirm(ml() ? "ഈ ഫോണിലെ എല്ലാ ഡാറ്റയും (ബില്ലുകൾ, ഓർഡറുകൾ, ചെലവുകൾ, രേഖകൾ, ഇവന്റുകൾ, റിപ്പോർട്ടുകൾ, സെറ്റിംഗ്സ്) ശാശ്വതമായി മായ്ക്കും. തുടരണോ?"
+      : "This permanently deletes ALL data on this device: bills, invoices, orders, expenses, documents, events, event reports, reports and saved settings. Continue?")) return;
+    try { localStorage.clear(); } catch (e) {}
+    try { sessionStorage.clear(); } catch (e) {}
+    try {
+      if (window.indexedDB && indexedDB.databases) {
+        var dbs = await indexedDB.databases();
+        dbs.forEach(function (d) { if (d && d.name) indexedDB.deleteDatabase(d.name); });
+      }
+    } catch (e) {}
+    alert(ml() ? "എല്ലാ ഡാറ്റയും റീസെറ്റ് ചെയ്തു. ആപ്പ് വീണ്ടും തുറക്കും." : "All data has been reset. The app will now reload.");
+    location.reload();
+  };
+})();
+</script>
+
+<style id="login-module-css">
+#lgOv { position: fixed; inset: 0; z-index: 200000; background: radial-gradient(circle at 15% 10%, #7a2a4a 0%, transparent 45%), radial-gradient(circle at 90% 90%, #8a6320 0%, transparent 40%), linear-gradient(160deg, #350a19 0%, #2a0f1a 100%); display: flex; align-items: center; justify-content: center; padding: 16px; font-family: 'Segoe UI', 'Noto Sans Malayalam', 'Manjari', Tahoma, Arial, sans-serif; }
+#lgBox { width: 100%; max-width: 360px; background: #fffdfb; border-radius: 18px; padding: 20px 18px; border: 1px solid #d4a345; box-shadow: 0 20px 50px rgba(0,0,0,.35); color: #22171b; }
+#lgBox h2 { margin: 0 0 4px; font-size: 19px; color: #7e2446; text-align: center; }
+#lgBox .lg-sub { font-size: 12px; color: #6c5b61; text-align: center; margin-bottom: 14px; }
+#lgBox label { display: block; font-size: 13px; font-weight: 700; margin: 9px 0 4px; }
+#lgBox input { width: 100%; box-sizing: border-box; padding: 10px 11px; border: 1.5px solid #cbb9a6; border-radius: 10px; font-size: 15px; }
+#lgBox .lg-btn { width: 100%; margin-top: 14px; padding: 11px; border: 0; border-radius: 999px; background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; }
+#lgBox .lg-link { display: block; text-align: center; margin-top: 12px; font-size: 13px; font-weight: 700; color: #7e2446; cursor: pointer; text-decoration: underline; background: none; border: 0; width: 100%; }
+#lgBox .lg-err { color: #b42318; font-size: 13px; font-weight: 700; min-height: 18px; margin-top: 8px; text-align: center; }
+#lgBox .lg-hint { font-size: 11px; color: #6c5b61; margin-top: 4px; }
+#welcomeLine { font-size: 12px; font-weight: 800; color: #c8921f; letter-spacing: .4px; margin-top: 3px; text-shadow: 0 0 1px rgba(0,0,0,.15); }
+</style>
+<script id="login-module">
+(function () {
+  var ACC_KEY = "luluDiary_account_v1", SESS_KEY = "luluDiary_session_v1";
+  function ml() { try { return localStorage.getItem("luluShoppingDiaryLang") === "ml"; } catch (e) { return false; } }
+  function load(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  function $(id) { return document.getElementById(id); }
+
+  function setWelcome(name) {
+    var host = $("appSubtitle"); if (!host) return;
+    var w = $("welcomeLine");
+    if (!w) { w = document.createElement("div"); w.id = "welcomeLine"; host.insertAdjacentElement("afterend", w); }
+    w.textContent = (ml() ? "സ്വാഗതം, " : "Welcome, ") + name;
+  }
+
+  var ov = null;
+  function close() { if (ov) ov.remove(); ov = null; document.body.style.overflow = ""; }
+  function show() {
+    if (!ov) { ov = document.createElement("div"); ov.id = "lgOv"; document.body.appendChild(ov); }
+    document.body.style.overflow = "hidden";
+    ov.innerHTML = "";
+    var box = document.createElement("div"); box.id = "lgBox"; ov.appendChild(box);
+    return box;
+  }
+
+  // Asked only once: the first time the app opens on this device.
+  function nameScreen() {
+    var box = show();
+    var h = document.createElement("h2"); h.textContent = ml() ? "👋 പേര് നൽകുക" : "👋 Enter your name"; box.appendChild(h);
+    var sub = document.createElement("div"); sub.className = "lg-sub";
+    sub.textContent = ml() ? "ഇത് ഒരിക്കൽ മാത്രം ചോദിക്കും" : "This is asked only once";
+    box.appendChild(sub);
+    var l = document.createElement("label"); l.textContent = ml() ? "പേര്" : "Name"; box.appendChild(l);
+    var inp = document.createElement("input"); inp.type = "text"; inp.autocomplete = "off"; box.appendChild(inp);
+    var e = document.createElement("div"); e.className = "lg-err"; box.appendChild(e);
+    var go = document.createElement("button"); go.type = "button"; go.className = "lg-btn";
+    go.textContent = ml() ? "സേവ് ചെയ്യുക" : "Save";
+    function save() {
+      var name = inp.value.trim();
+      if (!name) { e.textContent = ml() ? "പേര് നൽകുക" : "Enter your name"; return; }
+      localStorage.setItem(ACC_KEY, JSON.stringify({ name: name }));
+      sessionStorage.setItem(SESS_KEY, name);
+      setWelcome(name);
+      close();
+    }
+    go.onclick = save;
+    inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter") save(); });
+    box.appendChild(go);
+    setTimeout(function () { inp.focus(); }, 50);
+  }
+
+  var acc = load(ACC_KEY);
+  if (acc && acc.name) {
+    sessionStorage.setItem(SESS_KEY, acc.name);
+    setWelcome(acc.name);
+  } else {
+    nameScreen();
+  }
+})();
+</script>
+
+
+<script id="attach-everywhere">
+(function () {
+  var ATT_TXT = "📎 Attach", ATT_ML = "📎 അറ്റാച്ച്";
+  function ml() { try { return localStorage.getItem("luluShoppingDiaryLang") === "ml"; } catch (e) { return false; } }
+  function isTake(btn) { return /Take photo|ഫോട്ടോ എടുക്കുക/.test(btn.textContent || ""); }
+  function fileIn(btn) {
+    var box = btn.parentElement; if (!box) return null;
+    var inp = box.querySelector('input[type="file"]');
+    if (!inp && box.parentElement) inp = box.parentElement.querySelector('input[type="file"]');
+    return inp;
+  }
+  // Default: no camera-only restriction, so the file picker offers files and gallery.
+  function clearCaptures() {
+    document.querySelectorAll('input[type="file"][capture]').forEach(function (i) { i.removeAttribute("capture"); });
+  }
+  // Take photo: open the camera. Runs before the button's own handler.
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button") : null;
+    if (!b || !isTake(b)) return;
+    var inp = fileIn(b); if (inp) inp.setAttribute("capture", "environment");
+  }, true);
+  // Add an Attach button next to every Take photo button.
+  function addAttach() {
+    document.querySelectorAll("button").forEach(function (b) {
+      if (!isTake(b) || b.dataset.attachAdded) return;
+      b.dataset.attachAdded = "1";
+      var a = document.createElement("button");
+      a.type = "button"; a.className = b.className; a.textContent = ml() ? ATT_ML : ATT_TXT;
+      a.style.marginLeft = "6px";
+      a.onclick = function () {
+        var inp = fileIn(b); if (!inp) return;
+        inp.removeAttribute("capture"); inp.click();
+      };
+      b.insertAdjacentElement("afterend", a);
+    });
+  }
+  clearCaptures(); addAttach();
+  setInterval(function () { clearCaptures(); addAttach(); }, 800);
+})();
+</script>
+<style id="alarm-slow-css">
+#alarmBelowRow #alarmMsgText.alarm-marquee { animation: s45Scroll 45s ease-in-out infinite !important; }
+</style>
+<script id="event-alert-lang">
+(function () {
+  var EVENT_ML = {"Marriage":"വിവാഹം", "Housewarming":"ഗൃഹപ്രവേശം", "Salkaram":"സൽക്കാരം", "Nomputhura":"നോമ്പുതുറ", "Nikah":"നിക്കാഹ്", "Meetup":"മീറ്റപ്പ്", "Birthday":"ജന്മദിനം", "Meeting":"മീറ്റിംഗ്", "Get-together":"ഒത്തുചേരൽ", "Family meetup":"കുടുംബ സംഗമം", "Exam":"പരീക്ഷ", "School visit":"സ്കൂൾ സന്ദർശനം"};
+  function alertMl() {
+    var pref = localStorage.getItem("luluDiary_alarmMessageLanguage_v1") || "app";
+    return pref === "app" ? localStorage.getItem("luluShoppingDiaryLang") === "ml" : pref === "ml";
+  }
+  function load(k) { try { var v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function todayStr() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function daysBetween(a, b) { return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000); }
+  // Event messages follow the chosen alert language, including the event type names.
+  window.__eventReasons = function () {
+    var m = alertMl(), t = todayStr(), out = [];
+    load("luluDiary_events_v1").forEach(function (ev) {
+      if (ev.done) return;
+      var d = daysBetween(t, ev.date);
+      if (d < 0 || d > ev.notify) return;
+      var when = m ? (d === 0 ? "ഇന്ന്" : d + " ദിവസത്തിനുള്ളിൽ") : (d === 0 ? "today" : "in " + d + "d");
+      var type = m ? (EVENT_ML[ev.type] || ev.type) : ev.type;
+      out.push((m ? "ഇവന്റ് " : "Event ") + when + ": " + ev.name + " (" + type + ")");
+    });
+    return out;
+  };
+  setInterval(function () { try { if (window.__refreshAlarmMessageLanguage) window.__refreshAlarmMessageLanguage(); } catch (e) {} }, 3000);
+})();
+</script>
+<script id="events-open-and-doc-photo">
+(function () {
+  var REM_KEY = "luluShoppingDiary_reminders_v1", DB = "luluDocFiles";
+  function ml() { try { return localStorage.getItem("luluShoppingDiaryLang") === "ml"; } catch (e) { return false; } }
+
+  // 1. After saving a new event, open the events list so the new event is visible.
+  function openEvents() {
+    var l = document.getElementById("evList"); if (!l) return;
+    l.classList.add("ev-open");
+    var h = document.getElementById("evHeading"), c = h && h.querySelector(".ev-caret");
+    if (c) c.textContent = "▴";
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button") : null; if (!b) return;
+    var t = (b.textContent || "").trim();
+    if (!/^(Save|സേവ്)$/.test(t)) return;
+    if (!b.closest('div[style*="10010"]')) return;
+    setTimeout(openEvents, 500);
+  }, true);
+
+  // 2. Change photo on a saved document: keeps the same document, replaces its stored file.
+  function dbOpen() {
+    return new Promise(function (res, rej) {
+      var rq = indexedDB.open(DB, 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore("files"); };
+      rq.onsuccess = function () { res(rq.result); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+  }
+  function putFile(id, rec) {
+    return dbOpen().then(function (d) {
+      return new Promise(function (res, rej) {
+        var t = d.transaction("files", "readwrite");
+        t.objectStore("files").put(rec, String(id));
+        t.oncomplete = function () { d.close(); res(); };
+        t.onerror = function () { rej(t.error); };
+      });
+    });
+  }
+  function iso2dmy(x) { var m = String(x || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "-" + m[2] + "-" + m[1] : ""; }
+  function changePhoto(item, file) {
+    var strong = item.querySelector("strong");
+    var title = strong ? strong.textContent.trim() : "";
+    var text = item.textContent;
+    var rem = []; try { rem = JSON.parse(localStorage.getItem(REM_KEY) || "[]"); } catch (e) {}
+    var cands = rem.filter(function (r) { return r.category === "documents" && (r.title || "") === title; });
+    var r = cands.filter(function (x) { return iso2dmy(x.date) && text.indexOf(iso2dmy(x.date)) !== -1; })[0] || cands[0];
+    if (!r) { alert(ml() ? "രേഖ കണ്ടെത്തിയില്ല." : "Document not found."); return; }
+    var rec = { name: file.name, type: file.type || "application/octet-stream", blob: file.slice(0, file.size, file.type) };
+    putFile(r.id, rec).then(function () {
+      var parts = String(r.extra || "").split("·").map(function (x) { return x.trim(); })
+        .filter(function (x) { return x && !/^(Doc|ഫയൽ):/.test(x); });
+      parts.push((ml() ? "ഫയൽ: " : "Doc: ") + file.name);
+      r.extra = parts.join(" · ");
+      localStorage.setItem(REM_KEY, JSON.stringify(rem));
+      location.reload();
+    }).catch(function () { alert(ml() ? "ഫോട്ടോ സേവ് ചെയ്യാനായില്ല." : "Could not save the photo."); });
+  }
+  function addChangeButtons() {
+    var list = document.getElementById("listDocs"); if (!list) return;
+    list.querySelectorAll(".rem-item").forEach(function (item) {
+      if (item.dataset.chgPhoto) return;
+      var acts = item.querySelector(".rem-actions"); if (!acts) return;
+      item.dataset.chgPhoto = "1";
+      var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*,.pdf"; inp.style.display = "none";
+      inp.onchange = function () { var f = inp.files && inp.files[0]; if (f) changePhoto(item, f); };
+      var b = document.createElement("button"); b.type = "button"; b.className = "btn secondary sm";
+      b.textContent = ml() ? "🔄 ഫോട്ടോ മാറ്റുക" : "🔄 Change photo";
+      b.onclick = function () { inp.click(); };
+      acts.append(b, inp);
+    });
+  }
+  setInterval(addChangeButtons, 800);
+})();
+</script>
+<style id="close-app-css">
+#closeAppBtn { position: absolute; top: 58px; right: 10px; z-index: 5; z-index: 9990; width: 34px; height: 34px; border-radius: 50%; border: 1px solid #d4a345; background: #fffdfb; color: #7e2446; font-weight: 900; font-size: 15px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+#closeAppOv { position: fixed; inset: 0; z-index: 300000; background: #2a0f1a; color: #fff7ea; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; font-family: 'Segoe UI', 'Noto Sans Malayalam', 'Manjari', Tahoma, Arial, sans-serif; }
+#closeAppOv h2 { color: #d4a345; margin: 0 0 10px; font-size: 22px; }
+#closeAppOv p { color: #e9d6c2; font-size: 14px; margin: 0 0 18px; }
+#closeAppOv button { padding: 10px 22px; border-radius: 999px; border: 0; background: #d4a345; color: #450f22; font-weight: 800; font-size: 15px; cursor: pointer; }
+</style>
+<script id="close-app">
+(function () {
+  function ml() { try { return localStorage.getItem("luluShoppingDiaryLang") === "ml"; } catch (e) { return false; } }
+  function showClosed() {
+    var ov = document.createElement("div"); ov.id = "closeAppOv";
+    ov.innerHTML = "<h2>" + (ml() ? "ആപ്പ് അടച്ചു" : "App closed") + "</h2>" +
+      "<p>" + (ml() ? "നിങ്ങളുടെ ഡാറ്റ ഫോണിൽ സുരക്ഷിതമാണ്. ഈ ടാബ് / ആപ്പ് ഇപ്പോൾ അടയ്ക്കാം." : "Your data is safe on this phone. You can now close this tab or app.") + "</p>" +
+      "<button type=\"button\">" + (ml() ? "വീണ്ടും തുറക്കുക" : "Reopen") + "</button>";
+    ov.querySelector("button").onclick = function () { location.reload(); };
+    document.body.appendChild(ov);
+  }
+  var btn = document.createElement("button");
+  btn.id = "closeAppBtn"; btn.type = "button"; btn.textContent = "⏻";
+  btn.title = ml() ? "ആപ്പ് അടയ്ക്കുക" : "Close app";
+  btn.onclick = function () {
+    if (!confirm(ml() ? "ആപ്പ് അടയ്ക്കണോ?" : "Close the app?")) return;
+    try { sessionStorage.clear(); } catch (e) {}
+    try { window.close(); } catch (e) {}
+    setTimeout(showClosed, 300);
+  };
+  var anchor = document.getElementById("appSubtitle");
+  var host = anchor ? (anchor.closest("header") || anchor.parentElement) : null;
+  if (host) { host.style.position = "relative"; host.appendChild(btn); }
+  else { btn.style.position = "fixed"; btn.style.top = "58px"; btn.style.right = "10px"; document.body.appendChild(btn); }
+})();
+</script>
+<script id="bill-tile-reopen">
+(function () {
+  // The "single window" script hides the bill entry box (sets hidden) when another tile opens.
+  // Coming back to Bill from Shop must clear that flag, or only the Set alarm box shows.
+  function reveal() {
+    var rb = document.getElementById("receivedBox"), rbody = document.getElementById("receivedBody");
+    if (rb) { rb.hidden = false; rb.style.display = "block"; }
+    if (rbody) rbody.hidden = false;
+    var a = document.getElementById("receivedArrow"); if (a) a.textContent = "▴";
+    var raw = document.getElementById("raw"), el = raw;
+    while (el && el.id !== "addBillSection") { if (el.hidden) el.hidden = false; if (el.style && el.style.display === "none") el.style.display = ""; el = el.parentElement; }
+    if (raw) raw.style.display = "block";
+  }
+  var tile = document.getElementById("mainAddBillBtn");
+  if (tile) tile.addEventListener("click", function () {
+    reveal();
+    setTimeout(reveal, 0); setTimeout(reveal, 250); setTimeout(reveal, 700);
+  }, true);
+})();
+</script>
+<script id="bill-open-and-attach">
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var until = 0, forced = false;
+  // While the Bill from Shop entry was just opened, keep its box and paste area visible.
+  function force() {
+    if (Date.now() > until) {
+      if (forced) { var rb0 = $("receivedBox"); if (rb0) rb0.style.removeProperty("display"); forced = false; }
+      return;
+    }
+    var as = $("addBillSection"), bd = $("billDetailsBody"), rb = $("receivedBox"), rbody = $("receivedBody");
+    if (as) as.hidden = false;
+    if (bd) bd.hidden = false;
+    if (rb) { rb.hidden = false; rb.style.setProperty("display", "block", "important"); forced = true; }
+    if (rbody) rbody.hidden = false;
+    var a = $("receivedArrow"); if (a) a.textContent = "▴";
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button") : null; if (!b) return;
+    if (b.id === "mainAddBillBtn") {
+      until = Date.now() + 1500; force();
+      setTimeout(force, 0); setTimeout(force, 150); setTimeout(force, 400);
+      return;
+    }
+    if (b.classList.contains("quick-icon-btn") || b.id === "mobileMenuBack") until = 0;
+  }, true);
+  setInterval(force, 120);
+
+  // Attach and Take photo buttons under the paste box (the top Attach button is hidden).
+  function addBottomButtons() {
+    var box = $("attachBillBox"), inp = $("billAttachmentInput");
+    if (!box || !inp || box.dataset.attachRow) return;
+    box.dataset.attachRow = "1";
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;";
+    var att = document.createElement("button"); att.type = "button"; att.className = "btn secondary sm";
+    att.textContent = "📎 Attach bill";
+    att.onclick = function () { inp.removeAttribute("capture"); inp.click(); };
+    var cam = document.createElement("button"); cam.type = "button"; cam.className = "btn secondary sm";
+    cam.textContent = "📷 Take photo"; cam.dataset.attachAdded = "1";
+    cam.onclick = function () { inp.setAttribute("capture", "environment"); inp.click(); };
+    row.append(att, cam);
+    box.insertBefore(row, box.firstChild);
+  }
+  setInterval(addBottomButtons, 500);
+})();
+</script>
+<style id="alerts-and-cards-css">
+#alarmBelowRow #alarmMsgText.alarm-marquee, #alarmMsgBar #alarmMsgText.alarm-marquee { animation: alarmMarquee 32s linear infinite !important; padding-left: 100% !important; padding-right: 12px !important; white-space: nowrap !important; display: inline-flex !important; min-width: max-content !important; width: auto !important; transform: none !important; }
+#evList strong { font-size: 18px !important; font-weight: 900 !important; }
+#evList > div > div:first-child > span { font-size: 16px !important; font-weight: 900 !important; color: #7e2446 !important; }
+#evList > div > div:nth-child(2) { font-size: 14px !important; }
+</style>
+<script id="batch-fixes">
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function ml() { try { return localStorage.getItem("luluShoppingDiaryLang") === "ml"; } catch (e) { return false; } }
+
+  // 6. A "Photo" button or label opens the file chooser, not the camera. Only "Take photo" uses the camera.
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest ? e.target.closest("label,button") : null; if (!el) return;
+    var t = (el.textContent || "").trim();
+    if (/Take photo|ഫോട്ടോ എടുക്കുക/.test(t)) return;
+    if (!/photo|ഫോട്ടോ/i.test(t)) return;
+    var inp = el.tagName === "LABEL" && el.htmlFor ? $(el.htmlFor) : (el.parentElement && el.parentElement.querySelector('input[type="file"]'));
+    if (inp) inp.removeAttribute("capture");
+  }, true);
+
+  // 8. Several alerts: show them one by one, changing every 3 seconds.
+  var idx = 0;
+  setInterval(function () {
+    var txt = $("alarmMsgText"); if (!txt) return;
+    var pills = txt.querySelectorAll("span");
+    if (pills.length < 2) { pills.forEach(function (p) { p.style.display = ""; }); return; }
+    idx = (idx + 1) % pills.length;
+    pills.forEach(function (p) { p.style.display = ""; });
+  }, 3000);
+
+  // 3. Invoice tile is called "Your orders".
+  setInterval(function () {
+    var t = $("mainInvoicesBtn"); if (!t) return;
+    var sp = t.querySelector("span"); var name = ml() ? "നിങ്ങളുടെ ഓർഡറുകൾ" : "Your orders";
+    if (sp && sp.textContent !== name) sp.textContent = name;
+    t.setAttribute("aria-label", name);
+  }, 1000);
+
+  // 5. Saved document: change its expiry date directly.
+  var REM_KEY = "luluShoppingDiary_reminders_v1";
+  function iso2dmy(x) { var m = String(x || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "-" + m[2] + "-" + m[1] : ""; }
+  function addDateButtons() {
+    var list = $("listDocs"); if (!list) return;
+    list.querySelectorAll(".rem-item").forEach(function (item) {
+      if (item.dataset.dateEdit) return;
+      var acts = item.querySelector(".rem-actions"); if (!acts) return;
+      item.dataset.dateEdit = "1";
+      var b = document.createElement("button"); b.type = "button"; b.className = "btn secondary sm";
+      b.textContent = ml() ? "✎ തീയതി മാറ്റുക" : "✎ Change date";
+      b.onclick = function () {
+        var box = document.createElement("span");
+        box.style.cssText = "display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;";
+        var di = document.createElement("input"); di.type = "date";
+        var ok = document.createElement("button"); ok.type = "button"; ok.className = "btn green sm";
+        ok.textContent = ml() ? "സേവ്" : "Save";
+        ok.onclick = function () {
+          if (!di.value) return;
+          var strong = item.querySelector("strong"), title = strong ? strong.textContent.trim() : "";
+          var rem = []; try { rem = JSON.parse(localStorage.getItem(REM_KEY) || "[]"); } catch (e) {}
+          var text = item.textContent;
+          var cands = rem.filter(function (x) { return x.category === "documents" && (x.title || "") === title; });
+          var r = cands.filter(function (x) { return iso2dmy(x.date) && text.indexOf(iso2dmy(x.date)) !== -1; })[0] || cands[0];
+          if (!r) { alert(ml() ? "രേഖ കണ്ടെത്തിയില്ല." : "Document not found."); return; }
+          r.date = di.value;
+          localStorage.setItem(REM_KEY, JSON.stringify(rem));
+          location.reload();
+        };
+        box.append(di, ok); acts.appendChild(box);
+      };
+      acts.insertBefore(b, acts.firstChild);
+    });
+  }
+  setInterval(addDateButtons, 800);
+})();
+</script>
+<style id="hide-header-subtitle">
+#appSubtitle, #devLine { display: none !important; }
+</style>
+<style id="event-type-big-css">
+#evList > div > div:nth-child(2) { font-size: 18px !important; font-weight: 900 !important; color: #7e2446 !important; margin-top: 6px !important; }
+</style>
+<script id="expense-type-add">
+(function () {
+  var TYPES_KEY = "luluDiary_expenseTypes_v1";
+  function $(id) { return document.getElementById(id); }
+  var input = $("expTypeSearch"), select = $("expType"), save = $("expSaveBtn");
+  if (!input || !select || !save) return;
+  // A new type typed in the search box is added to the list when Save is pressed.
+  save.addEventListener("click", function () {
+    var typed = (input.value || "").trim();
+    if (!typed) return;
+    var found = Array.prototype.find.call(select.options, function (o) { return o.value && o.value.toLowerCase() === typed.toLowerCase(); });
+    if (!found) {
+      var list = []; try { list = JSON.parse(localStorage.getItem(TYPES_KEY) || "[]"); } catch (e) {}
+      if (!Array.isArray(list)) list = [];
+      list.push(typed);
+      localStorage.setItem(TYPES_KEY, JSON.stringify(list));
+      found = document.createElement("option"); found.value = typed; found.textContent = typed;
+      select.appendChild(found);
+    }
+    select.value = found.value;
+  }, true);
+  // After a successful save the app clears the type, so clear the search box too.
+  save.addEventListener("click", function () {
+    setTimeout(function () { if (!select.value) { input.value = ""; input.dataset.selectedExpenseType = ""; } }, 0);
+  });
+})();
+</script>
+<style id="event-size-and-expense-list-css">
+#evList > div > div:first-child > span { font-size: 20px !important; font-weight: 900 !important; }
+#evList > div > div:nth-child(2) { font-size: 20px !important; font-weight: 900 !important; color: #7e2446 !important; }
+#expListToggle { width: 100%; margin: 10px 0 6px; padding: 12px; border-radius: 999px; border: 1px solid #d4a345; background: #fff7e6; color: #7e2446; font-weight: 900; font-size: 15px; cursor: pointer; }
+</style>
+<script id="expense-list-toggle">
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function ml() { try { return localStorage.getItem("luluShoppingDiaryLang") === "ml"; } catch (e) { return false; } }
+  function ensure() {
+    var list = $("expList"); if (!list || $("expListToggle")) return;
+    var anchor = $("expTypeChips") || list;
+    var b = document.createElement("button"); b.type = "button"; b.id = "expListToggle";
+    function paint() { var open = !list.hidden; b.textContent = (ml() ? "📋 സേവ് ചെയ്ത ചെലവുകൾ " : "📋 Saved expenses ") + (open ? "▴" : "▾"); }
+    b.onclick = function () {
+      var open = list.hidden; // currently hidden -> show
+      list.hidden = !open;
+      var chips = $("expTypeChips"); if (chips) chips.hidden = !open;
+      paint();
+    };
+    anchor.parentElement.insertBefore(b, anchor);
+    paint();
+    setInterval(paint, 500);
+  }
+  setInterval(ensure, 700);
+})();
+</script>
+<style id="event-card-layout-css">
+#evList .ev-day-pill { display: inline-block; background: #16a34a; color: #fff; font-size: 20px; font-weight: 900; border-radius: 999px; padding: 6px 16px; margin: 4px 6px 4px 0; line-height: 1.2; }
+#evList .ev-type-pill { display: inline-block; font-size: 20px; font-weight: 900; color: #7e2446; padding: 4px 6px; margin: 4px 0; }
+#evList .ev-notify-line { font-size: 13px; color: #64748b; margin-top: 6px; }
+</style>
+<script id="event-card-layout">
+(function () {
+  function $(id) { return document.getElementById(id); }
+  // Event card: day count goes to a green pill, the event type goes to a big label, both in the buttons row.
+  function restyle() {
+    var host = $("evList"); if (!host) return;
+    Array.prototype.forEach.call(host.children, function (card) {
+      if (card.dataset.restyled || !card.dataset.evdone) return;
+      var when = card.querySelector("span"), meta = card.children[1], actions = card.lastElementChild;
+      if (!when || !meta || !actions) return;
+      var parts = when.textContent.split(" · ");
+      var date = parts[0] || "", dayText = parts.slice(1).join(" · ");
+      var mt = meta.textContent || "";
+      var mm = mt.match(/🏷\s*(.*?)\s{2,}/);
+      var type = mm ? mm[1].trim() : "";
+      var notify = (mt.split("⏰")[1] || "").trim();
+      var isDone = /Done on|പൂർത്തിയായ/.test(mt);
+      card.dataset.restyled = "1";
+      when.textContent = date;
+      var del = Array.prototype.find.call(actions.querySelectorAll("button"), function (b) { return /Delete|ഡിലീറ്റ്/.test(b.textContent); });
+      if (dayText) {
+        var dp = document.createElement("span"); dp.className = "ev-day-pill"; dp.textContent = dayText;
+        actions.insertBefore(dp, del || null);
+      }
+      if (type) {
+        var tp = document.createElement("span"); tp.className = "ev-type-pill"; tp.textContent = type;
+        actions.insertBefore(tp, del || null);
+      }
+      if (!isDone) {
+        meta.textContent = notify ? "⏰ " + notify : "";
+        meta.className = "ev-notify-line";
+      }
+    });
+  }
+  setInterval(restyle, 900);
+
+  // Keyboard: stop the phone from suggesting saved passwords, cards and addresses above the keys.
+  function noAutofill() {
+    document.querySelectorAll("input, textarea").forEach(function (el) {
+      if (el.getAttribute("autocomplete") !== "off") el.setAttribute("autocomplete", "off");
+    });
+  }
+  noAutofill();
+  setInterval(noAutofill, 1500);
+})();
+</script>
+<style id="docs-view-css">
+#listDocs .doc-view-btn, #listDocs .ev-compact-head .doc-view-btn, #listDocs button.doc-view-fallback { display: inline-flex !important; visibility: visible !important; opacity: 1 !important; }
+#listDocs .rem-item { display: block !important; }
+</style>
+<script id="docs-view-fallback">
+(function () {
+  function ml() { try { return localStorage.getItem("luluShoppingDiaryLang") === "ml"; } catch (e) { return false; } }
+  // If a saved document row has no View button after the normal setup, add one that shows or hides its details.
+  function check() {
+    var list = document.getElementById("listDocs"); if (!list) return;
+    list.querySelectorAll(".rem-item").forEach(function (item) {
+      if (item.dataset.viewChecked) return;
+      item.dataset.viewChecked = "1";
+      setTimeout(function () {
+        if (item.querySelector(".doc-view-btn")) return;
+        var kids = Array.prototype.slice.call(item.children);
+        var rest = kids.filter(function (k) { return !k.querySelector || !k.querySelector("strong"); });
+        var v = document.createElement("button"); v.type = "button"; v.className = "btn secondary sm doc-view-fallback";
+        v.textContent = ml() ? "👁 കാണുക" : "👁 View";
+        var open = false;
+        rest.forEach(function (k) { k.dataset.prevDisplay = k.style.display; k.style.display = "none"; });
+        v.onclick = function () {
+          open = !open;
+          rest.forEach(function (k) { k.style.display = open ? (k.dataset.prevDisplay || "") : "none"; });
+          v.textContent = open ? (ml() ? "▲ മറയ്ക്കുക" : "▲ Hide") : (ml() ? "👁 കാണുക" : "👁 View");
+        };
+        item.insertBefore(v, item.firstChild);
+      }, 2500);
+    });
+  }
+  setInterval(check, 1000);
+})();
+</script>
 </body>
 </html>
 <style id="fixed-gold-main-icon-labels">
@@ -10610,7 +11624,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
 </script>
 <script id="video-guide">
 (function () {
-  var GUIDE_TEMPLATE = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<title>LULLU DIARY<\/title>\n<style>\n  :root {\n    --primary-dark: #450f22;\n    --accent: #d4a345;\n    --bg: #2a0f1a;\n    --text: #fff7ea;\n    --muted: #e9d6c2;\n    font-family: 'Noto Sans Malayalam', 'Manjari', 'Segoe UI', Tahoma, Arial, sans-serif;\n  }\n  * { box-sizing: border-box; }\n  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }\n  body {\n    display: flex; flex-direction: column;\n    background: radial-gradient(circle at 15% 10%, #7a2a4a 0%, transparent 45%),\n                radial-gradient(circle at 90% 90%, #8a6320 0%, transparent 40%),\n                linear-gradient(160deg, #350a19 0%, #2a0f1a 100%);\n  }\n  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 56px 12px 18px; }\n  .brand { font-weight: 800; font-size: 18px; letter-spacing: 1px; color: var(--accent); }\n  #counter { font-size: 14px; color: var(--muted); }\n  .langs { display: flex; gap: 6px; }\n  .langs button {\n    font: inherit; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 5px 12px; cursor: pointer;\n    border: 1px solid rgba(212,163,69,.6); background: transparent; color: var(--text);\n  }\n  .langs button.on { background: var(--accent); color: var(--primary-dark); border-color: var(--accent); }\n  .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px 18px; min-height: 0; }\n  .slide {\n    width: 100%; max-width: 720px; max-height: 100%; overflow: auto;\n    background: rgba(255,253,251,.06); border: 1px solid rgba(212,163,69,.35);\n    border-radius: 22px; padding: 24px 22px;\n    display: none; flex-direction: column; align-items: center; text-align: center;\n    box-shadow: 0 20px 50px rgba(0,0,0,.35);\n  }\n  .slide.active { display: flex; animation: fadeUp .6s ease; }\n  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }\n  .icon {\n    width: 84px; height: 84px; border-radius: 50%; flex-shrink: 0;\n    background: linear-gradient(135deg, #d4a345, #b7862f);\n    display: flex; align-items: center; justify-content: center;\n    font-size: 40px; margin-bottom: 14px; box-shadow: 0 8px 20px rgba(0,0,0,.3);\n  }\n  .step { font-size: 13px; font-weight: 800; color: var(--accent); letter-spacing: .5px; }\n  h1 { font-size: clamp(22px, 4.6vw, 32px); margin: 6px 0 12px; color: #fff; }\n  p { font-size: clamp(15px, 3.2vw, 19px); line-height: 1.7; margin: 0; color: var(--muted); }\n  ul { list-style: none; padding: 0; margin: 10px 0 0; text-align: left; font-size: clamp(14px, 2.9vw, 17px); line-height: 1.75; color: var(--muted); }\n  ul li::before { content: \"✔ \"; color: var(--accent); font-weight: 900; }\n  .bar { height: 5px; background: rgba(255,255,255,.12); flex-shrink: 0; }\n  .bar > div { height: 100%; width: 0; background: var(--accent); }\n  .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 12px; flex-shrink: 0; }\n  .controls button {\n    font: inherit; font-weight: 800; font-size: 15px; color: var(--primary-dark);\n    background: var(--accent); border: 0; border-radius: 999px; padding: 11px 20px; cursor: pointer;\n  }\n  .controls button.ghost { background: transparent; color: var(--text); border: 1px solid rgba(255,255,255,.35); }\n  .controls button:disabled { opacity: .4; cursor: default; }\n  @media (max-width: 480px) {\n    .slide { padding: 18px 14px; }\n    .icon { width: 70px; height: 70px; font-size: 32px; }\n  }\n<\/style>\n<\/head>\n<body>\n<header>\n  <span class=\"brand\">LULLU DIARY<\/span>\n  <span id=\"counter\"><\/span>\n  <span class=\"langs\">\n    <button type=\"button\" id=\"langEn\">English<\/button>\n    <button type=\"button\" id=\"langMl\">മലയാളം<\/button>\n  <\/span>\n<\/header>\n\n<main class=\"stage\" id=\"stage\"><\/main>\n\n<div class=\"bar\"><div id=\"progress\"><\/div><\/div>\n<div class=\"controls\">\n  <button class=\"ghost\" id=\"prev\" type=\"button\"><\/button>\n  <button id=\"toggle\" type=\"button\"><\/button>\n  <button class=\"ghost\" id=\"next\" type=\"button\"><\/button>\n<\/div>\n\n<script>\n(function () {\n  var START_LANG = \"__LANG__\";\n  var T = {\n    en: { prev: \"← Back\", next: \"Next →\", pause: \"⏸ Pause\", play: \"▶ Play\", replay: \"▶ Replay\", resume: \"▶ Resume\" },\n    ml: { prev: \"← മുമ്പ്\", next: \"അടുത്തത് →\", pause: \"⏸ നിർത്തുക\", play: \"▶ തുടരുക\", replay: \"▶ വീണ്ടും\", resume: \"▶ തുടരുക\" }\n  };\n  var SLIDES = [\n    { icon: \"📔\", step: { en: \"Welcome\", ml: \"സ്വാഗതം\" }, title: { en: \"LULLU DIARY\", ml: \"LULLU DIARY\" },\n      body: { en: \"Bills, orders, expenses and documents in one place. Your data stays on your phone.\",\n              ml: \"ബില്ലുകൾ, ഓർഡറുകൾ, ചെലവുകൾ, രേഖകൾ എല്ലാം ഒരിടത്ത്. നിങ്ങളുടെ ഡാറ്റ ഫോണിൽ മാത്രം സൂക്ഷിക്കുന്നു.\" } },\n    { icon: \"🛒\", step: { en: \"Step 1\", ml: \"ഘട്ടം 1\" }, title: { en: \"Shop Orders\", ml: \"ഷോപ്പ് ഓർഡർ\" },\n      items: [\n        { en: \"Tap Order Now and search an item\", ml: \"ഓർഡർ ചെയ്യുക അമർത്തി സാധനം തിരയുക\" },\n        { en: \"Tap a quick button: 5 kg, 1 kg, 500 g, 50 g, or type the amount\", ml: \"ക്വിക്ക് ബട്ടൺ അമർത്തുക: 5 kg, 1 kg, 500 g, 50 g, അല്ലെങ്കിൽ തുക ടൈപ്പ് ചെയ്യുക\" },\n        { en: \"The unit starts as kg\", ml: \"യൂണിറ്റ് ആദ്യം kg ആയിരിക്കും\" },\n        { en: \"Add a remark such as a company name\", ml: \"കമ്പനി പേര് പോലുള്ള കുറിപ്പ് ചേർക്കാം\" },\n        { en: \"Send on WhatsApp\", ml: \"WhatsApp-ൽ അയയ്ക്കുക\" } ] },\n    { icon: \"🧾\", step: { en: \"Step 2\", ml: \"ഘട്ടം 2\" }, title: { en: \"Add Bill\", ml: \"ബിൽ ചേർക്കുക\" },\n      items: [\n        { en: \"Tap Add Bill\", ml: \"ബിൽ ചേർക്കുക അമർത്തുക\" },\n        { en: \"Paste the bill text or attach a bill photo\", ml: \"ബിൽ ടെക്സ്റ്റ് പേസ്റ്റ് ചെയ്യുക അല്ലെങ്കിൽ ഫോട്ടോ അറ്റാച്ച് ചെയ്യുക\" },\n        { en: \"Press ENTER on an empty line to check the items\", ml: \"ശൂന്യമായ വരിയിൽ ENTER അമർത്തി സാധനങ്ങൾ പരിശോധിക്കുക\" },\n        { en: \"Tap Save bill\", ml: \"ബിൽ സേവ് ചെയ്യുക അമർത്തുക\" } ] },\n    { icon: \"💳\", step: { en: \"Step 3\", ml: \"ഘട്ടം 3\" }, title: { en: \"Invoices and Payment\", ml: \"ഇൻവോയ്സും പണമടയ്ക്കലും\" },\n      items: [\n        { en: \"See unpaid and paid bills\", ml: \"അടയ്ക്കാത്തതും അടച്ചതുമായ ബില്ലുകൾ കാണാം\" },\n        { en: \"Tap PAY and choose GPay or Cash\", ml: \"PAY അമർത്തി GPay അല്ലെങ്കിൽ Cash തിരഞ്ഞെടുക്കുക\" },\n        { en: \"Pay part of one bill, or Mark Paid\", ml: \"ഒരു ബില്ലിന് ഭാഗികമായി അടയ്ക്കാം, അല്ലെങ്കിൽ Mark Paid\" } ] },\n    { icon: \"💸\", step: { en: \"Step 4\", ml: \"ഘട്ടം 4\" }, title: { en: \"My Expenses\", ml: \"എന്റെ ചെലവുകൾ\" },\n      items: [\n        { en: \"Choose a type: Gas, Gift, Charity, School Fee\", ml: \"തരം തിരഞ്ഞെടുക്കുക: Gas, Gift, Charity, School Fee\" },\n        { en: \"Enter the amount and payment method\", ml: \"തുകയും പണമടയ്ക്കുന്ന രീതിയും നൽകുക\" },\n        { en: \"Tap Save expense\", ml: \"ചെലവ് സേവ് ചെയ്യുക അമർത്തുക\" },\n        { en: \"The monthly budget and alarm are at the bottom\", ml: \"മാസ ബജറ്റും അലാറവും വിൻഡോയുടെ താഴെ\" } ] },\n    { icon: \"📅\", step: { en: \"Step 5\", ml: \"ഘട്ടം 5\" }, title: { en: \"Documents and Alarms\", ml: \"രേഖകളും അലാറവും\" },\n      items: [\n        { en: \"Save document expiry dates\", ml: \"രേഖകളുടെ കാലാവധി തീയതി സേവ് ചെയ്യുക\" },\n        { en: \"The alarm reminds you before the date\", ml: \"തീയതിക്ക് മുമ്പ് അലാറം ഓർമ്മിപ്പിക്കും\" },\n        { en: \"The red bar beside English / മലയാളം shows alarms\", ml: \"English / മലയാളം ബട്ടണിന് അടുത്ത് ചുവന്ന സന്ദേശം അലാറങ്ങൾ കാണിക്കും\" } ] },\n    { icon: \"📊\", step: { en: \"Step 6\", ml: \"ഘട്ടം 6\" }, title: { en: \"Reports\", ml: \"റിപ്പോർട്ടുകൾ\" },\n      items: [\n        { en: \"Choose one of the 7 reports\", ml: \"7 റിപ്പോർട്ടുകളിൽ ഒന്ന് തിരഞ്ഞെടുക്കുക\" },\n        { en: \"Pick Daily, Weekly, Monthly or a custom date range\", ml: \"ദിവസം, ആഴ്ച, മാസം അല്ലെങ്കിൽ തീയതി പരിധി തിരഞ്ഞെടുക്കുക\" },\n        { en: \"Send the report on WhatsApp\", ml: \"WhatsApp-ൽ റിപ്പോർട്ട് അയയ്ക്കുക\" } ] },\n    { icon: \"💾\", step: { en: \"Step 7\", ml: \"ഘട്ടം 7\" }, title: { en: \"Backup\", ml: \"ബാക്കപ്പ്\" },\n      items: [\n        { en: \"Back up your data often\", ml: \"പതിവായി ഡാറ്റ ബാക്കപ്പ് ചെയ്യുക\" },\n        { en: \"Restore the backup when you need it\", ml: \"ആവശ്യമുള്ളപ്പോൾ ബാക്കപ്പ് റീസ്റ്റോർ ചെയ്യുക\" },\n        { en: \"Reset All App Data needs the reset PIN and clears everything\", ml: \"റീസെറ്റിന് PIN വേണം, എല്ലാ ഡാറ്റയും മായ്ക്കപ്പെടും\" } ] },\n    { icon: \"🔒\", step: { en: \"Safety\", ml: \"സുരക്ഷ\" }, title: { en: \"Keep in Mind\", ml: \"ഓർക്കേണ്ട കാര്യങ്ങൾ\" },\n      items: [\n        { en: \"Never save your PIN, OTP or passwords here\", ml: \"PIN, OTP, പാസ്‌വേഡ് ഇവിടെ ഒരിക്കലും സേവ് ചെയ്യരുത്\" },\n        { en: \"Install only trusted apps from the official app store\", ml: \"വിശ്വസനീയമായ ആപ്പുകൾ മാത്രം ഔദ്യോഗിക ആപ്പ് സ്റ്റോറിൽ നിന്ന് ഇൻസ്റ്റാൾ ചെയ്യുക\" },\n        { en: \"Never share passwords or personal details with anyone\", ml: \"പാസ്‌വേഡും വ്യക്തിഗത വിവരങ്ങളും ആരുമായും പങ്കിടരുത്\" } ] },\n    { icon: \"🙏\", step: { en: \"Thank you\", ml: \"നന്ദി\" }, title: { en: \"LULLU DIARY\", ml: \"LULLU DIARY\" },\n      body: { en: \"For help, contact ANVAR MT · Instagram @aanv297\",\n              ml: \"സഹായത്തിന്: ANVAR MT · Instagram @aanv297\" } }\n  ];\n\n  var lang = START_LANG === \"ml\" ? \"ml\" : \"en\";\n  var DURATION = 6000;\n  var index = 0, playing = true, startedAt = 0, timer = null, raf = null;\n  var stage = document.getElementById(\"stage\");\n  var counter = document.getElementById(\"counter\");\n  var progress = document.getElementById(\"progress\");\n  var prevBtn = document.getElementById(\"prev\");\n  var nextBtn = document.getElementById(\"next\");\n  var toggleBtn = document.getElementById(\"toggle\");\n  var enBtn = document.getElementById(\"langEn\");\n  var mlBtn = document.getElementById(\"langMl\");\n\n  function esc(s) { return String(s).replace(/[&<>\"]/g, function (c) { return {\"&\":\"&amp;\",\"<\":\"&lt;\",\">\":\"&gt;\",'\"':\"&quot;\"}[c]; }); }\n\n  function build() {\n    stage.innerHTML = SLIDES.map(function (sl) {\n      var content = sl.items\n        ? \"<ul>\" + sl.items.map(function (it) { return \"<li>\" + esc(it[lang]) + \"<\/li>\"; }).join(\"\") + \"<\/ul>\"\n        : \"<p>\" + esc(sl.body[lang]) + \"<\/p>\";\n      var audio = '';\n      return '<section class=\"slide\"><div class=\"icon\">' + sl.icon + '<\/div>' +\n             '<div class=\"step\">' + esc(sl.step[lang]) + '<\/div>' +\n             '<h1>' + esc(sl.title[lang]) + '<\/h1>' + content + '<\/section>';\n    }).join(\"\");\n    var l = T[lang];\n    prevBtn.textContent = l.prev; nextBtn.textContent = l.next;\n    toggleBtn.textContent = playing ? l.pause : l.play;\n    enBtn.classList.toggle(\"on\", lang === \"en\");\n    mlBtn.classList.toggle(\"on\", lang === \"ml\");\n    document.documentElement.lang = lang;\n    document.body.style.fontFamily = lang === \"ml\" ? \"'Noto Sans Malayalam','Manjari','Segoe UI',Arial,sans-serif\" : \"'Segoe UI',Arial,sans-serif\";\n  }\n\n  function show(i) {\n    var slides = stage.querySelectorAll(\".slide\");\n    index = Math.max(0, Math.min(slides.length - 1, i));\n    slides.forEach(function (s, n) { s.classList.toggle(\"active\", n === index); });\n    counter.textContent = (index + 1) + \" / \" + slides.length;\n    prevBtn.disabled = index === 0;\n    nextBtn.disabled = index === slides.length - 1;\n    restartTimer();\n  }\n\n  function tick() {\n    progress.style.width = Math.min(100, ((Date.now() - startedAt) / DURATION) * 100) + \"%\";\n    if (playing) raf = requestAnimationFrame(tick);\n  }\n\n  function restartTimer() {\n    clearTimeout(timer); cancelAnimationFrame(raf);\n    progress.style.width = \"0%\";\n    startedAt = Date.now();\n    if (!playing) return;\n    raf = requestAnimationFrame(tick);\n    timer = setTimeout(function () {\n      if (index < SLIDES.length - 1) show(index + 1);\n      else { playing = false; toggleBtn.textContent = T[lang].replay; }\n    }, DURATION);\n  }\n\n  function setLang(next) {\n    if (next === lang) return;\n    lang = next;\n    build(); show(index);\n  }\n\n  toggleBtn.onclick = function () {\n    if (!playing && index === SLIDES.length - 1) show(0);\n    playing = !playing;\n    toggleBtn.textContent = playing ? T[lang].pause : T[lang].resume;\n    restartTimer();\n  };\n  prevBtn.onclick = function () { show(index - 1); };\n  nextBtn.onclick = function () { show(index + 1); };\n  enBtn.onclick = function () { setLang(\"en\"); };\n  mlBtn.onclick = function () { setLang(\"ml\"); };\n\n  document.addEventListener(\"keydown\", function (e) {\n    if (e.key === \"ArrowRight\") show(index + 1);\n    if (e.key === \"ArrowLeft\") show(index - 1);\n    if (e.key === \" \") { e.preventDefault(); toggleBtn.click(); }\n  });\n\n  build();\n  show(0);\n})();\n<\/script>\n<\/body>\n<\/html>\n";
+  var GUIDE_TEMPLATE = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<title>LULLU DIARY<\/title>\n<style>\n  :root {\n    --primary-dark: #450f22;\n    --accent: #d4a345;\n    --bg: #2a0f1a;\n    --text: #fff7ea;\n    --muted: #e9d6c2;\n    font-family: 'Noto Sans Malayalam', 'Manjari', 'Segoe UI', Tahoma, Arial, sans-serif;\n  }\n  * { box-sizing: border-box; }\n  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }\n  body {\n    display: flex; flex-direction: column;\n    background: radial-gradient(circle at 15% 10%, #7a2a4a 0%, transparent 45%),\n                radial-gradient(circle at 90% 90%, #8a6320 0%, transparent 40%),\n                linear-gradient(160deg, #350a19 0%, #2a0f1a 100%);\n  }\n  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 56px 12px 18px; }\n  .brand { font-weight: 800; font-size: 18px; letter-spacing: 1px; color: var(--accent); }\n  #counter { font-size: 14px; color: var(--muted); }\n  .langs { display: flex; gap: 6px; }\n  .langs button {\n    font: inherit; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 5px 12px; cursor: pointer;\n    border: 1px solid rgba(212,163,69,.6); background: transparent; color: var(--text);\n  }\n  .langs button.on { background: var(--accent); color: var(--primary-dark); border-color: var(--accent); }\n  .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px 18px; min-height: 0; }\n  .slide {\n    width: 100%; max-width: 720px; max-height: 100%; overflow: auto;\n    background: rgba(255,253,251,.06); border: 1px solid rgba(212,163,69,.35);\n    border-radius: 22px; padding: 24px 22px;\n    display: none; flex-direction: column; align-items: center; text-align: center;\n    box-shadow: 0 20px 50px rgba(0,0,0,.35);\n  }\n  .slide.active { display: flex; animation: fadeUp .6s ease; }\n  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }\n  .icon {\n    width: 84px; height: 84px; border-radius: 50%; flex-shrink: 0;\n    background: linear-gradient(135deg, #d4a345, #b7862f);\n    display: flex; align-items: center; justify-content: center;\n    font-size: 40px; margin-bottom: 14px; box-shadow: 0 8px 20px rgba(0,0,0,.3);\n  }\n  .step { font-size: 13px; font-weight: 800; color: var(--accent); letter-spacing: .5px; }\n  h1 { font-size: clamp(22px, 4.6vw, 32px); margin: 6px 0 12px; color: #fff; }\n  p { font-size: clamp(15px, 3.2vw, 19px); line-height: 1.7; margin: 0; color: var(--muted); }\n  ul { list-style: none; padding: 0; margin: 10px 0 0; text-align: left; font-size: clamp(14px, 2.9vw, 17px); line-height: 1.75; color: var(--muted); }\n  ul li::before { content: \"✔ \"; color: var(--accent); font-weight: 900; }\n  .bar { height: 5px; background: rgba(255,255,255,.12); flex-shrink: 0; }\n  .bar > div { height: 100%; width: 0; background: var(--accent); }\n  .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 12px; flex-shrink: 0; }\n  .controls button {\n    font: inherit; font-weight: 800; font-size: 15px; color: var(--primary-dark);\n    background: var(--accent); border: 0; border-radius: 999px; padding: 11px 20px; cursor: pointer;\n  }\n  .controls button.ghost { background: transparent; color: var(--text); border: 1px solid rgba(255,255,255,.35); }\n  .controls button:disabled { opacity: .4; cursor: default; }\n  @media (max-width: 480px) {\n    .slide { padding: 18px 14px; }\n    .icon { width: 70px; height: 70px; font-size: 32px; }\n  }\n<\/style>\n<\/head>\n<body>\n<header>\n  <span class=\"brand\">LULLU DIARY<\/span>\n  <span id=\"counter\"><\/span>\n  <span class=\"langs\">\n    <button type=\"button\" id=\"langEn\">English<\/button>\n    <button type=\"button\" id=\"langMl\">മലയാളം<\/button>\n  <\/span>\n<\/header>\n\n<main class=\"stage\" id=\"stage\"><\/main>\n\n<div class=\"bar\"><div id=\"progress\"><\/div><\/div>\n<div class=\"controls\">\n  <button class=\"ghost\" id=\"prev\" type=\"button\"><\/button>\n  <button id=\"toggle\" type=\"button\"><\/button>\n  <button class=\"ghost\" id=\"next\" type=\"button\"><\/button>\n<\/div>\n\n<script>\n(function () {\n  var START_LANG = \"__LANG__\";\n  var T = {\n    en: { prev: \"← Back\", next: \"Next →\", pause: \"⏸ Pause\", play: \"▶ Play\", replay: \"▶ Replay\", resume: \"▶ Resume\" },\n    ml: { prev: \"← മുമ്പ്\", next: \"അടുത്തത് →\", pause: \"⏸ നിർത്തുക\", play: \"▶ തുടരുക\", replay: \"▶ വീണ്ടും\", resume: \"▶ തുടരുക\" }\n  };\n  var SLIDES = [\n    { icon: \"📔\", step: { en: \"Welcome\", ml: \"സ്വാഗതം\" }, title: { en: \"LULLU DIARY\", ml: \"LULLU DIARY\" },\n      body: { en: \"Bills, orders, expenses, documents and events in one place. Your data stays on your phone.\",\n              ml: \"ബില്ലുകൾ, ഓർഡറുകൾ, ചെലവുകൾ, രേഖകൾ, ഇവന്റുകൾ എല്ലാം ഒരിടത്ത്. നിങ്ങളുടെ ഡാറ്റ ഫോണിൽ മാത്രം.\" } },\n    { icon: \"🔐\", step: { en: \"Login\", ml: \"ലോഗിൻ\" }, title: { en: \"Enter your name once\", ml: \"പേര് ഒരിക്കൽ മാത്രം\" },\n      items: [\n        { en: \"First time: enter your name\", ml: \"ആദ്യമായി: നിങ്ങളുടെ പേര് നൽകുക\" },\n        { en: \"After that the app opens directly\", ml: \"പിന്നീട് ആപ്പ് നേരിട്ട് തുറക്കും\" },\n        { en: \"Your name shows at the top\", ml: \"മുകളിൽ നിങ്ങളുടെ പേര് കാണും\" } ] },\n    { icon: \"🛒\", step: { en: \"Step 1\", ml: \"ഘട്ടം 1\" }, title: { en: \"Shop Orders\", ml: \"ഷോപ്പ് ഓർഡർ\" },\n      items: [\n        { en: \"Tap Order Now and search an item\", ml: \"ഓർഡർ ചെയ്യുക അമർത്തി സാധനം തിരയുക\" },\n        { en: \"Tap a quick amount or type it; unit starts as kg\", ml: \"ക്വിക്ക് തുക അമർത്തുക അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യുക; യൂണിറ്റ് ആദ്യം kg\" },\n        { en: \"Send on WhatsApp\", ml: \"WhatsApp-ൽ അയയ്ക്കുക\" } ] },\n    { icon: \"🧾\", step: { en: \"Step 2\", ml: \"ഘട്ടം 2\" }, title: { en: \"Add Bill\", ml: \"ബിൽ ചേർക്കുക\" },\n      items: [\n        { en: \"Tap Add Bill, paste the bill text or attach a photo\", ml: \"ബിൽ ചേർക്കുക അമർത്തി ബിൽ ടെക്സ്റ്റ് പേസ്റ്റ് ചെയ്യുക അല്ലെങ്കിൽ ഫോട്ടോ ചേർക്കുക\" },\n        { en: \"Press ENTER on an empty line to check items, then Save bill\", ml: \"ശൂന്യ വരിയിൽ ENTER അമർത്തി പരിശോധിച്ച് ബിൽ സേവ് ചെയ്യുക\" } ] },\n    { icon: \"💳\", step: { en: \"Step 3\", ml: \"ഘട്ടം 3\" }, title: { en: \"Invoices and Payment\", ml: \"ഇൻവോയ്സും പണമടയ്ക്കലും\" },\n      items: [\n        { en: \"See unpaid and paid bills\", ml: \"അടയ്ക്കാത്തതും അടച്ചതുമായ ബില്ലുകൾ കാണാം\" },\n        { en: \"Tap PAY and choose GPay or Cash, or Pay Part\", ml: \"PAY അമർത്തി GPay അല്ലെങ്കിൽ Cash തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ ഭാഗികമായി അടയ്ക്കുക\" } ] },\n    { icon: \"💸\", step: { en: \"Step 4\", ml: \"ഘട്ടം 4\" }, title: { en: \"My Expenses\", ml: \"എന്റെ ചെലവുകൾ\" },\n      items: [\n        { en: \"Choose a type, enter amount and payment method\", ml: \"തരം തിരഞ്ഞെടുക്കുക, തുകയും പണമടയ്ക്കുന്ന രീതിയും നൽകുക\" },\n        { en: \"Tap Save expense; the monthly budget is at the bottom\", ml: \"Save expense അമർത്തുക; മാസ ബജറ്റ് താഴെയുണ്ട്\" } ] },\n    { icon: \"📄\", step: { en: \"Step 5\", ml: \"ഘട്ടം 5\" }, title: { en: \"Documents and Renewal\", ml: \"രേഖകളും പുതുക്കലും\" },\n      items: [\n        { en: \"Save document expiry date; the alarm reminds you before\", ml: \"രേഖയുടെ കാലാവധി തീയതി സേവ് ചെയ്യുക; അലാറം മുൻകൂട്ടി ഓർമ്മിപ്പിക്കും\" },\n        { en: \"Tap ✎ Edit to change the date\", ml: \"തീയതി മാറ്റാൻ ✎ തിരുത്തുക അമർത്തുക\" },\n        { en: \"After renewal, attach the new photo; it replaces the old one\", ml: \"പുതുക്കിയ ശേഷം പുതിയ ഫോട്ടോ ചേർക്കുക; അത് പഴയതിന് പകരമാകും\" } ] },\n    { icon: \"📅\", step: { en: \"Step 6\", ml: \"ഘട്ടം 6\" }, title: { en: \"My Events\", ml: \"എന്റെ ഇവന്റുകൾ\" },\n      items: [\n        { en: \"Choose a type, tap Save, then enter name, date and photo\", ml: \"ടൈപ്പ് തിരഞ്ഞെടുത്ത് Save അമർത്തി പേര്, തീയതി, ഫോട്ടോ നൽകുക\" },\n        { en: \"Tap the My Events heading to show or hide the list\", ml: \"My Events തലക്കെട്ടിൽ അമർത്തി ലിസ്റ്റ് കാണുക / മറയ്ക്കുക\" },\n        { en: \"Tap ✔ Mark as done after the event; it stays one month\", ml: \"ഇവന്റ് കഴിഞ്ഞാൽ ✔ പൂർത്തിയായി അമർത്തുക; ഒരു മാസം ലിസ്റ്റിൽ തുടരും\" },\n        { en: \"Done events are kept in the Done events report\", ml: \"പൂർത്തിയായ ഇവന്റുകൾ 'പൂർത്തിയായ ഇവന്റുകളുടെ റിപ്പോർട്ടിൽ' സൂക്ഷിക്കും\" } ] },\n    { icon: \"📊\", step: { en: \"Step 7\", ml: \"ഘട്ടം 7\" }, title: { en: \"Reports\", ml: \"റിപ്പോർട്ടുകൾ\" },\n      items: [\n        { en: \"Choose one of the reports\", ml: \"റിപ്പോർട്ടുകളിൽ ഒന്ന് തിരഞ്ഞെടുക്കുക\" },\n        { en: \"Pick Daily, Weekly, Monthly or a custom date range\", ml: \"ദിവസം, ആഴ്ച, മാസം അല്ലെങ്കിൽ തീയതി പരിധി തിരഞ്ഞെടുക്കുക\" },\n        { en: \"Send the report on WhatsApp\", ml: \"WhatsApp-ൽ റിപ്പോർട്ട് അയയ്ക്കുക\" } ] },\n    { icon: \"💾\", step: { en: \"Step 8\", ml: \"ഘട്ടം 8\" }, title: { en: \"Backup and Reset\", ml: \"ബാക്കപ്പും റീസെറ്റും\" },\n      items: [\n        { en: \"Back up your data often and restore when needed\", ml: \"പതിവായി ബാക്കപ്പ് എടുക്കുക, ആവശ്യമുള്ളപ്പോൾ റീസ്റ്റോർ ചെയ്യുക\" },\n        { en: \"Reset All App Data needs PIN 1465 and deletes everything, including login\", ml: \"Reset All App Data-ക്ക് PIN 1465 വേണം; ലോഗിൻ ഉൾപ്പെടെ എല്ലാം മായും\" } ] },\n    { icon: \"🔒\", step: { en: \"Safety\", ml: \"സുരക്ഷ\" }, title: { en: \"Keep in Mind\", ml: \"ഓർക്കേണ്ട കാര്യങ്ങൾ\" },\n      items: [\n        { en: \"Never save bank PIN, OTP or passwords here\", ml: \"ബാങ്ക് PIN, OTP, പാസ്‌വേഡ് ഇവിടെ ഒരിക്കലും സേവ് ചെയ്യരുത്\" },\n        { en: \"Install only trusted apps from the official app store\", ml: \"വിശ്വസനീയമായ ആപ്പുകൾ മാത്രം ഔദ്യോഗിക ആപ്പ് സ്റ്റോറിൽ നിന്ന് ഇൻസ്റ്റാൾ ചെയ്യുക\" },\n        { en: \"Never share passwords or personal details with anyone\", ml: \"പാസ്‌വേഡും വ്യക്തിഗത വിവരങ്ങളും ആരുമായും പങ്കിടരുത്\" } ] },\n    { icon: \"🙏\", step: { en: \"Thank you\", ml: \"നന്ദി\" }, title: { en: \"LULLU DIARY\", ml: \"LULLU DIARY\" },\n      body: { en: \"For help, contact ANVAR MT · Instagram @aanv297\",\n              ml: \"സഹായത്തിന്: ANVAR MT · Instagram @aanv297\" } }\n  ];\n\n  var lang = START_LANG === \"ml\" ? \"ml\" : \"en\";\n  var DURATION = 6000;\n  var index = 0, playing = true, startedAt = 0, timer = null, raf = null;\n  var stage = document.getElementById(\"stage\");\n  var counter = document.getElementById(\"counter\");\n  var progress = document.getElementById(\"progress\");\n  var prevBtn = document.getElementById(\"prev\");\n  var nextBtn = document.getElementById(\"next\");\n  var toggleBtn = document.getElementById(\"toggle\");\n  var enBtn = document.getElementById(\"langEn\");\n  var mlBtn = document.getElementById(\"langMl\");\n\n  function esc(s) { return String(s).replace(/[&<>\"]/g, function (c) { return {\"&\":\"&amp;\",\"<\":\"&lt;\",\">\":\"&gt;\",'\"':\"&quot;\"}[c]; }); }\n\n  function build() {\n    stage.innerHTML = SLIDES.map(function (sl) {\n      var content = sl.items\n        ? \"<ul>\" + sl.items.map(function (it) { return \"<li>\" + esc(it[lang]) + \"<\/li>\"; }).join(\"\") + \"<\/ul>\"\n        : \"<p>\" + esc(sl.body[lang]) + \"<\/p>\";\n      var audio = '';\n      return '<section class=\"slide\"><div class=\"icon\">' + sl.icon + '<\/div>' +\n             '<div class=\"step\">' + esc(sl.step[lang]) + '<\/div>' +\n             '<h1>' + esc(sl.title[lang]) + '<\/h1>' + content + '<\/section>';\n    }).join(\"\");\n    var l = T[lang];\n    prevBtn.textContent = l.prev; nextBtn.textContent = l.next;\n    toggleBtn.textContent = playing ? l.pause : l.play;\n    enBtn.classList.toggle(\"on\", lang === \"en\");\n    mlBtn.classList.toggle(\"on\", lang === \"ml\");\n    document.documentElement.lang = lang;\n    document.body.style.fontFamily = lang === \"ml\" ? \"'Noto Sans Malayalam','Manjari','Segoe UI',Arial,sans-serif\" : \"'Segoe UI',Arial,sans-serif\";\n  }\n\n  function show(i) {\n    var slides = stage.querySelectorAll(\".slide\");\n    index = Math.max(0, Math.min(slides.length - 1, i));\n    slides.forEach(function (s, n) { s.classList.toggle(\"active\", n === index); });\n    counter.textContent = (index + 1) + \" / \" + slides.length;\n    prevBtn.disabled = index === 0;\n    nextBtn.disabled = index === slides.length - 1;\n    restartTimer();\n  }\n\n  function tick() {\n    progress.style.width = Math.min(100, ((Date.now() - startedAt) / DURATION) * 100) + \"%\";\n    if (playing) raf = requestAnimationFrame(tick);\n  }\n\n  function restartTimer() {\n    clearTimeout(timer); cancelAnimationFrame(raf);\n    progress.style.width = \"0%\";\n    startedAt = Date.now();\n    if (!playing) return;\n    raf = requestAnimationFrame(tick);\n    timer = setTimeout(function () {\n      if (index < SLIDES.length - 1) show(index + 1);\n      else { playing = false; toggleBtn.textContent = T[lang].replay; }\n    }, DURATION);\n  }\n\n  function setLang(next) {\n    if (next === lang) return;\n    lang = next;\n    build(); show(index);\n  }\n\n  toggleBtn.onclick = function () {\n    if (!playing && index === SLIDES.length - 1) show(0);\n    playing = !playing;\n    toggleBtn.textContent = playing ? T[lang].pause : T[lang].resume;\n    restartTimer();\n  };\n  prevBtn.onclick = function () { show(index - 1); };\n  nextBtn.onclick = function () { show(index + 1); };\n  enBtn.onclick = function () { setLang(\"en\"); };\n  mlBtn.onclick = function () { setLang(\"ml\"); };\n\n  document.addEventListener(\"keydown\", function (e) {\n    if (e.key === \"ArrowRight\") show(index + 1);\n    if (e.key === \"ArrowLeft\") show(index - 1);\n    if (e.key === \" \") { e.preventDefault(); toggleBtn.click(); }\n  });\n\n  build();\n  show(0);\n})();\n<\/script>\n<\/body>\n<\/html>\n";
   var btn = document.getElementById("videoGuideBtn");
   if (!btn) return;
   btn.addEventListener("click", function () {
@@ -11000,7 +12014,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
       var d = daysBetween(t, ev.date);
       if (d >= 0 && d <= ev.notify && seen[ev.id] !== t) {
         seen[ev.id] = t; changed = true;
-        alert((ml() ? "ഇവന്റ് അറിയിപ്പ്: " : "Event reminder: ") + ev.name + " — " + fmtDays(d));
+        // popup removed; the top alarm bar still shows the reminder
       }
     });
     if (changed) store(NOTIFIED_KEY, seen);
@@ -11603,11 +12617,39 @@ header.head { padding-top: 0 !important; }
     save.onclick = function () {
       if (!date.value) { alert(ml() ? "എക്സ്പയറി തീയതി തിരഞ്ഞെടുക്കുക." : "Select the expiry date first."); return; }
       if ($("docPersonName")) $("docPersonName").value = personName.value.trim();
-      $("docDate").value = date.value; $("docNote").value = note.value.trim(); $("docAlarmPeriod").value = String(Math.max(0, Math.floor(Number(days.value) || 0)));
+      var keepNote = note.value.trim();
+      if (pickedFile) {
+        try {
+          var dt = new DataTransfer(); dt.items.add(pickedFile);
+          var ai = $("docAttachInput"); ai.files = dt.files;
+          ai.dispatchEvent(new Event("change", { bubbles: true }));
+        } catch (err) { alert(ml() ? "ഫയൽ മാറ്റാനായില്ല." : "Could not replace the file."); }
+      } else if (oldName && !($("docAttachPreview") && $("docAttachPreview").textContent.trim())) {
+        keepNote = [keepNote, (ml() ? "ഫയൽ: " : "Doc: ") + oldName].filter(Boolean).join(" · ");
+      }
+      $("docDate").value = date.value; $("docNote").value = keepNote; $("docAlarmPeriod").value = String(Math.max(0, Math.floor(Number(days.value) || 0)));
       ov.remove(); bypass = true; saveDoc.click(); bypass = false;
     };
     btns.append(cancel, save);
     box.append(h, field(ml() ? "വ്യക്തിയുടെ പേര്" : "Person name", personName), field(ml() ? "എക്സ്പയറി തീയതി" : "Expiry date", date), field(ml() ? "കുറിപ്പ്" : "Notes", note), field(ml() ? "എത്ര ദിവസം മുമ്പ് അറിയിക്കണം" : "Notify days before", days), btns);
+        var oldName = "", pickedFile = null;
+    var rawNote = $("docNote") ? $("docNote").value : "";
+    var mDoc = rawNote.match(/(?:Doc|ഫയൽ):\s*([^·]+?)\s*(?:·|$)/);
+    if (mDoc) oldName = mDoc[1].trim();
+    note.value = rawNote.split("·").map(function (p) { return p.trim(); }).filter(function (p) { return p && !/^(Doc|ഫയൽ):/.test(p); }).join(" · ");
+    if ($("docDate") && $("docDate").value) date.value = $("docDate").value;
+    var fileRow = document.createElement("div"); fileRow.style.marginBottom = "8px";
+    var fileLbl = document.createElement("label"); fileLbl.textContent = ml() ? "പുതിയ ഫോട്ടോ / പുതുക്കിയ രേഖ (മാറ്റാൻ മാത്രം)" : "New photo / renewed document (only to replace)";
+    var fileInp = document.createElement("input"); fileInp.type = "file"; fileInp.accept = "image/*,.pdf,.txt,.csv,.doc,.docx";
+    var fileInfo = document.createElement("div"); fileInfo.style.cssText = "font-size:12px;margin-top:4px;color:#64748b;";
+    fileInfo.textContent = oldName ? ((ml() ? "നിലവിലെ ഫയൽ: " : "Current file: ") + oldName) : (ml() ? "ഫയൽ ഇല്ല" : "No file attached");
+    fileInp.addEventListener("change", function () {
+      var f = fileInp.files && fileInp.files[0];
+      pickedFile = f || null;
+      if (f) fileInfo.textContent = (ml() ? "പുതിയ ഫയൽ: " : "New file: ") + f.name;
+    });
+    fileRow.append(fileLbl, fileInp, fileInfo);
+    if (btns.parentNode === box) box.insertBefore(fileRow, btns); else box.appendChild(fileRow);
     ov.appendChild(box); document.body.appendChild(ov); date.focus();
   }
   if (saveDoc) saveDoc.addEventListener("click", function (e) {
@@ -11729,7 +12771,35 @@ header.head { padding-top: 0 !important; }
     "Rice", "Matta Rice", "Basmati Rice", "Sona Masoori Rice", "Wheat Flour", "Atta", "Maida", "Sugar", "Jaggery", "Salt", "Coconut Oil", "Sunflower Oil", "Groundnut Oil", "Olive Oil", "Ghee", "Milk", "Milk Powder", "Curd", "Butter", "Cheese", "Eggs", "Tea Powder", "Coffee Powder", "Green Gram", "Toor Dal", "Chana Dal", "Urad Dal", "Moong Dal", "Chickpeas", "Cooking Masala", "Chilli Powder", "Turmeric Powder", "Pepper Powder", "Dishwash Liquid", "Dishwash Bar", "Laundry Detergent", "Washing Powder", "Fabric Softener", "Floor Cleaner", "Toilet Cleaner", "Bath Soap", "Shampoo", "Toothpaste", "Toothbrush", "Sanitary Pads", "Hand Wash", "Tissue Paper", "Kitchen Tissue", "Garbage Bags", "LED Bulb", "Mobile Phone", "Phone Charger", "Power Bank", "Earphones", "Bluetooth Speaker", "Pressure Cooker", "Mixer Grinder", "Electric Kettle", "Water Bottle", "School Bag", "Notebook", "Pen", "Baby Food", "Cerelac", "Dry Fruits", "Almonds", "Cashews", "Dates", "Biscuits", "Chocolate", "Noodles", "Tomato Ketchup", "Honey",
     "Ujala Supreme", "Ujala Stiff and Shine", "Pril Dishwash Liquid", "Pril Dishwash Bar", "Dettol Soap", "Dettol Handwash", "Dettol Antiseptic Liquid", "Dettol Disinfectant Spray", "Harpic Toilet Cleaner", "Harpic Power Plus", "Harpic Bathroom Cleaner", "Maggi Masala Noodles", "Maggi Atta Noodles", "Maggi Soup", "Vim Dishwash Liquid", "Vim Dishwash Bar", "Vim Floor Cleaner", "Surf Excel Washing Powder", "Surf Excel Liquid", "Ariel Washing Powder", "Ariel Matic Liquid", "Tide Washing Powder", "Rin Washing Soap", "Rin Detergent Powder", "Comfort Fabric Conditioner", "Lizol Floor Cleaner", "Domex Toilet Cleaner", "Colin Glass Cleaner", "Good Knight Mosquito Repellent", "All Out Mosquito Repellent", " hit Mosquito Spray", "Vicks VapoRub", "Dabur Red Toothpaste", "Colgate Toothpaste", "Pepsodent Toothpaste", "Closeup Toothpaste", "Lifebuoy Soap", "Lux Soap", "Dove Soap", "Santoor Soap", "Dettol Bathing Soap", "Clinic Plus Shampoo", "Sunsilk Shampoo", "Dove Shampoo", "Head and Shoulders Shampoo", "Parachute Coconut Oil", "Nescafe Coffee", "Bru Coffee", "Tata Tea", "Red Label Tea", "Aashirvaad Atta", "Fortune Sunflower Oil", "India Gate Basmati Rice", "Tata Salt", "Amul Milk", "Amul Butter", "Amul Cheese", "Britannia Biscuits", "Parle-G Biscuits", "Good Day Biscuits", "Sunfeast Biscuits", "Kissan Jam", "Kissan Tomato Ketchup", "MTR Masala", "Everest Masala", "MDH Masala", "Patanjali Honey", "Dabur Honey", "Horlicks", "Boost", "Complan", "Bournvita", "Cerelac Baby Food", "Pampers Baby Wipes", "Huggies Baby Wipes"
   ];
+  // Dress, shoes and cosmetics
+  products = products.concat([
+    "Saree", "Silk Saree", "Cotton Saree", "Churidar", "Churidar Material", "Kurti", "Salwar Suit", "Nighty", "Leggings", "Women Top", "Women Jeans", "Gown", "Lehenga", "Dupatta", "Abaya", "Hijab", "Pardha",
+    "Men Shirt", "Men T-Shirt", "Men Jeans", "Men Trousers", "Track Pants", "Shorts", "Lungi", "Mundu", "Dhoti", "Kurta", "Innerwear", "Socks",
+    "Kids Dress", "Baby Frock", "Kids T-Shirt", "School Uniform", "Baby Dress Set",
+    "Men Shoes", "Women Shoes", "Sports Shoes", "Running Shoes", "Formal Shoes", "Casual Shoes", "Kids Shoes", "School Shoes", "Sandals", "Women Sandals", "Chappal", "Slippers", "Flip Flops", "Heels", "Crocs", "Bata Shoes", "Campus Shoes", "Sparx Shoes",
+    "Face Wash", "Face Cream", "Sunscreen", "Moisturizer", "Face Serum", "Lipstick", "Lip Balm", "Kajal", "Eyeliner", "Mascara", "Foundation", "Compact Powder", "Face Powder", "Nail Polish", "Perfume", "Body Spray", "Deodorant", "Body Lotion", "Hair Oil", "Hair Serum", "Hair Dye", "Henna Mehndi", "Makeup Kit", "Makeup Brush", "Lakme Lipstick", "Lakme Kajal", "Maybelline Kajal", "Maybelline Lipstick", "Nivea Cream", "Ponds Face Wash", "Ponds Powder", "Himalaya Face Wash", "Fair and Lovely Cream", "Vaseline Lotion"
+  ]);
   var aliases = {
+    dress: ["Kids Dress", "Churidar", "Kurti", "Saree", "Gown", "Nighty", "Men Shirt", "Baby Frock", "Salwar Suit"],
+    dres: ["Kids Dress", "Churidar", "Kurti", "Saree", "Gown", "Nighty"],
+    cloth: ["Saree", "Churidar", "Kurti", "Men Shirt", "Men T-Shirt", "Kids Dress"],
+    sari: ["Saree", "Silk Saree", "Cotton Saree"],
+    chudi: ["Churidar", "Churidar Material"],
+    shirt: ["Men Shirt", "Men T-Shirt", "Kids T-Shirt"],
+    pant: ["Men Jeans", "Men Trousers", "Track Pants", "Women Jeans", "Leggings"],
+    shoe: ["Men Shoes", "Women Shoes", "Sports Shoes", "Running Shoes", "Formal Shoes", "Casual Shoes", "Kids Shoes", "School Shoes", "Bata Shoes", "Campus Shoes", "Sparx Shoes"],
+    sho: ["Men Shoes", "Women Shoes", "Sports Shoes", "Kids Shoes", "School Shoes"],
+    footwear: ["Sandals", "Chappal", "Slippers", "Men Shoes", "Women Shoes", "Flip Flops", "Crocs"],
+    chappal: ["Chappal", "Slippers", "Sandals", "Flip Flops"],
+    slipper: ["Slippers", "Flip Flops", "Chappal"],
+    cosmetic: ["Lipstick", "Kajal", "Face Cream", "Face Wash", "Foundation", "Compact Powder", "Makeup Kit", "Nail Polish", "Perfume", "Sunscreen"],
+    makeup: ["Makeup Kit", "Makeup Brush", "Lipstick", "Kajal", "Foundation", "Compact Powder", "Eyeliner", "Mascara"],
+    lip: ["Lipstick", "Lip Balm", "Lakme Lipstick", "Maybelline Lipstick"],
+    cream: ["Face Cream", "Nivea Cream", "Fair and Lovely Cream", "Moisturizer", "Sunscreen"],
+    powder: ["Face Powder", "Compact Powder", "Ponds Powder", "Johnson's Baby Powder"],
+    lakme: ["Lakme Lipstick", "Lakme Kajal"],
+    maybelline: ["Maybelline Kajal", "Maybelline Lipstick"],
+    perfume: ["Perfume", "Body Spray", "Deodorant"],
     pamp: ["Pampers Baby Diapers", "Pampers Pants Diapers", "Pampers Premium Care", "Pampers Active Baby", "Pampers New Born Diapers", "Pampers Baby Wipes"],
     diaper: ["Pampers Baby Diapers", "Pampers Pants Diapers", "Huggies Diapers", "MamyPoko Pants", "Babyhug Diapers"],
     nappy: ["Pampers Baby Diapers", "Huggies Diapers", "MamyPoko Pants"],
@@ -11775,7 +12845,7 @@ header.head { padding-top: 0 !important; }
       if (first.length >= 3 && (first.indexOf(n.slice(0, Math.max(2, n.length - 1))) === 0 || n.indexOf(first.slice(0, Math.max(2, first.length - 1))) === 0))
         if (!found.some(function (x) { return x.name === p; })) found.push({ name: p, score: 25 });
     });
-    return found.sort(function (a,b) { return b.score-a.score || a.name.localeCompare(b.name); }).slice(0, 8).map(function (x) { return x.name; });
+    return found.sort(function (a,b) { return b.score-a.score || a.name.localeCompare(b.name); }).slice(0, 40).map(function (x) { return x.name; });
   }
   function hideSuggestions() { if (suggestBox) { suggestBox.hidden = true; suggestBox.style.display = "none"; suggestBox.innerHTML = ""; } }
   function showSuggestions() {
@@ -11786,8 +12856,8 @@ header.head { padding-top: 0 !important; }
     matches.forEach(function (name) {
       var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "option"); b.textContent = "🔎  " + name;
       b.style.cssText = "display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid rgba(148,163,184,.22);background:#ffffff;color:#111827;font-size:14px;font-weight:650;cursor:pointer;";
-      b.addEventListener("pointerdown", function (e) { e.preventDefault(); input.value = name; hideSuggestions(); input.focus(); });
-      b.addEventListener("click", function () { input.value = name; hideSuggestions(); input.focus(); }); suggestBox.appendChild(b);
+      b.addEventListener("mousedown", function (e) { e.preventDefault(); }); // keep focus, still lets the list scroll on touch
+      b.addEventListener("click", function () { input.value = name; hideSuggestions(); try { input.blur(); } catch (e) {} search(); }); suggestBox.appendChild(b);
     });
     suggestBox.hidden = false;
     suggestBox.style.display = "block";
@@ -11808,6 +12878,7 @@ header.head { padding-top: 0 !important; }
     addLink(links, "Google Shopping – Compare listings", "https://www.google.com/search?tbm=shop&gl=in&hl=en&q=" + enc, true);
     addLink(links, "Amazon India", "https://www.amazon.in/s?k=" + enc, false);
     addLink(links, "Flipkart", "https://www.flipkart.com/search?q=" + enc, false);
+    addLink(links, "Meesho", "https://www.meesho.com/search?q=" + enc, false);
     addLink(links, "FirstCry", "https://www.firstcry.com/search?q=" + enc, false);
     addLink(links, "JioMart", "https://www.jiomart.com/search/" + enc, false);
     addLink(links, "BigBasket", "https://www.bigbasket.com/ps/?q=" + enc, false);
@@ -11833,9 +12904,11 @@ header.head { padding-top: 0 !important; }
     input.addEventListener("input", function(){ showSuggestions(); if(!input.value.trim()){resultsBox.innerHTML=""; section.style.height="auto"; section.style.minHeight="0"; section.style.maxHeight="none"; hideSuggestions();} });
     var clearBtn = $("aiPriceClearBtn"); if(clearBtn){ clearBtn.addEventListener("click",function(){input.value="";resultsBox.innerHTML="";hideSuggestions();section.style.height="auto";section.style.minHeight="0";section.style.maxHeight="none";input.focus();}); }
     input.addEventListener("keyup", showSuggestions);
-    input.addEventListener("change", showSuggestions);
+    // (no "change" listener: it reopened the list when Search was pressed, so Search had to be pressed twice)
     input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); search(); } if (e.key === "Escape") hideSuggestions(); });
-    $("aiPriceSearchBtn").addEventListener("click", search);
+    var sb = $("aiPriceSearchBtn");
+    sb.addEventListener("mousedown", function (e) { e.preventDefault(); }); // one tap is enough
+    sb.addEventListener("click", function () { hideSuggestions(); search(); });
     document.addEventListener("click", function (e) { if (!e.target.closest("#aiPriceFinderSection")) hideSuggestions(); });
     document.querySelectorAll(".lang-btn[data-lang]").forEach(function (b) { b.addEventListener("click", function () { setTimeout(refreshLanguage, 0); }); });
     refreshLanguage();
