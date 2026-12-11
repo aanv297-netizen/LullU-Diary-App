@@ -269,8 +269,10 @@
     modal.onclick=function(e){if(e.target===modal)modal.style.display="none";};
     document.getElementById("lulluBackupSavePw").onclick=function(){
       var p=document.getElementById("lulluBackupPassword").value;
-      savePassword(p).then(function(){setStatus(tr("Backup password saved securely on this device.","Backup password ഈ ഉപകരണത്തിൽ സുരക്ഷിതമായി സേവ് ചെയ്തു."));})
-        .catch(function(e){setStatus(e.message);});
+      getStoredKey().then(function(existing){
+        if(existing && !confirm(tr("Changing the backup password will make older cloud backups unreadable with the new password. Continue?","Backup password മാറ്റിയാൽ പഴയ cloud backup പുതിയ password ഉപയോഗിച്ച് തുറക്കാൻ കഴിയില്ല. തുടരണോ?"))) return;
+        return savePassword(p).then(function(){setStatus(tr("Backup password saved securely on this device.","Backup password ഈ ഉപകരണത്തിൽ സുരക്ഷിതമായി സേവ് ചെയ്തു."));});
+      }).catch(function(e){setStatus(e.message);});
     };
     document.getElementById("lulluBackupConnect").onclick=function(){
       getToken(true).then(function(){setStatus(tr("Google Drive connected. This device will use its selected Google account.","Google Drive ബന്ധിപ്പിച്ചു. ഈ ഫോണിലെ തിരഞ്ഞെടുത്ത Google അക്കൗണ്ട് ഉപയോഗിക്കും."));})
