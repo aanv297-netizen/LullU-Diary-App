@@ -6,7 +6,7 @@ gradle = Path("android/app/build.gradle")
 if not gradle.exists():
     raise SystemExit("android/app/build.gradle not found")
 g = gradle.read_text(encoding="utf-8")
-dep = "implementation 'com.google.android.gms:play-services-auth:22.0.0'"
+dep = "implementation 'com.google.android.gms:play-services-auth:21.3.0'"
 if dep not in g:
     m = re.search(r"dependencies\s*\{", g)
     if not m:
