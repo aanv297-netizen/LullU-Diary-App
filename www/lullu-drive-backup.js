@@ -11,7 +11,7 @@
   var KEY_DB = "lulluBackupSecurity";
   var KEY_STORE = "settings";
   var KDF_ROUNDS = 310000;
-  var token = null, tokenExpires = 0, gisClient = null, busy = false, restoring = false, dirtyTimer = null;
+  var token = null, tokenExpires = 0, nativeToken = null, nativeTokenExpires = 0, gisClient = null, busy = false, restoring = false, dirtyTimer = null;
   var lastBackup = localStorage.getItem("__lulluBackupLastAt") || "";
   var connected = false;
 
@@ -169,7 +169,13 @@
     });
   }
   function getToken(fromClick) {
-    if (nativeAvailable()) return window.Capacitor.Plugins.LulluDriveAuth.getAccessToken().then(function (r) { connected = true; return r.accessToken; });
+    if (nativeAvailable()) {
+      if (nativeToken && Date.now() < nativeTokenExpires - 60000) return Promise.resolve(nativeToken);
+      if (!fromClick) return Promise.reject(new Error(tr("Tap Connect Google Drive to renew access.","Drive access പുതുക്കാൻ Connect Google Drive അമർത്തുക.")));
+      return window.Capacitor.Plugins.LulluDriveAuth.getAccessToken().then(function (r) {
+        nativeToken = r.accessToken; nativeTokenExpires = Date.now() + 50 * 60 * 1000; connected = true; return nativeToken;
+      });
+    }
     if (token && Date.now() < tokenExpires - 60000) return Promise.resolve(token);
     if (!fromClick) return Promise.reject(new Error(tr("Tap Connect Google Drive to renew access.","Drive access പുതുക്കാൻ Connect Google Drive അമർത്തുക.")));
     return loadGis().then(function () { return new Promise(function (resolve, reject) {
