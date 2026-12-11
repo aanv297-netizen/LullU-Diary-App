@@ -54,6 +54,10 @@ public class LulluDriveAuthPlugin extends Plugin {
         Identity.getAuthorizationClient(getActivity()).authorize(request)
             .addOnSuccessListener(result -> {
                 if (result.hasResolution()) {
+                    if (Boolean.TRUE.equals(call.getBoolean("silent", false))) {
+                        call.reject("Google Drive permission needs the user.");
+                        return;
+                    }
                     pendingCallbackId = call.getCallbackId();
                     saveCall(call);
                     try {

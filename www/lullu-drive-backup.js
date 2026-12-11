@@ -6,12 +6,12 @@
   var WEB_CLIENT_ID = "790336556610-j9hc5mp5ss7asmksd4lhghqucr1n04s7.apps.googleusercontent.com";
   var DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
   var BACKUP_NAME = "LULLU_DIARY_BACKUP.enc";
-  var DB_NAME = "lulluDocFiles";
+  var DB_NAME = "luluDocFiles"; // must match the app's own document database name
   var STORE_NAME = "files";
   var KEY_DB = "lulluBackupSecurity";
   var KEY_STORE = "settings";
   var KDF_ROUNDS = 310000;
-  var token = null, tokenExpires = 0, nativeToken = null, nativeTokenExpires = 0, gisClient = null, busy = false, restoring = false, dirtyTimer = null;
+  var token = null, tokenExpires = 0, nativeToken = null, nativeTokenExpires = 0, gisClient = null, busy = false, rerun = false, restoring = false, dirtyTimer = null;
   var lastBackup = localStorage.getItem("__lulluBackupLastAt") || "";
   var connected = false;
 
@@ -130,8 +130,13 @@
   function decryptPayload(text, password) {
     var env = JSON.parse(text);
     if (env.format !== "LULLU-DIARY-ENCRYPTED" || env.version !== 1) throw new Error(tr("Unsupported backup file.","ഈ backup version പിന്തുണയ്ക്കുന്നില്ല."));
-    return deriveKey(password, decodeB64(env.salt)).then(function (key) {
+    var key;
+    return deriveKey(password, decodeB64(env.salt)).then(function (k) {
+      key = k;
       return crypto.subtle.decrypt({name:"AES-GCM",iv:decodeB64(env.iv)},key,decodeB64(env.data));
+    }, function (e) { throw e; }).catch(function (e) {
+      if (e && e.name === "OperationError") throw new Error(tr("Wrong LULLU Backup Password, or the backup is damaged. Your data on this phone was not changed.","LULLU Backup Password തെറ്റാണ്, അല്ലെങ്കിൽ backup കേടായി. ഈ ഫോണിലെ data മാറ്റിയിട്ടില്ല."));
+      throw e;
     }).then(function (plain) {
       var data = JSON.parse(new TextDecoder().decode(plain));
       if (data.format !== "LULLU-DIARY" || data.version !== 1 || !data.localStorage) throw new Error("Invalid LULLU backup contents.");
@@ -140,23 +145,40 @@
   }
   function restoreLocal(data) {
     return unpack(data.documents || {}).then(function (files) {
+      var previous = {};
+      for (var i = 0; i < localStorage.length; i++) { var pk = localStorage.key(i); if (pk && pk.indexOf("__lulluBackup") !== 0) previous[pk] = localStorage.getItem(pk); }
+      function rollback() {
+        try {
+          Object.keys(localStorage).forEach(function (k) { if (k.indexOf("__lulluBackup") !== 0) localStorage.removeItem(k); });
+          Object.keys(previous).forEach(function (k) { localStorage.setItem(k, previous[k]); });
+        } catch (e) {}
+      }
       restoring = true;
-      try {
-        Object.keys(localStorage).forEach(function (k) { if (k.indexOf("__lulluBackup") !== 0) localStorage.removeItem(k); });
-        Object.keys(data.localStorage).forEach(function (k) { localStorage.setItem(k, data.localStorage[k]); });
-      } catch (e) { restoring = false; throw e; }
+      clearTimeout(dirtyTimer);
+      // 1) Write the documents first in ONE transaction: if it fails nothing changes.
       return new Promise(function (resolve, reject) {
         var r = indexedDB.open(DB_NAME, 1);
         r.onupgradeneeded = function () { if (!r.result.objectStoreNames.contains(STORE_NAME)) r.result.createObjectStore(STORE_NAME); };
-        r.onerror = function () { restoring = false; reject(r.error); };
+        r.onerror = function () { reject(r.error); };
         r.onsuccess = function () {
-          var d = r.result, t = d.transaction(STORE_NAME, "readwrite"), st = t.objectStore(STORE_NAME);
+          var d = r.result, t = d.transaction(STORE_NAME, "readwrite"), st = t.objectStore(STORE_NAME), names = Object.keys(files);
           st.clear();
-          Object.keys(files).forEach(function (k) { st.put(files[k], k); });
-          t.oncomplete = function () { d.close(); restoring = false; resolve(); };
-          t.onerror = function () { d.close(); restoring = false; reject(t.error); };
+          names.forEach(function (k) { st.put(files[k], k); });
+          t.oncomplete = function () {
+            var c = d.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).count();
+            c.onsuccess = function () { d.close(); c.result === names.length ? resolve() : reject(new Error("Document check failed after restore.")); };
+            c.onerror = function () { d.close(); reject(c.error); };
+          };
+          t.onerror = function () { d.close(); reject(t.error); };
+          t.onabort = function () { d.close(); reject(t.error || new Error("Document restore was aborted.")); };
         };
-      });
+      }).then(function () {
+        // 2) Then replace the records; if that fails put the previous records back.
+        try {
+          Object.keys(localStorage).forEach(function (k) { if (k.indexOf("__lulluBackup") !== 0) localStorage.removeItem(k); });
+          Object.keys(data.localStorage).forEach(function (k) { localStorage.setItem(k, data.localStorage[k]); });
+        } catch (e) { rollback(); throw e; }
+      }).then(function () { restoring = false; }, function (e) { restoring = false; throw e; });
     });
   }
   function nativeAvailable() { return !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LulluDriveAuth); }
@@ -171,9 +193,12 @@
   function getToken(fromClick) {
     if (nativeAvailable()) {
       if (nativeToken && Date.now() < nativeTokenExpires - 60000) return Promise.resolve(nativeToken);
-      if (!fromClick) return Promise.reject(new Error(tr("Tap Connect Google Drive to renew access.","Drive access പുതുക്കാൻ Connect Google Drive അമർത്തുക.")));
-      return window.Capacitor.Plugins.LulluDriveAuth.getAccessToken().then(function (r) {
-        nativeToken = r.accessToken; nativeTokenExpires = Date.now() + 50 * 60 * 1000; connected = true; return nativeToken;
+      if (!fromClick && !localStorage.getItem("__lulluBackupConnected")) return Promise.reject(new Error(tr("Tap Connect Google Drive to renew access.","Drive access പുതുക്കാൻ Connect Google Drive അമർത്തുക.")));
+      return window.Capacitor.Plugins.LulluDriveAuth.getAccessToken({silent: !fromClick}).then(function (r) {
+        nativeToken = r.accessToken; nativeTokenExpires = Date.now() + 50 * 60 * 1000; connected = true;
+        localStorage.setItem("__lulluBackupConnected","1"); return nativeToken;
+      }, function (e) {
+        throw new Error(!fromClick ? tr("Tap Connect Google Drive to renew access.","Drive access പുതുക്കാൻ Connect Google Drive അമർത്തുക.") : ((e && e.message) || "Google authorization failed."));
       });
     }
     if (token && Date.now() < tokenExpires - 60000) return Promise.resolve(token);
@@ -207,21 +232,53 @@
         {method:"POST",headers:{"Content-Type":"multipart/related; boundary="+boundary},body:body},access).then(function (r) { return r.json(); });
     });
   }
+  function sha256Hex(text) {
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (h) {
+      return Array.prototype.map.call(new Uint8Array(h), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    });
+  }
   function backup(fromClick) {
-    if (busy || restoring) return Promise.resolve();
-    busy = true; setStatus(tr("Preparing encrypted backup…","Encrypted backup തയ്യാറാക്കുന്നു…"));
+    if (restoring) return Promise.resolve();
+    if (busy) { rerun = true; return Promise.resolve(); }
+    busy = true; rerun = false;
+    var skipped = false;
+    setStatus(tr("Preparing encrypted backup…","Encrypted backup തയ്യാറാക്കുന്നു…"));
     return getStoredKey().then(function (keyInfo) {
       if (!keyInfo) throw new Error(tr("Set your LULLU Backup Password first.","ആദ്യം LULLU Backup Password സജ്ജമാക്കുക."));
-      return getToken(!!fromClick).then(function (access) { return snapshot().then(function (data) {
-        return encryptPayload(data,keyInfo).then(function (encrypted) { return uploadBackup(encrypted,access); });
+      if (!navigator.onLine) { var oe = new Error(tr("No internet.","ഇന്റർനെറ്റ് ഇല്ല.")); oe.offline = true; throw oe; }
+      return getToken(!!fromClick).then(function (access) {
+        // Never let a fresh/empty phone silently overwrite an existing cloud backup.
+        if (localStorage.getItem("__lulluBackupLastAt")) return access;
+        return findBackup(access).then(function (existing) {
+          if (!existing) return access;
+          if (!fromClick) { var ge = new Error(tr("A backup already exists in this Google account. Use Restore Backup, or tap Back Up Now to replace it.","ഈ Google അക്കൗണ്ടിൽ backup ഇതിനകം ഉണ്ട്. Restore ചെയ്യുക, അല്ലെങ്കിൽ മാറ്റിസ്ഥാപിക്കാൻ Back Up Now അമർത്തുക.")); ge.guard = true; throw ge; }
+          if (!confirm(tr("A backup already exists in this Google account. Replace it with this phone's data?","ഈ Google അക്കൗണ്ടിൽ backup ഇതിനകം ഉണ്ട്. ഈ ഫോണിലെ data ഉപയോഗിച്ച് മാറ്റിസ്ഥാപിക്കണോ?"))) { var ce = new Error(tr("Backup cancelled.","Backup റദ്ദാക്കി.")); ce.guard = true; throw ce; }
+          return access;
+        });
+      }).then(function (access) { return snapshot().then(function (data) {
+        var stable = JSON.stringify({l:data.localStorage,d:data.documents});
+        return sha256Hex(stable).then(function (hash) {
+          if (!fromClick && hash === localStorage.getItem("__lulluBackupLastHash") && !localStorage.getItem("__lulluBackupPending")) { skipped = true; return null; }
+          return encryptPayload(data,keyInfo).then(function (encrypted) { return uploadBackup(encrypted,access); }).then(function () {
+            localStorage.setItem("__lulluBackupLastHash", hash);
+          });
+        });
       }); });
     }).then(function () {
+      if (skipped) { setStatus(lastBackup ? tr("Backup up to date: ","Backup പുതിയതാണ്: ")+new Date(lastBackup).toLocaleString() : ""); return; }
       lastBackup = new Date().toISOString(); localStorage.setItem("__lulluBackupLastAt",lastBackup);
+      localStorage.removeItem("__lulluBackupPending");
       setStatus(tr("Backup complete: ","Backup പൂർത്തിയായി: ")+new Date(lastBackup).toLocaleString());
     }).catch(function (e) {
-      setStatus(tr("Backup not completed: ","Backup പൂർത്തിയായില്ല: ")+e.message);
-      if (!fromClick) { /* Keep local data safe; retry next open/online event. */ }
-    }).finally(function () { busy = false; });
+      // Local data is never touched by a failed backup. Remember that a backup is still owed.
+      if (e && (e.offline || e instanceof TypeError || !navigator.onLine)) {
+        localStorage.setItem("__lulluBackupPending","1");
+        setStatus(tr("Backup pending – will retry when internet returns.","Backup കാത്തിരിക്കുന്നു – ഇന്റർനെറ്റ് വരുമ്പോൾ വീണ്ടും ശ്രമിക്കും."));
+      } else {
+        if (!e.guard && /password|Connect Google Drive|Drive access/i.test(e.message) === false) localStorage.setItem("__lulluBackupPending","1");
+        setStatus(tr("Backup not completed: ","Backup പൂർത്തിയായില്ല: ")+e.message);
+      }
+    }).then(function () { busy = false; if (rerun) { rerun = false; scheduleBackup(); } });
   }
   function restore(fromClick) {
     if (busy) return;
@@ -240,6 +297,7 @@
         return Promise.all([keySet("cryptoKey",result.key),keySet("salt",result.salt)]);
       });
     }).then(function () {
+      localStorage.setItem("__lulluBackupLastAt", new Date().toISOString());
       setStatus(tr("Restore complete. Reloading the diary…","Restore പൂർത്തിയായി. Diary വീണ്ടും തുറക്കുന്നു…"));
       setTimeout(function () { location.reload(); },800);
     }).catch(function (e) { setStatus(tr("Restore failed: ","Restore പരാജയപ്പെട്ടു: ")+e.message); })
@@ -295,6 +353,17 @@
     proto.setItem=function(k,v){var r=oldSet.call(this,k,v);if(this===localStorage && String(k).indexOf("__lulluBackup")!==0)scheduleBackup();return r;};
     proto.removeItem=function(k){var r=oldRemove.call(this,k);if(this===localStorage)scheduleBackup();return r;};
     proto.clear=function(){var r=oldClear.call(this);if(this===localStorage)scheduleBackup();return r;};
+  } catch(e) {}
+  try {
+    var os = IDBObjectStore.prototype;
+    ["put","add","delete","clear"].forEach(function (m) {
+      var orig = os[m];
+      os[m] = function () {
+        var res = orig.apply(this, arguments);
+        try { var tx = this.transaction; if (tx && tx.db && tx.db.name === DB_NAME) tx.addEventListener("complete", scheduleBackup); } catch (e) {}
+        return res;
+      };
+    });
   } catch(e) {}
   window.addEventListener("online",function(){backup(false);});
   document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")backup(false);});

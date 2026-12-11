@@ -7422,9 +7422,7 @@ window.__pauseAlarmSound = function () {
     const title = (ml ? "ചെലവുകൾ" : "My Expenses") + " " + month;
     const html = '<!doctype html><html><head><meta charset="utf-8"></head><body><table border="1">' +
       '<tr><th colspan="6">LULLU DIARY - ' + esc(title) + '</th></tr><tr>' +
-      head.map(h => "<th>" + esc(h) + "</th>").join("") + "</tr>" + body + "</table>
-<script src="./lullu-drive-backup.js"></script>
-</body></html>";
+      head.map(h => "<th>" + esc(h) + "</th>").join("") + "</tr>" + body + "</table></body></html>";
     return { blob: new Blob(["\ufeff" + html], { type: "application/vnd.ms-excel;charset=utf-8" }), name: "my-expenses-" + month + ".xls" };
   }
   function expDownloadFile(made) {
@@ -9675,18 +9673,17 @@ ${docs.length ? `<table><thead><tr>${H.map(h => `<th>${h}</th>`).join("")}</tr><
     try {
       const made = await makeReportPdfBlob();
       const file = new File([made.blob], made.name, { type: 'application/pdf' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      // Try the phone share sheet first: WhatsApp appears there with the PDF already attached.
+      if (navigator.share) {
         try { await navigator.share({ files: [file], title: reportTitle() }); return; }
         catch (e) { if (e && e.name === 'AbortError') return; }
       }
-      // Fallback: save the PDF, then open WhatsApp so it can be attached.
+      // Fallback: save the PDF, then open WhatsApp directly (no message box in between).
       const url = URL.createObjectURL(made.blob);
       const a = document.createElement('a'); a.href = url; a.download = made.name;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      const msg = ml ? 'PDF ഫോണിൽ സേവ് ചെയ്തു. WhatsApp-ൽ അറ്റാച്ച് ചെയ്ത് അയയ്ക്കുക.' : 'The PDF was saved to your phone. Open WhatsApp and attach it to send.';
-      alert(msg);
-      window.open('https://wa.me/', '_blank', 'noopener,noreferrer');
+      setTimeout(function () { window.location.href = 'https://wa.me/'; }, 1200);
     } catch (e) {
       alert(ml ? 'PDF തയ്യാറാക്കാനായില്ല. ഇന്റർനെറ്റ് പരിശോധിക്കുക.' : 'Could not prepare the PDF. Check the internet connection and try again.');
     } finally {
@@ -11497,6 +11494,7 @@ button[id*="save" i]:hover,
   font-size: 10px !important; font-weight: 800 !important; line-height: 1.2 !important;
 }
 </style>
+<script src="./lullu-drive-backup.js"></script>
 </body>
 </html>
 <style id="fixed-gold-main-icon-labels">
