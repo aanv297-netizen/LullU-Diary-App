@@ -8921,7 +8921,7 @@ window.__pauseAlarmSound = function () {
         return;
       }
       rec = new SR();
-      rec.lang = q("vLang").value; rec.continuous = true; rec.interimResults = true;
+      rec.lang = q("vLang").value; rec.continuous = !/iPad|iPhone|iPod/.test(navigator.userAgent); rec.interimResults = true;
       const base = q("vText").value ? q("vText").value.trim() + " " : "";
       finalText = base;
       rec.onresult = e => {
@@ -8933,6 +8933,7 @@ window.__pauseAlarmSound = function () {
         q("vText").value = finalText + interim; refresh(false);
       };
       rec.onerror = e => {
+        listening = false; q("vMic").textContent = "🎤 Start speaking"; q("vMic").style.background = "#16a34a";
         status(e.error === "not-allowed" || e.error === "service-not-allowed" ? vT("Allow the microphone.", "മൈക്ക് അനുമതി നൽകുക (Allow microphone).") :
           e.error === "no-speech" ? vT("No sound heard. Try again.", "ശബ്ദം കേട്ടില്ല, വീണ്ടും ശ്രമിക്കുക.") : vT("Error: ", "പിശക്: ") + e.error);
       };
@@ -11494,7 +11495,7 @@ button[id*="save" i]:hover,
   font-size: 10px !important; font-weight: 800 !important; line-height: 1.2 !important;
 }
 </style>
-<script src="./lullu-drive-backup.js"></script>
+<script src="./www/lullu-drive-backup.js"></script>
 </body>
 </html>
 <style id="fixed-gold-main-icon-labels">
