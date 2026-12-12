@@ -23,6 +23,12 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="theme-color" content="#6d1d38">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LULLU DIARY">
 <title>LULLU DIARY</title>
 <style>
   :root {
@@ -11494,6 +11500,16 @@ button[id*="save" i]:hover,
   font-size: 10px !important; font-weight: 800 !important; line-height: 1.2 !important;
 }
 </style>
+<script>
+/* Web/PWA only: save the app for offline use. Skipped inside the Android app (Capacitor) and on localhost. */
+(function () {
+  try {
+    if (window.Capacitor || !("serviceWorker" in navigator)) return;
+    if (location.protocol !== "https:" || location.hostname === "localhost") return;
+    window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); });
+  } catch (e) {}
+})();
+</script>
 <script src="./www/lullu-drive-backup.js"></script>
 </body>
 </html>
