@@ -208,14 +208,38 @@
       });
     }
     if (token && Date.now() < tokenExpires - 60000) return Promise.resolve(token);
-    if (!fromClick) return Promise.reject(new Error(tr("Tap Connect Google Drive to renew access.","Drive access പുതുക്കാൻ Connect Google Drive അമർത്തുക.")));
+    var renewMsg = tr("Tap Connect Google Drive to renew access.","Drive access പുതുക്കാൻ Connect Google Drive അമർത്തുക.");
+    if (!fromClick) {
+      // Web/PWA: a token lasts ~1 hour and can only be renewed from a user tap. Remember that a backup is owed
+      // and renew automatically on the next tap anywhere in the app (no extra button press needed).
+      if (localStorage.getItem("__lulluBackupConnected")) armGestureRenew();
+      return Promise.reject(new Error(renewMsg));
+    }
+    return webToken(localStorage.getItem("__lulluBackupConnected") ? "" : "consent");
+  }
+  function webToken(prompt) {
     return withTimeout(loadGis().then(function () { return new Promise(function (resolve, reject) {
       gisClient = google.accounts.oauth2.initTokenClient({client_id:WEB_CLIENT_ID,scope:DRIVE_SCOPE,callback:function (r) {
-        if (r && r.access_token) { token = r.access_token; tokenExpires = Date.now() + Number(r.expires_in || 3600) * 1000; connected = true; resolve(token); }
+        if (r && r.access_token) { token = r.access_token; tokenExpires = Date.now() + Number(r.expires_in || 3600) * 1000; connected = true; localStorage.setItem("__lulluBackupConnected","1"); resolve(token); }
         else reject(new Error((r && r.error_description) || "Google authorization failed."));
       },error_callback:function (e) { reject(new Error(e.message || "Google authorization cancelled.")); }});
-      gisClient.requestAccessToken({prompt:"consent"});
+      gisClient.requestAccessToken({prompt:prompt});
     }); }), 90000, tr("Google sign-in did not respond. Try Connect Google Drive again.","Google sign-in പ്രതികരിച്ചില്ല. Connect Google Drive വീണ്ടും അമർത്തുക."));
+  }
+  var gestureArmed = false;
+  function armGestureRenew() {
+    if (gestureArmed || nativeAvailable()) return;
+    gestureArmed = true;
+    loadGis().catch(function () {}); // make sure the library is ready before the tap
+    var types = ["pointerup", "touchend", "click"];
+    function onTap() {
+      types.forEach(function (t) { document.removeEventListener(t, onTap, true); });
+      gestureArmed = false;
+      if (!(window.google && google.accounts && google.accounts.oauth2)) return; // library not ready; try again on the next backup
+      // Called inside the tap so the browser allows Google's small sign-in window. No consent screen: it was granted before.
+      webToken("").then(function () { backup(false); }).catch(function () {});
+    }
+    types.forEach(function (t) { document.addEventListener(t, onTap, true); });
   }
   function driveFetch(url, options, access) {
     options = options || {}; options.headers = Object.assign({}, options.headers || {}, {Authorization:"Bearer "+access});
