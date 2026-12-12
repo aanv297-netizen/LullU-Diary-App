@@ -1574,8 +1574,8 @@ Eggs 75.00
 2 x Milk 28.00"></textarea>
       <div class="actions">
         <button class="btn" id="parse" type="button" hidden style="display:none !important">Apply</button>
-        <button class="btn secondary" id="clear" type="button">Clear</button>
-        <button class="btn green" id="billEnterBtn" type="button">ENTER</button>
+        <button class="btn secondary" id="clear" type="button" style="min-height:54px;min-width:120px;font-size:17px;padding:12px 22px;">Clear</button>
+        <button class="btn green" id="billEnterBtn" type="button" style="min-height:54px;min-width:200px;font-size:20px;font-weight:800;padding:12px 40px;">ENTER</button>
         <button class="btn danger" id="clearDraftBtn" type="button">Clear Draft</button>
       </div>
 
@@ -2559,7 +2559,7 @@ Eggs 75.00
       attachBillHint: "വാട്സ്ആപ്പ് മെസ്സേജ് പോലെ സാധനങ്ങളുടെ പേരും തുകയും വായിച്ചെടുക്കുന്നു.",
       readingAttachment: "അറ്റാച്ച് ചെയ്ത ബിൽ വായിക്കുന്നു...",
       attachmentLoadedText: "ഫയലിലെ വിവരങ്ങൾ വാട്സ്ആപ്പ് ബോക്സിലേക്ക് മാറ്റിയിട്ടുണ്ട്.",
-      attachmentLoadedImage: "ബിൽ വായിച്ചു. സാധനങ്ങളുടെ പട്ടിക കാണാൻ Apply അമർത്തുക.",
+      attachmentLoadedImage: "ബിൽ വായിച്ചു. സാധനങ്ങളുടെ പട്ടിക താഴെ കാണാം.",
       clearBtn: "മായ്ക്കുക",
       sec2Title: "2. സാധനങ്ങൾ പരിശോധിച്ച് തിരുത്തുക",
       thItem: "സാധനത്തിന്റെ പേര്",
@@ -2910,7 +2910,25 @@ Eggs 75.00
     if ($("sec4Title")) $("sec4Title").textContent = t.sec4Title;
     if ($("unpaidSecHeading")) $("unpaidSecHeading").textContent = lang === "ml" ? "അടയ്ക്കാനുള്ള ബില്ലുകൾ (Unpaid Bills)" : "Unpaid Bills";
     if ($("paidSecHeading")) $("paidSecHeading").textContent = lang === "ml" ? "അടച്ച ബില്ലുകൾ (Paid Bills)" : "Paid Bills";
-    function payTotalAmountAcrossBills() {
+    function askFullOrPart(onPick) {
+    const ml = lang === "ml";
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;";
+    const box = document.createElement("div");
+    box.style.cssText = "background:#fffdfb;border-radius:16px;padding:18px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.3);";
+    box.innerHTML = `<strong style="font-size:16px;color:var(--primary-dark);">${ml ? "എത്ര തുക അടയ്ക്കുന്നു?" : "How much is paid?"}</strong>`;
+    [["full", ml ? "മുഴുവൻ ബാക്കി" : "Full balance"], ["part", ml ? "ഭാഗികമായി" : "Some amount"], ["cancel", ml ? "റദ്ദാക്കുക" : "Cancel"]].forEach(([k, label]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn secondary"; b.textContent = label;
+      b.style.cssText = "width:100%;margin-top:10px;justify-content:center;";
+      b.onclick = () => { ov.remove(); if (k !== "cancel") onPick(k); };
+      box.appendChild(b);
+    });
+    ov.appendChild(box);
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    document.body.appendChild(ov);
+  }
+  function payTotalAmountAcrossBills() {
     const unpaidBills = Array.isArray(bills) ? bills.filter(b => !b.paid && Number(b.total || 0) > 0) : [];
     const total = unpaidBills.reduce((sum, b) => sum + Number(b.total || 0), 0);
     const shopForPay = unpaidBills.length ? unpaidBills[0].shop : currentStoreName();
@@ -2921,9 +2939,15 @@ Eggs 75.00
     }
     // Pick GPay or Cash. GPay opens straight away, inside the same tap, so the phone allows it.
     pickFn(pm => {
-      if (pm === "gpay") launchGPay(shopForPay, total, "Full unpaid balance");
-      if (unpaidBills.length) { payTotalWithMethod(pm, true); return; }
-      if (pm !== "gpay") alert(lang === "ml" ? "അടയ്ക്കാൻ ബാക്കി തുക ഒന്നും ഇല്ല." : "No unpaid balance remaining.");
+      if (!unpaidBills.length) { alert(lang === "ml" ? "അടയ്ക്കാൻ ബാക്കി തുക ഒന്നും ഇല്ല." : "No unpaid balance remaining."); return; }
+      askFullOrPart(choice => {
+        if (choice === "full") {
+          if (pm === "gpay") launchGPay(shopForPay, total, "Full unpaid balance");
+          payTotalWithMethod(pm, true);
+        } else {
+          payTotalWithMethod(pm, false);
+        }
+      });
     });
   }
   function payTotalWithMethod(pm, useFullBalance) {
@@ -3095,6 +3119,43 @@ Eggs 75.00
     if (/\d{8,}/.test(s)) return true;                                    // phone number
     return false;
   }
+  function cleanBillName(name) {
+    // Remove row numbers, prices, quantity/unit codes that OCR mixed into the item name
+    let n = String(name || "")
+      .replace(/^\d+\s+/, "")
+      .replace(/\s(XKG|XKk6|XPcs|XPCS|Pcs|PCS|XKg|feo|g09|ax)\b.*$/i, "")
+      .replace(/[\d.,:&|]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if ((n.match(/[\p{L}]{3,}/gu) || []).length === 0) return "";
+    return n;
+  }
+  const NAME_MAP_KEY = "luluDiary_nameMap_v1";
+  // Names are remembered by price (p:xx.xx) and by OCR text. Known prices from this shop are pre-filled.
+  const NAME_SEED = { "p:102.51": "SUGAR", "p:58.80": "ONION", "p:88.44": "JOKER 1ST", "p:45.00": "MM POUCH CURD 400G", "p:67.00": "EGG" };
+  function loadNameMap() { let m = {}; try { m = JSON.parse(localStorage.getItem(NAME_MAP_KEY) || "{}"); } catch (e) {} return Object.assign({}, NAME_SEED, m); }
+  function learnName(ocr, name, price) {
+    if (!name) return;
+    const m = loadNameMap();
+    if (ocr) m[String(ocr).toLowerCase()] = name;
+    if (Number(price) > 0) m["p:" + Number(price).toFixed(2)] = name;
+    try { localStorage.setItem(NAME_MAP_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function dedupeBillItems(list) {
+    const seen = new Set();
+    const kept = list.filter((it, i) => {
+      // A name-only line (e.g. "JOKER") directly followed by a line with numbers is an OCR split of the same item; drop the name-only line
+      const nameOnly = /^[A-Za-z][A-Za-z ]*$/.test(String(it.name).trim());
+      const next = list[i + 1];
+      if (nameOnly && next && /\d/.test(String(next.name))) return false;
+      const k = String(it.name).toLowerCase().replace(/\s+/g, " ");
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    const map = loadNameMap();
+    return kept.map(it => ({ ...it, ocr: it.name, name: map["p:" + Number(it.price).toFixed(2)] || map[String(it.name).toLowerCase()] || it.name }));
+  }
   function parseLine(line) {
     let s = String(line || "").trim();
     // Remove the WhatsApp copy prefix, e.g. "[12/07/2026, 6:30 PM] Ramesh: "
@@ -3108,7 +3169,14 @@ Eggs 75.00
       .replace(/\s+\d+(?:\.\d+)?\s*(?:kg|g|ltr|l|pcs|nos|no|x|×|\*|Rs\.?|INR)?\s*$/i, "")
       .replace(/[\s:=\-–]+$/, "").trim();
     if (!name || !/\p{L}/u.test(name)) return null;
+    // Bill photos: skip header, invoice number, date/time, tax and summary lines
+    if (/\b(counter|invoice|inv|date|time|am|pm|party|description|hsn|mrp|gst|cgst|sgst|igst|balance|bill|cash|net|saved|taxable|served|print|scan|fssai|gstin|qty|rate|amount|dr|cr|old|received|page|tal|rafeeque|pan|served)\b/i.test(name)) return null;
+    if (/\d{2,}:\d/.test(name) || /\d{4,}/.test(name)) return null;
     if (/^(total|subtotal|gst|vat|tax|discount|date|invoice|bill\s*no|ആകെ)/i.test(name)) return null;
+    // Bill photos: whole-number amounts of 1000 or more are usually invoice, balance or OCR noise
+    if (!/\./.test(m[2]) && Number(m[2]) >= 1000) return null;
+    // Keep only lines that still look like a product name
+    if ((name.match(/[\p{L}]{3,}/gu) || []).length === 0) return null;
     return { name, qty: 1, price: Number(m[2]) };
   }
 
@@ -3169,9 +3237,17 @@ Eggs 75.00
       const q = Number(it.qty) || 0;
       const p = Number(it.price) || 0;
       const redraw = () => renderPreview(!$("previewCard").hidden);
-      name.appendChild(cellInput("text", it.name, "100%", null, v => { it.name = v.trim() || it.name; redraw(); }));
+      name.appendChild(cellInput("text", it.name, "100%", null, v => { it.name = v.trim() || it.name; if (it.name) learnName(it.ocr, it.name, it.price); redraw(); }));
       qty.appendChild(cellInput("number", q, "70px", "0.25", v => { it.qty = Number(v) || 0; redraw(); }));
       qty.className = "num";
+      const unitSel = document.createElement("select");
+      unitSel.style.cssText = "margin-left:6px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:15px;";
+      [["pcs", "Piece"], ["packet", "Packet"], ["kg", "Kg"], ["g", "Gram"], ["L", "Litre"]].forEach(([v, label]) => {
+        const o = document.createElement("option"); o.value = v; o.textContent = label; unitSel.appendChild(o);
+      });
+      unitSel.value = it.unit || "pcs";
+      unitSel.onchange = () => { it.unit = unitSel.value; };
+      qty.appendChild(unitSel);
       price.appendChild(cellInput("number", p, "90px", "0.01", v => { it.price = Number(v) || 0; redraw(); }));
       const delBtn = document.createElement("button");
       delBtn.type = "button"; delBtn.className = "btn secondary sm"; delBtn.textContent = "✕";
@@ -3206,6 +3282,7 @@ Eggs 75.00
       tInp.id = "previewTotalInput";
       tInp.type = "number"; tInp.step = "0.01"; tInp.min = "0";
       tInp.value = sumNow.toFixed(2);
+      if (billNetAmount != null && billNetAmount > 0) { tInp.value = billNetAmount.toFixed(2); tInp.dataset.edited = "1"; }
       tInp.style.cssText = "width:140px;text-align:right;font-weight:800;font-size:17px;margin-left:6px;";
       tInp.addEventListener("input", () => { tInp.dataset.edited = "1"; });
       total.append(lbl, tInp);
@@ -3255,6 +3332,9 @@ Eggs 75.00
   }
 
   // ---- Read a bill photo automatically (runs in the browser; needs internet the first time) ----
+  let lastBillText = "";
+  let billNetAmount = null;
+  let billOnlyPending = null;
   let tesseractReady = null;
   function loadTesseract() {
     if (window.Tesseract) return Promise.resolve(window.Tesseract);
@@ -3268,6 +3348,38 @@ Eggs 75.00
       });
     }
     return tesseractReady;
+  }
+  // Separate editor card: shows the bill amount, lets you change it, then Save or Cancel
+  function showBillAmountEditor(amount) {
+    const ml = lang === "ml";
+    let box = document.getElementById("billAmtEditor");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "billAmtEditor";
+      box.style.cssText = "margin-top:10px;padding:12px;border:1px solid #e5d3b3;border-radius:12px;background:#fffdfb;display:flex;flex-wrap:wrap;gap:8px;align-items:center;";
+      $("attachmentPreviewWrap").insertAdjacentElement("afterend", box);
+    }
+    box.innerHTML = "";
+    const lbl = document.createElement("strong");
+    lbl.textContent = ml ? "ബിൽ തുക:" : "Bill amount:";
+    const inp = document.createElement("input");
+    inp.type = "number"; inp.step = "1"; inp.min = "1"; inp.value = String(amount);
+    inp.style.cssText = "width:140px;padding:8px;font-size:18px;font-weight:800;";
+    const save = document.createElement("button");
+    save.type = "button"; save.className = "btn green"; save.textContent = ml ? "സേവ്" : "Save";
+    const cancel = document.createElement("button");
+    cancel.type = "button"; cancel.className = "btn secondary"; cancel.textContent = ml ? "റദ്ദാക്കുക" : "Cancel";
+    save.onclick = () => {
+      const v = Math.floor(Number(inp.value));
+      if (!(v > 0)) { alert(ml ? "ശരിയായ തുക നൽകുക." : "Enter a valid amount."); return; }
+      billOnlyPending = null;
+      draft = [{ name: "Bill amount", qty: 1, price: v }];
+      box.remove();
+      const def = ordStoreName();
+      finishSaveBill(def || (ml ? "കട" : "No store"));
+    };
+    cancel.onclick = () => { billOnlyPending = null; box.remove(); };
+    box.append(lbl, inp, save, cancel);
   }
   async function readBillImage(file) {
     const statusEl = $("attachmentStatus");
@@ -3285,17 +3397,26 @@ Eggs 75.00
         return;
       }
       lastBillText = text;
+      const netMatch = text.match(/net\s*amount[^0-9]{0,40}(\d[\d,]*[.,]\d{2})/i);
+      // Bill total = Net Amount with the paise removed (shop round-off: 361.75 becomes 361)
+      billNetAmount = netMatch ? Math.floor(Number(netMatch[1].replace(/,/g, "."))) : null;
       const raw = $("raw");
-      raw.value = raw.value.trim() ? raw.value.trim() + "\n" + text : text;
+      // Keep only item rows: numbered rows (1, 2, 3 ...) or rows with a unit such as XKG / Pcs
+      const numbered = text.split(/\r?\n/).filter(l => /^\s*\d{1,2}\s/.test(l) || /\b(X\s?KG|XPCS|PCS|KG)\b/i.test(l)).join("\n");
+      if (billNetAmount == null) {
+        billOnlyPending = null;
+        if (statusEl) statusEl.textContent = ml ? "ബിൽ തുക വായിക്കാനായില്ല. വ്യക്തമായ ഫോട്ടോ എടുക്കുക." : "Could not read the bill amount. Try a clearer photo.";
+        return;
+      }
+      // Only the bill amount is saved: press ENTER and the bill is saved with the photo attached
+      billOnlyPending = [{ name: "Bill amount", qty: 1, price: billNetAmount }];
       draft = [];
-      renderPreview();
-      if (statusEl) statusEl.textContent = ml
-        ? "ബിൽ വായിച്ചു. സാധനങ്ങളുടെ പട്ടിക കാണാൻ Apply അമർത്തുക."
-        : "Bill read. Press Apply to review all items.";
+      showBillAmountEditor(billNetAmount);
+      if (statusEl) statusEl.textContent = ml ? "ബിൽ തുക വായിച്ചു. തുക മാറ്റി Save അമർത്തുക." : "Bill amount read. Edit the amount and press Save.";
     } catch (err) {
-      if (statusEl) statusEl.textContent = ml
-        ? "ബിൽ വായിക്കാൻ ഇന്റർനെറ്റ് ആവശ്യമാണ്. ഇന്റർനെറ്റ് ഉണ്ടെന്ന് ഉറപ്പാക്കി വീണ്ടും ശ്രമിക്കുക."
-        : "Reading the bill needs internet. Check your connection and try again.";
+      console.error("Bill read error:", err);
+      const reason = (err && err.message) ? err.message : String(err);
+      if (statusEl) statusEl.textContent = (ml ? "ബിൽ വായിക്കാനായില്ല: " : "Bill read failed: ") + reason;
     }
   }
 
@@ -3320,7 +3441,15 @@ Eggs 75.00
         const reader = new FileReader();
         reader.onload = () => {
           if (thumb) {
-            thumb.src = reader.result;
+            const im = new Image();
+            im.onload = () => {
+              const sc = Math.min(1, 900 / im.width);
+              const cv = document.createElement("canvas");
+              cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc);
+              cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+              thumb.src = cv.toDataURL("image/jpeg", 0.8);
+            };
+            im.src = reader.result;
             thumb.style.display = "inline-block";
           }
         };
@@ -3370,13 +3499,24 @@ Eggs 75.00
       amountAlarm: amtAlarmVal > 0 ? amtAlarmVal : 0,
       amountAlarmEnabled: amtAlarmVal > 0 ? amtAlarmOn : false,
       items,
+      photo: (function () { const t = $("attachmentThumb"); return (t && t.style.display !== "none" && t.getAttribute("src")) || ""; })(),
       total: previewTotalFinal(items)
     };
+    try {
+      items.forEach(it => { if (it.name && !allItems().some(n => n.toLowerCase() === String(it.name).toLowerCase())) customItems.push(it.name); });
+      localStorage.setItem(ITEMS_KEY, JSON.stringify(customItems));
+    } catch (e) {}
     const changeLines = priceChangeLines(items);
     bills.unshift(bill);
     if (!persistBills()) { bills.shift(); return false; }
     $("raw").value = "";
     $("shop").value = "";
+    // Clear the attached bill photo after saving
+    if ($("attachmentPreviewWrap")) $("attachmentPreviewWrap").hidden = true;
+    if ($("attachmentThumb")) { $("attachmentThumb").removeAttribute("src"); $("attachmentThumb").style.display = "none"; }
+    if ($("attachmentFileName")) $("attachmentFileName").textContent = "";
+    if ($("attachmentStatus")) $("attachmentStatus").textContent = "";
+    lastBillText = ""; billNetAmount = null;
     if ($("billAmountAlarm")) $("billAmountAlarm").value = "";
     draft = [];
     renderPreview();
@@ -3663,6 +3803,17 @@ Eggs 75.00
     close.onclick = () => overlay.remove();
     overlay.addEventListener("click", e => { if (e.target === overlay) overlay.remove(); });
     panel.append(heading, meta, amount, list, close);
+
+    // Show the attached bill photo, if it is still kept for this bill
+    const invBill = (Array.isArray(bills) ? bills : []).find(b => b && String(b.id) === String(item.billId));
+    const invPhoto = (invBill && invBill.photo) || item.photo || "";
+    if (invPhoto) {
+      const im = document.createElement("img");
+      im.src = invPhoto; im.alt = "Bill";
+      im.style.cssText = "display:block;width:100%;max-width:300px;border-radius:10px;margin:0 0 12px;border:1px solid #e5d3b3;cursor:pointer;";
+      im.onclick = () => { im.style.maxWidth = im.style.maxWidth === "100%" ? "300px" : "100%"; };
+      panel.insertBefore(im, amount.nextSibling);
+    }
     overlay.append(panel);
     document.body.append(overlay);
   }
@@ -3725,6 +3876,18 @@ Eggs 75.00
   function renderBills() {
     try { bills = JSON.parse(localStorage.getItem(LULU_MASTER.storageKey) || "[]"); } catch (e) {}
     enforceLuluBrandLock();
+    // Remove the photo of a paid bill 30 days after it was paid (the bill amount and details are kept)
+    (function clearOldBillPhotos() {
+      const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
+      let changed = false;
+      (Array.isArray(bills) ? bills : []).forEach(b => {
+        if (b && b.paid && b.photo && b.paidDate) {
+          const t = new Date(b.paidDate + "T00:00:00").getTime();
+          if (t && t < cutoff) { delete b.photo; changed = true; }
+        }
+      });
+      if (changed) { try { localStorage.setItem(LULU_MASTER.storageKey, JSON.stringify(bills)); } catch (e) {} }
+    })();
     const t = i18n[lang];
     let periodBills = getPeriodBills();
 
@@ -3936,7 +4099,21 @@ Eggs 75.00
         details.open = !details.open;
         if (details.open) details.scrollIntoView({ behavior: "auto", block: "nearest" });
       };
-      div.append(top, details);
+      if (b.photo) {
+        const im = document.createElement("img");
+        im.src = b.photo; im.alt = "Bill";
+        im.style.cssText = "display:block;width:110px;max-width:100%;border-radius:8px;margin-top:10px;cursor:pointer;border:1px solid #e5d3b3;";
+        im.onclick = () => { im.style.width = im.style.width === "100%" ? "110px" : "100%"; };
+        const pd = document.createElement("details");
+        pd.style.marginTop = "10px";
+        const ps = document.createElement("summary");
+        ps.textContent = lang === "ml" ? "ബിൽ ഫോട്ടോ കാണുക" : "View bill photo";
+        im.style.marginTop = "8px";
+        pd.append(ps, im);
+        div.append(top, pd, details);
+      } else {
+        div.append(top, details);
+      }
       return div;
     }
 
@@ -4520,6 +4697,9 @@ window.__pauseAlarmSound = function () {
 
     if (topBanner && topList) {
       topBanner.hidden = false;
+      // Show the alarm message for 6 seconds, then let it disappear by itself
+      clearTimeout(window.__topAlarmHideT);
+      window.__topAlarmHideT = setTimeout(() => { topBanner.hidden = true; if (topList) topList.innerHTML = ""; }, 6000);
       if (topTitle) topTitle.textContent = activeTitleTxt;
       topList.innerHTML = itemsHtml;
     }
@@ -5892,7 +6072,7 @@ window.__pauseAlarmSound = function () {
   };
 
   // ---- Order request to store ----
-  const ITEMS = ["Tooth paste", "Soap", "Washing powder", "Milk", "Egg", "Bread", "Achar", "Nendrapazam", "Robust", "Boost Pack", "Kalkandam", "Onion", "Pachari", "Uluva", "Velluthuli", "Cheeruli", "Inji", "Mulak", "Custard", "Bun", "Dairy Milk", "Cashew", "Podi", "Beetroot", "Kadala", "Payam", "Ice Cream", "Pappadam Salamath", "Sambhar Kashnam", "Cake", "Chicken", "Boost", "Stapler", "Tape", "Tomato", "Curd", "Cucumber", "Chappu Pothina", "Biriyani Masala", "Ghee Rice", "Lemon", "RKG", "Puttu Podi", "Sharkara", "Ragi", "Milk Made", "Carrot", "Payar", "Cherupayar", "Smooth", "Mithayi", "Sugra", "Pazham Rob", "Masala Kadala", "Joker", "Oil Sun", "Kura Choka", "Hide & Seek", "Aripodi", "CV", "Mysore", "Chapp", "Uzunnh", "Srav", "Balloon", "Corn", "Capsicum", "Dark Lemon", "Mandi Masala", "Salt", "Vinegar", "Whipping Cream", "Sabeena Powder", "Toothbrush", "Maida", "Noorjahan", "Cheriya Payam", "Vendakka", "Cheera", "Kumbalanga", "Chena", "Unakka Meen", "Puli", "Lay's", "Sambaram", "Padavalanga", "Mathanga", "Vellarikka", "Pavakka", "Kathirikka", "Muringakka", "Kovakka", "Cabbage", "Cauliflower", "Potato", "Green Chilli", "Drumstick Leaves", "Vanpayar", "Thuvara Parippu", "Masoor Dal", "Uzhunnu", "Matta Rice", "Unakka Chemmeen", "Unakka Mathi", "Unakka Ayala", "Meen Podi", "Unakka Mulaku", "Coconut", "Coconut Oil", "Sunflower Oil", "Mustard", "Jeerakam", "Perinjeerakam", "Manjal Podi", "Mulaku Podi", "Malli Podi", "Sambar Podi", "Curry Leaves", "Pappadam", "Aval", "Rava", "Semiya", "Appalam", "Mixture", "Banana Chips"];
+  const ITEMS = ["Tooth paste", "Soap", "Washing powder", "Milk", "Egg", "Bread", "Achar", "Nendrapazham", "Robusta", "Boost Pack", "Kalkandam", "Onion", "Pachari", "Uluva", "Velluthuli", "Cheeruli", "Inji", "Mulak", "Custard", "Bun", "Dairy Milk", "Cashew", "Podi", "Beetroot", "Kadala", "Payam", "Ice Cream", "Pappadam Salamath", "Sambhar Kashnam", "Cake", "Chicken", "Boost", "Stapler", "Tape", "Tomato", "Curd", "Cucumber", "Chappu Pothina", "Biriyani Masala", "Ghee Rice", "Lemon", "RKG", "Puttu Podi", "Sharkara", "Ragi", "Milk Made", "Carrot", "Payar", "Cherupayar", "Smooth", "Mithayi", "Sugra", "Pazham Rob", "Masala Kadala", "Joker", "Oil Sun", "Kura Choka", "Hide & Seek", "Aripodi", "CV", "Mysore", "Chapp", "Uzunnh", "Srav", "Balloon", "Corn", "Capsicum", "Dark Lemon", "Mandi Masala", "Salt", "Vinegar", "Whipping Cream", "Sabeena Powder", "Toothbrush", "Maida", "Noorjahan", "Cheriya Payam", "Vendakka", "Cheera", "Kumbalanga", "Chena", "Unakka Meen", "Puli", "Lay's", "Sambaram", "Padavalanga", "Mathanga", "Vellarikka", "Pavakka", "Kathirikka", "Muringakka", "Kovakka", "Cabbage", "Cauliflower", "Potato", "Green Chilli", "Drumstick Leaves", "Vanpayar", "Thuvara Parippu", "Masoor Dal", "Uzhunnu", "Matta Rice", "Unakka Chemmeen", "Unakka Mathi", "Unakka Ayala", "Meen Podi", "Unakka Mulaku", "Coconut", "Coconut Oil", "Sunflower Oil", "Mustard", "Jeerakam", "Perinjeerakam", "Manjal Podi", "Mulaku Podi", "Malli Podi", "Sambar Podi", "Curry Leaves", "Pappadam", "Aval", "Rava", "Semiya", "Appalam", "Mixture", "Banana Chips", "Maisoorpazham", "Joker", "Jeerakashala"];
   const ORDER_KEY = "luluShoppingDiary_order_v1";
   const ITEMS_KEY = "luluShoppingDiary_items_v1";
   let orderItems = [];
@@ -5975,7 +6155,7 @@ window.__pauseAlarmSound = function () {
         // Send a saved order to WhatsApp: urgent, date, items and remark (no store name)
         const wa = document.createElement("button"); wa.type="button"; wa.className="btn sm"; wa.style.cssText="background:#25D366;color:#fff;border-color:#1da851;font-weight:800;"; wa.textContent=ml?"💬 WhatsApp":"💬 Send WhatsApp";
         wa.onclick=()=>{
-          const lines=(rec.items||[]).map((it,i)=>`${i+1}. ${it.name}${it.remark?" ("+it.remark+")":""} - ${it.qty} ${({kg:"kg",g:"g",pcs:"pcs"})[it.unit]||it.unit||"kg"}`);
+          const lines=(rec.items||[]).map((it,i)=>`${i+1}. ${it.name}${it.remark?" ("+it.remark+")":""} - ${it.qty} ${({kg:"kg",g:"g",pcs:"pcs",packet:"packet", L: "L" })[it.unit]||it.unit||"kg"}`);
           const msg=(rec.urgent?"(Urgent)\n":"")+(rec.customer?rec.customer+"\n":"")+"`"+(rec.date||"")+"`\n"+lines.join("\n")+(rec.remark?"\nRemark: "+rec.remark:"");
           const num=(rec.store&&storeNums[rec.store])||"";
           window.open("https://wa.me/"+num+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");
@@ -6041,7 +6221,7 @@ window.__pauseAlarmSound = function () {
     unitRow.style.cssText = "display:flex;gap:6px;margin-bottom:12px;";
     let unit = defaultUnitForGlobal(name);
     const btns = {};
-    ["kg", "g", "pcs"].forEach(u => {
+    ["kg", "g", "pcs", "packet"].forEach(u => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = u; b.className = "btn sm";
       b.onclick = () => { unit = u; Object.keys(btns).forEach(k => { btns[k].className = "btn sm " + (k === unit ? "" : "secondary"); }); };
@@ -6166,22 +6346,27 @@ window.__pauseAlarmSound = function () {
       row.style.cssText = "display:flex;gap:6px;align-items:center;flex-wrap:nowrap;padding:3px 0;border-bottom:1px solid #f1e9e2;font-size:13px;";
       const nm = document.createElement("strong");
       nm.textContent = o.name + (o.remark ? " · " + o.remark : ""); nm.style.cssText = "flex:1 1 auto;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-      const qty = document.createElement("button");
-      qty.type = "button"; qty.className = "btn secondary sm";
-      qty.textContent = o.qty ? String(o.qty) : (lang === "ml" ? "⌨ അളവ്" : "⌨ Qty");
-      qty.style.cssText = "width:66px;padding:4px 6px;min-height:32px;";
-      qty.onclick = () => openQtyPad(o.name, (q2, u2, r2) => { o.qty = Number(q2) || 0; o.unit = u2; if (r2) o.remark = r2; orderSave(); orderRender(); });
+      const qty = document.createElement("input");
+      qty.type = "number"; qty.min = "0"; qty.step = "0.25"; qty.inputMode = "decimal";
+      qty.value = o.qty || "";
+      qty.setAttribute("aria-label", "Qty");
+      qty.style.cssText = "width:84px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:15px;box-sizing:border-box;";
+      qty.onfocus = () => qty.select();
+      qty.oninput = () => { o.qty = Number(qty.value) || 0; orderSave(); };
       const unit = document.createElement("select");
-      unit.style.cssText = "width:72px;padding:4px 6px;min-height:32px;";
-      [["kg", "Kg"], ["g", "Gram"], ["pcs", "Pieces"]].forEach(([u, lbl]) => { const op = document.createElement("option"); op.value = u; op.textContent = lbl; unit.append(op); });
+      unit.style.cssText = "width:84px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:15px;box-sizing:border-box;";
+      [["pcs", "Piece"], ["packet", "Packet"], ["kg", "Kg"], ["g", "Gram"], ["L", "Litre"]].forEach(([u, lbl]) => { const op = document.createElement("option"); op.value = u; op.textContent = lbl; unit.append(op); });
       unit.value = o.unit;
-      unit.onchange = () => { o.unit = unit.value; orderSave(); };
+      unit.onchange = () => { o.unit = unit.value; setUnitPrefGlobal(o.name, unit.value); orderSave(); };
       const rm = document.createElement("button");
       rm.type = "button"; rm.className = "btn danger sm"; rm.textContent = "🗑️";
       rm.title = lang === "ml" ? "നീക്കം ചെയ്യുക" : "Remove";
       rm.style.cssText = "padding:4px 8px;min-width:34px;";
       rm.onclick = () => { orderItems.splice(idx, 1); orderSave(); orderRender(); };
-      row.append(nm, qty, unit, rm);
+      const qtyBox = document.createElement("div");
+      qtyBox.style.cssText = "display:flex;flex-direction:column;gap:4px;flex:0 0 auto;";
+      qtyBox.append(qty, unit);
+      row.append(nm, qtyBox, rm);
       sheet.append(row);
     });
   }
@@ -6268,7 +6453,7 @@ window.__pauseAlarmSound = function () {
       pv.style.cssText = "max-height:45vh;overflow:auto;border:1px solid #eadfce;border-radius:12px;padding:8px 10px;background:#fff;";
       const box = m.firstElementChild; box.insertBefore(pv, box.firstChild);
     }
-    const unitTxt = u => ({ kg: "kg", g: "g", pcs: "pcs" })[u] || "kg";
+    const unitTxt = u => ({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L" })[u] || "kg";
     const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     pv.innerHTML = '<div style="font-weight:900;font-size:15px;color:#6d1d38;margin-bottom:6px;">' + (ml ? "🛒 ഓർഡർ" : "🛒 Your order") + ' (' + orderItems.length + ')</div>' +
       orderItems.map((o, i) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #f1e9e2;font-size:14px;color:#1f2937;"><span>' + (i + 1) + '. ' + esc(o.name) + (o.remark ? ' (' + esc(o.remark) + ')' : '') + '</span><strong style="white-space:nowrap;">' + esc(o.qty) + ' ' + unitTxt(o.unit) + '</strong></div>').join("");
@@ -6294,7 +6479,7 @@ window.__pauseAlarmSound = function () {
     const today = new Date().toISOString().slice(0, 10);
     // WhatsApp message: date on the first line, then item name and quantity only.
     // WhatsApp message: customer name (if entered), date in monospace, then numbered items.
-    const lines = orderItems.map((o, i) => `${i + 1}. ${o.name}${o.remark ? " (" + o.remark + ")" : ""} - ${o.qty} ${({ kg: "kg", g: "g", pcs: "pcs" })[o.unit] || "kg"}`);
+    const lines = orderItems.map((o, i) => `${i + 1}. ${o.name}${o.remark ? " (" + o.remark + ")" : ""} - ${o.qty} ${({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L" })[o.unit] || "kg"}`);
     const cust = ordCustomerName();
     const urgent = !!($("ordUrgent") && $("ordUrgent").checked);
     const remarkTxt = ($("ordRemark") && $("ordRemark").value.trim()) || "";
@@ -6408,7 +6593,7 @@ window.__pauseAlarmSound = function () {
     const box = document.createElement("div");
     box.style.cssText = "background:#fff;border-radius:14px;padding:18px;max-width:440px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 40px rgba(0,0,0,.3);";
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    const rows = orderItems.map((o, i) => `<tr style="border-bottom:1px solid #eee;"><td style="padding:6px;">${i + 1}. ${esc(o.name)}${o.remark ? " <span style=\"color:#666;\">(" + esc(o.remark) + ")</span>" : ""}</td><td style="padding:6px;text-align:center;">${esc(o.qty)}</td><td style="padding:6px;text-align:center;">${esc(({ kg: "kg", g: "g", pcs: "pcs" })[o.unit] || "kg")}</td></tr>`).join("");
+    const rows = orderItems.map((o, i) => `<tr style="border-bottom:1px solid #eee;"><td style="padding:6px;">${i + 1}. ${esc(o.name)}${o.remark ? " <span style=\"color:#666;\">(" + esc(o.remark) + ")</span>" : ""}</td><td style="padding:6px;text-align:center;">${esc(o.qty)}</td><td style="padding:6px;text-align:center;">${esc(({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L" })[o.unit] || "kg")}</td></tr>`).join("");
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
         <div>
@@ -6923,7 +7108,46 @@ window.__pauseAlarmSound = function () {
   if ($("ordStoreWa")) $("ordStoreWa").parentElement.style.display = "none";
 
   // Paste box: "+" opens Paste or Attach; the bill is read as you paste or attach
+  // Item name suggestions: when a name is typed at the start of a line, show matching known items
+  (function setupItemSuggest() {
+    const rawBox = $("raw");
+    if (!rawBox) return;
+    const box = document.createElement("div");
+    box.id = "itemSuggest";
+    box.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;";
+    rawBox.insertAdjacentElement("afterend", box);
+    function knownNames() {
+      const names = new Set();
+      try { (typeof allItems === "function" ? allItems() : []).forEach(n => names.add(String(n))); } catch (e) {}
+      try { Object.values(NAME_SEED).forEach(n => names.add(String(n))); } catch (e) {}
+      (Array.isArray(bills) ? bills : []).forEach(b => (b.items || []).forEach(it => names.add(String(it.name || ""))));
+      return [...names].filter(n => n && !/^bill amount/i.test(n) && !/^shop purchase/i.test(n));
+    }
+    function showSuggest() {
+      box.innerHTML = "";
+      const lines = rawBox.value.split("\n");
+      const typed = lines[lines.length - 1].trim();
+      if (!typed || /\d/.test(typed)) return;
+      const q = typed.toLowerCase();
+      const hits = knownNames().filter(n => n.toLowerCase().startsWith(q) && n.toLowerCase() !== q).slice(0, 6);
+      hits.forEach(n => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "btn secondary sm"; b.textContent = n;
+        b.onclick = () => {
+          lines[lines.length - 1] = n + " ";
+          rawBox.value = lines.join("\n");
+          rawBox.focus();
+          rawBox.dispatchEvent(new Event("input"));
+          box.innerHTML = "";
+        };
+        box.appendChild(b);
+      });
+    }
+    rawBox.addEventListener("input", showSuggest);
+  })();
+
   $("raw").addEventListener("input", () => {
+    if (billOnlyPending && $("raw").value.trim().split("\n").length > 1) billOnlyPending = null;
     // Keep parsing the text in the background, but do not open the bill preview.
     draft = $("raw").value.split(/\r?\n/).map(parseLine).filter(Boolean);
     $("previewCard").hidden = true;
@@ -6938,7 +7162,21 @@ window.__pauseAlarmSound = function () {
     if (e.ctrlKey || e.metaKey || emptyLine) { e.preventDefault(); $("parse").onclick(); }
   });
   $("parse").onclick = () => {
-    draft = $("raw").value.split(/\r?\n/).map(parseLine).filter(Boolean);
+    if (billOnlyPending) {
+      const amtM = $("raw").value.match(/bill amount:\s*([\d.]+)/i);
+      const typedAmt = amtM ? Math.floor(Number(amtM[1])) : 0;
+      const finalAmt = typedAmt > 0 ? typedAmt : billOnlyPending[0].price;
+      draft = [{ name: "Bill amount", qty: 1, price: finalAmt }];
+      billOnlyPending = null;
+      const def = ordStoreName();
+      finishSaveBill(def || (lang === "ml" ? "കട" : "No store"));
+      return;
+    }
+    if (!billOnlyPending && !$("raw").value.trim()) {
+      alert(lang === "ml" ? "ബിൽ ഇപ്പോഴും വായിക്കുന്നു. കുറച്ചു നേരം കാത്തിരിക്കുക." : "The bill is still being read. Please wait a moment.");
+      return;
+    }
+    draft = dedupeBillItems($("raw").value.split(/\r?\n/).map(parseLine).filter(Boolean));
     if (!draft.length) {
       alert(i18n[lang].alertNoItems);
       return;
@@ -8420,20 +8658,22 @@ window.__pauseAlarmSound = function () {
       presets.append(b);
     });
 
-    let value = "", unit = defaultUnitForGlobal(name);
-    const disp = document.createElement("div");
-    disp.style.cssText = "font-size:26px;font-weight:900;text-align:right;padding:8px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;min-height:48px;";
+    let value = "1", unit = defaultUnitForGlobal(name);
+    const disp = document.createElement("input");
+    disp.type = "number"; disp.min = "0.001"; disp.step = "any"; disp.value = "1";
+    disp.style.cssText = "font-size:22px;font-weight:800;padding:8px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;width:100%;box-sizing:border-box;";
+    disp.oninput = () => { value = disp.value; };
     const unitRow = document.createElement("div");
     unitRow.style.cssText = "display:flex;gap:6px;margin:8px 0;";
     const unitBtns = {};
-    ["kg", "g", "pcs"].forEach(u => {
+    ["kg", "g", "pcs", "packet"].forEach(u => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = u;
       b.onclick = () => { unit = u; setUnitPrefGlobal(name, u); refresh(); };
       unitBtns[u] = b; unitRow.append(b);
     });
     const refresh = () => {
-      disp.textContent = (value || "0") + " " + unit;
+      if (document.activeElement !== disp) disp.value = value;
       Object.keys(unitBtns).forEach(u => { unitBtns[u].className = "btn sm " + (u === unit ? "" : "secondary"); });
     };
 
@@ -8469,7 +8709,7 @@ window.__pauseAlarmSound = function () {
       ov.remove(); onDone(v, unit, rm);
     };
     row.append(cancel, ok);
-    box.append(title, remarkRow, presets, disp, unitRow, pad, row);
+    box.append(title, remarkRow, presets, disp, unitRow, row);
     ov.append(box);
     ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
     document.body.append(ov);
@@ -8479,7 +8719,7 @@ window.__pauseAlarmSound = function () {
   // Every item added to the order asks how much first
   orderAdd = function (name) {
     if (orderItems.some(o => o.name.toLowerCase() === name.toLowerCase())) return;
-    orderItems.push({ name, qty: 0, unit: defaultUnitForGlobal(name), remark: "" });
+    orderItems.push({ name, qty: 1, unit: defaultUnitForGlobal(name), remark: "" });
     orderSave(); orderRender();
   };
 
@@ -8720,20 +8960,15 @@ window.__pauseAlarmSound = function () {
       box.innerHTML = rows.map((r, i) =>
         '<div style="display:flex;gap:6px;align-items:center;margin:6px 0">' +
         '<input data-i="' + i + '" data-f="name" type="text" value="' + esc(r.name) + '" style="flex:1;min-width:0;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
-        '<button data-i="' + i + '" data-f="qty" type="button" style="min-width:64px;padding:6px;border:1px solid #ccc;border-radius:6px;background:#fff;font-size:14px">' + (r.qty ? esc(r.qty + " " + r.unit) : "⌨") + '</button>' +
+        '<input data-i="' + i + '" data-f="qty" type="number" min="0" step="0.25" inputmode="decimal" aria-label="Qty" value="' + esc(r.qty || "") + '" style="width:58px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
+        '<select data-i="' + i + '" data-f="unit" style="width:76px;padding:6px 2px;border:1px solid #ccc;border-radius:6px;font-size:14px">' + [["pcs", "Piece"], ["packet", "Packet"], ["kg", "Kg"], ["g", "Gram"], ["L", "Litre"]].map(u => '<option value="' + u[0] + '"' + ((r.unit || "kg") === u[0] ? " selected" : "") + '>' + u[1] + '</option>').join("") + '</select>' +
         '<button data-i="' + i + '" data-f="del" type="button" style="border:0;background:#fee2e2;border-radius:6px;padding:5px 8px">✕</button></div>').join("");
       box.querySelectorAll("[data-f]").forEach(el => {
         const i = +el.dataset.i, f = el.dataset.f;
         if (f === "del") el.onclick = () => { rows.splice(i, 1); drawRows(); };
         else if (f === "name") el.onchange = () => { rows[i].name = el.value.trim() || rows[i].name; };
-        else if (f === "qty") el.onclick = () => {
-          openQtyPad(rows[i].name, (qty, unit) => {
-            rows[i].qty = Number(qty) || 0;
-            rows[i].unit = unit;
-            setUnitPref(rows[i].name, unit);
-            drawRows();
-          });
-        };
+        else if (f === "qty") el.oninput = () => { rows[i].qty = Number(el.value) || 0; };
+        else if (f === "unit") el.onchange = () => { rows[i].unit = el.value; setUnitPref(rows[i].name, el.value); };
       });
     }
     function refresh(fromText) {
@@ -10434,8 +10669,8 @@ button[id*="save" i]:hover,
               : /Event|ഇവന്റ്/.test(t) ? "#2563eb"
               : "#4f46e5";
         var light = { "#dc2626": "#fca5a5", "#0d9488": "#5eead4", "#d97706": "#fcd34d", "#2563eb": "#93c5fd", "#4f46e5": "#c7d2fe" }[c] || "#ffffff";
-        sp.style.background = "transparent";
-        sp.style.color = light;
+        /* colours are set by one script only (alert-one-by-one) */
+        
       });
       var keys = pills.map(function (sp) { return sp.textContent.trim(); });
       var active = bar.classList.contains("alarm-on") && keys.length > 0;
@@ -11265,15 +11500,7 @@ button[id*="save" i]:hover,
     if (inp) inp.removeAttribute("capture");
   }, true);
 
-  // 8. Several alerts: show them one by one, changing every 3 seconds.
-  var idx = 0;
-  setInterval(function () {
-    var txt = $("alarmMsgText"); if (!txt) return;
-    var pills = txt.querySelectorAll("span");
-    if (pills.length < 2) { pills.forEach(function (p) { p.style.display = ""; }); return; }
-    idx = (idx + 1) % pills.length;
-    pills.forEach(function (p) { p.style.display = ""; });
-  }, 3000);
+
 
   // 3. Invoice tile is called "Your orders".
   setInterval(function () {
@@ -11496,6 +11723,13 @@ button[id*="save" i]:hover,
 }
 </style>
 <script src="./www/lullu-drive-backup.js"></script>
+<style id="alert-no-blink">
+/* Alerts just appear and stay still: no blinking, pop-in or shaking. */
+#alarmMsgBar, #alarmMsgBar.shake-now, #alarmMsgBar *, #alarmMsgBar #alarmMsgText > span,
+.alarm-blink, .quick-icon-btn.alarm-blink, .exp-alarm, .alert-circle-btn, .alert-circle-btn *, #expTopAlarm, #expBellIcon {
+  animation: none !important;
+}
+</style>
 </body>
 </html>
 <style id="fixed-gold-main-icon-labels">
@@ -12070,7 +12304,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
 </style>
 <script id="settings-module">
 (function () {
-  var ITEMS_BUILTIN = ["Tooth paste", "Soap", "Washing powder", "Milk", "Egg", "Bread", "Achar", "Nendrapazam", "Robust", "Boost Pack", "Kalkandam", "Onion", "Pachari", "Uluva", "Velluthuli", "Cheeruli", "Inji", "Mulak", "Custard", "Bun", "Dairy Milk", "Cashew", "Podi", "Beetroot", "Kadala", "Payam", "Ice Cream", "Pappadam Salamath", "Sambhar Kashnam", "Cake", "Chicken", "Boost", "Stapler", "Tape", "Tomato", "Curd", "Cucumber", "Chappu Pothina", "Biriyani Masala", "Ghee Rice", "Lemon", "RKG", "Puttu Podi", "Sharkara", "Ragi", "Milk Made", "Carrot", "Payar", "Cherupayar", "Smooth", "Mithayi", "Sugra", "Pazham Rob", "Masala Kadala", "Joker", "Oil Sun", "Kura Choka", "Hide & Seek", "Aripodi", "CV", "Mysore", "Chapp", "Uzunnh", "Srav", "Balloon", "Corn", "Capsicum", "Dark Lemon", "Mandi Masala", "Salt", "Vinegar", "Whipping Cream", "Sabeena Powder", "Toothbrush", "Maida", "Noorjahan", "Cheriya Payam", "Vendakka", "Cheera", "Kumbalanga", "Chena", "Unakka Meen", "Puli", "Lay's", "Sambaram", "Padavalanga", "Mathanga", "Vellarikka", "Pavakka", "Kathirikka", "Muringakka", "Kovakka", "Cabbage", "Cauliflower", "Potato", "Green Chilli", "Drumstick Leaves", "Vanpayar", "Thuvara Parippu", "Masoor Dal", "Uzhunnu", "Matta Rice", "Unakka Chemmeen", "Unakka Mathi", "Unakka Ayala", "Meen Podi", "Unakka Mulaku", "Coconut", "Coconut Oil", "Sunflower Oil", "Mustard", "Jeerakam", "Perinjeerakam", "Manjal Podi", "Mulaku Podi", "Malli Podi", "Sambar Podi", "Curry Leaves", "Pappadam", "Aval", "Rava", "Semiya", "Appalam", "Mixture", "Banana Chips"];
+  var ITEMS_BUILTIN = ["Tooth paste", "Soap", "Washing powder", "Milk", "Egg", "Bread", "Achar", "Nendrapazham", "Robusta", "Boost Pack", "Kalkandam", "Onion", "Pachari", "Uluva", "Velluthuli", "Cheeruli", "Inji", "Mulak", "Custard", "Bun", "Dairy Milk", "Cashew", "Podi", "Beetroot", "Kadala", "Payam", "Ice Cream", "Pappadam Salamath", "Sambhar Kashnam", "Cake", "Chicken", "Boost", "Stapler", "Tape", "Tomato", "Curd", "Cucumber", "Chappu Pothina", "Biriyani Masala", "Ghee Rice", "Lemon", "RKG", "Puttu Podi", "Sharkara", "Ragi", "Milk Made", "Carrot", "Payar", "Cherupayar", "Smooth", "Mithayi", "Sugra", "Pazham Rob", "Masala Kadala", "Joker", "Oil Sun", "Kura Choka", "Hide & Seek", "Aripodi", "CV", "Mysore", "Chapp", "Uzunnh", "Srav", "Balloon", "Corn", "Capsicum", "Dark Lemon", "Mandi Masala", "Salt", "Vinegar", "Whipping Cream", "Sabeena Powder", "Toothbrush", "Maida", "Noorjahan", "Cheriya Payam", "Vendakka", "Cheera", "Kumbalanga", "Chena", "Unakka Meen", "Puli", "Lay's", "Sambaram", "Padavalanga", "Mathanga", "Vellarikka", "Pavakka", "Kathirikka", "Muringakka", "Kovakka", "Cabbage", "Cauliflower", "Potato", "Green Chilli", "Drumstick Leaves", "Vanpayar", "Thuvara Parippu", "Masoor Dal", "Uzhunnu", "Matta Rice", "Unakka Chemmeen", "Unakka Mathi", "Unakka Ayala", "Meen Podi", "Unakka Mulaku", "Coconut", "Coconut Oil", "Sunflower Oil", "Mustard", "Jeerakam", "Perinjeerakam", "Manjal Podi", "Mulaku Podi", "Malli Podi", "Sambar Podi", "Curry Leaves", "Pappadam", "Aval", "Rava", "Semiya", "Appalam", "Mixture", "Banana Chips", "Maisoorpazham", "Joker", "Jeerakashala"];
   var DOCS_BUILTIN = ["Aadhaar Card",
   "PAN Card",
   "Ration Card",
@@ -13584,7 +13818,7 @@ header.head { padding-top: 0 !important; }
 </style>
 <script id="alert-one-by-one-js">
 (function () {
-  var SHOW_MS = 10000;
+  var SHOW_MS = 15000;
   var idx = 0, lastSwitch = 0, lastCount = -1;
   function setImp(el, prop, val) { el.style.setProperty(prop, val, "important"); }
   function tick() {
@@ -13636,14 +13870,17 @@ header.head { padding-top: 0 !important; }
         setImp(p, "white-space", "normal");
         setImp(p, "width", "fit-content");
         setImp(p, "max-width", "100%");
-        setImp(p, "animation", "s49Pop 0.35s ease-out both");
-        setImp(p, "animation-duration", "0.35s");
+        setImp(p, "animation", "none");
+        
       } else {
         setImp(p, "display", "none");
       }
     });
   }
   setInterval(tick, 150);
+  // Re-apply as soon as the messages are rebuilt, so a second message never flashes on screen.
+  var box = document.getElementById("alarmMsgText");
+  if (box) new MutationObserver(tick).observe(box, { childList: true });
   tick();
 })();
 </script>
