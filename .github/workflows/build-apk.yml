@@ -25,23 +25,24 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Cache Android debug signing key
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: lullu-diary-debug-keystore-v1
-
-      - name: Use the saved debug keystore (if the DEBUG_KEYSTORE_B64 secret exists)
+      - name: Use the saved debug keystore, or create a permanent one
         env:
           KS: ${{ secrets.DEBUG_KEYSTORE_B64 }}
         run: |
+          mkdir -p ~/.android
           if [ -n "$KS" ]; then
-            mkdir -p ~/.android
             echo "$KS" | base64 -d > ~/.android/debug.keystore
             echo "Using debug keystore from the repository secret."
+          elif [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v -keystore ~/.android/debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "Created a new debug keystore (no secret set yet)."
           else
-            echo "No DEBUG_KEYSTORE_B64 secret set; using cached/auto-created keystore."
+            echo "Using keystore already on this runner."
           fi
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep SHA1
 
       - name: Install npm packages
         run: npm install
@@ -71,20 +72,23 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+
       - name: Show Android SHA-1
         working-directory: android
-        run: |
-          ./gradlew signingReport --no-daemon
+        run: ./gradlew signingReport --no-daemon
+
       - uses: actions/upload-artifact@v4
         with:
           name: LullU-Diary-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
       - name: Export debug keystore (only when requested)
         if: ${{ github.event.inputs.export_keystore == 'true' }}
         run: |
           mkdir -p keystore-export
           cp ~/.android/debug.keystore keystore-export/debug.keystore
           base64 -w0 keystore-export/debug.keystore > keystore-export/debug.keystore.b64.txt
+
       - uses: actions/upload-artifact@v4
         if: ${{ github.event.inputs.export_keystore == 'true' }}
         with:
