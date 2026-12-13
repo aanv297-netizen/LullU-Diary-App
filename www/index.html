@@ -1400,6 +1400,9 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
 /* Keep the selected store and WhatsApp number available for sending, but do not show the extra summary line below the order. */
 #orderStoreLbl { display:none !important; }
 </style>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="LULLU DIARY">
 </head>
 <body>
 <body>
@@ -11452,7 +11455,6 @@ button[id*="save" i]:hover,
     if (!confirm(ml() ? "ആപ്പ് അടയ്ക്കണോ?" : "Close the app?")) return;
     try { sessionStorage.clear(); } catch (e) {}
     try { window.close(); } catch (e) {}
-    setTimeout(showClosed, 300);
   };
   var anchor = document.getElementById("appSubtitle");
   var host = anchor ? (anchor.closest("header") || anchor.parentElement) : null;
@@ -11784,7 +11786,7 @@ button[id*="save" i]:hover,
   font-size: 10px !important; font-weight: 800 !important; line-height: 1.2 !important;
 }
 </style>
-<script src="lullu-drive-backup.js"></script>
+<script src="./www/lullu-drive-backup.js"></script>
 <style id="alert-no-blink">
 /* Alerts just appear and stay still: no blinking, pop-in or shaking. */
 #alarmMsgBar, #alarmMsgBar.shake-now, #alarmMsgBar *, #alarmMsgBar #alarmMsgText > span,
