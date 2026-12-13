@@ -6126,7 +6126,7 @@ window.__pauseAlarmSound = function () {
     const ov = document.createElement("div");
     ov.style.cssText = "position:fixed;inset:0;z-index:10020;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:14px;";
     const box = document.createElement("div");
-    box.style.cssText = "width:100%;max-width:520px;max-height:86vh;overflow:auto;background:#fffdf8;border-radius:18px;padding:16px;border:1px solid #d4a345;box-shadow:0 18px 45px rgba(0,0,0,.25);";
+    box.style.cssText = "color:#1f2937;width:100%;max-width:520px;max-height:86vh;overflow:auto;background:#fffdf8;border-radius:18px;padding:16px;border:1px solid #d4a345;box-shadow:0 18px 45px rgba(0,0,0,.25);";
     const title = document.createElement("div");
     title.textContent = ml ? "സേവ് ചെയ്ത ഓർഡറുകൾ" : "Saved & sent orders";
     title.style.cssText = "font-weight:900;font-size:17px;color:#7e2446;margin-bottom:12px;";
@@ -6138,7 +6138,7 @@ window.__pauseAlarmSound = function () {
         const card = document.createElement("div");
         card.style.cssText = "border:1px solid #eadfce;border-radius:12px;padding:10px;margin:8px 0;background:#fff;";
         const head = document.createElement("div"); head.style.cssText="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;";
-        const name = document.createElement("strong"); name.textContent = rec.store || "Order";
+        const name = document.createElement("strong"); name.textContent = rec.store || "Order"; name.style.color = "#1f2937";
         const status = document.createElement("span"); status.textContent = rec.status === "saved" ? (ml ? "സേവ് ചെയ്തു" : "Saved") : (ml ? "അയച്ചു" : "Sent");
         status.style.cssText="font-size:11px;font-weight:800;color:"+(rec.status === "saved" ? "#94550d" : "#15803d");
         head.append(name,status);
@@ -6146,8 +6146,8 @@ window.__pauseAlarmSound = function () {
         const actions = document.createElement("div"); actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;";
         const view = document.createElement("button"); view.type="button"; view.className="btn secondary sm"; view.textContent=ml?"അടയ്ക്കുക":"Hide details";
         const del = document.createElement("button"); del.type="button"; del.className="btn danger sm"; del.textContent=ml?"ഡിലീറ്റ്":"Delete";
-        const details = document.createElement("div"); details.style.cssText="display:block;margin-top:8px;padding-top:7px;border-top:1px solid #eee;font-size:13px;";
-        (rec.items || []).forEach(it => { const line=document.createElement("div"); line.style.cssText="padding:4px 0;border-bottom:1px solid #f1eee9;"; line.textContent=it.name+" — "+it.qty+" "+(it.unit||"")+(it.remark?" · "+it.remark:""); details.append(line); });
+        const details = document.createElement("div"); details.style.cssText="display:block;margin-top:8px;padding-top:7px;border-top:1px solid #eee;font-size:13px;color:#1f2937;";
+        (rec.items || []).forEach(it => { const line=document.createElement("div"); line.style.cssText="padding:4px 0;border-bottom:1px solid #e5e7eb;color:#1f2937;font-weight:600;"; line.textContent=it.name+" — "+it.qty+" "+(it.unit||"")+(it.remark?" · "+it.remark:""); details.append(line); });
         if (rec.remark) { const note=document.createElement("div"); note.style.cssText="margin-top:6px;color:#64748b;"; note.textContent=(ml?"കുറിപ്പ്: ":"Remark: ")+rec.remark; details.append(note); }
         if (rec.urgent) { const urg=document.createElement("div"); urg.textContent=ml?"അടിയന്തരം":"Urgent"; urg.style.cssText="color:#b91c1c;font-weight:800;margin-top:5px;"; details.append(urg); }
         view.onclick=()=>{const open=details.style.display!=="none";details.style.display=open?"none":"block";view.textContent=open?(ml?"വിശദാംശങ്ങൾ":"View details"):(ml?"അടയ്ക്കുക":"Hide details");};
@@ -11730,6 +11730,94 @@ button[id*="save" i]:hover,
   animation: none !important;
 }
 </style>
+<script>
+/* Camera button: opens the camera for every "capture" input.
+   Android app: uses the native camera plugin.
+   Safari/iPad (and browsers): opens a live camera view with a Capture button.
+   Gallery/attach inputs (no capture) are not changed. */
+(function () {
+  var origClick = HTMLInputElement.prototype.click;
+
+  function sendFile(input, blob) {
+    var file = new File([blob], "photo_" + Date.now() + ".jpg", { type: "image/jpeg" });
+    var dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  function webCamera(input) {
+    var overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;";
+    var video = document.createElement("video");
+    video.setAttribute("playsinline", "");
+    video.setAttribute("autoplay", "");
+    video.muted = true;
+    video.style.cssText = "width:100%;max-width:520px;max-height:70vh;background:#000;border-radius:12px;";
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:12px;";
+    var shot = document.createElement("button");
+    shot.type = "button"; shot.textContent = "📷 Capture";
+    shot.style.cssText = "padding:12px 22px;border-radius:999px;border:0;background:#16a34a;color:#fff;font-weight:800;font-size:16px;";
+    var cancel = document.createElement("button");
+    cancel.type = "button"; cancel.textContent = "Cancel";
+    cancel.style.cssText = "padding:12px 22px;border-radius:999px;border:1px solid #ccc;background:#fff;color:#111;font-weight:800;font-size:16px;";
+    row.append(shot, cancel);
+    overlay.append(video, row);
+    document.body.appendChild(overlay);
+
+    var stream = null;
+    function stop() {
+      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    }
+    cancel.onclick = stop;
+    shot.onclick = function () {
+      var c = document.createElement("canvas");
+      c.width = video.videoWidth || 1280;
+      c.height = video.videoHeight || 720;
+      c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
+      c.toBlob(function (blob) {
+        stop();
+        if (blob) sendFile(input, blob);
+      }, "image/jpeg", 0.9);
+    };
+
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })
+      .then(function (s) { stream = s; video.srcObject = s; video.play(); })
+      .catch(function () {
+        stop();
+        origClick.apply(input); // camera not allowed: fall back to the normal picker
+      });
+  }
+
+  HTMLInputElement.prototype.click = function () {
+    if (this.type !== "file" || !this.hasAttribute("capture")) {
+      return origClick.apply(this, arguments);
+    }
+    var input = this;
+    var C = window.Capacitor;
+    var cam = C && C.Plugins && C.Plugins.Camera;
+    var native = C && C.isNativePlatform && C.isNativePlatform();
+
+    if (native && cam) {
+      cam.getPhoto({ resultType: "dataUrl", source: "CAMERA", quality: 85, correctOrientation: true, saveToGallery: false })
+        .then(function (photo) {
+          return fetch(photo.dataUrl).then(function (r) { return r.blob(); })
+            .then(function (blob) { sendFile(input, blob); });
+        })
+        .catch(function () { /* cancelled or permission denied */ });
+      return;
+    }
+
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      webCamera(input);
+      return;
+    }
+    return origClick.apply(this, arguments);
+  };
+})();
+</script>
 </body>
 </html>
 <style id="fixed-gold-main-icon-labels">
