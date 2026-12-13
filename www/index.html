@@ -3397,6 +3397,35 @@ Eggs 75.00
       return c;
     } catch (e) { return file; }
   }
+  // Finds the bill total in different invoice styles. Order of priority is the first one found.
+  function parseBillNumber(str) {
+    var m = str.match(/^(.*)[.,](\d{2})$/);
+    if (!m) return null;
+    var v = Number((m[1].replace(/[.,]/g, "") || "0") + "." + m[2]);
+    return isFinite(v) ? v : null;
+  }
+  function findBillTotal(text) {
+    var num = "(\\d[\\d,]*[.,]\\d{2})";
+    var rules = [
+      "n[ea]t\\s*a?m[o0]?u?nt", "net\\s*payable", "amount\\s*payable", "grand\\s*total",
+      "bill\\s*amount", "total\\s*amount", "invoice\\s*total", "total\\s*due", "amount\\s*due", "payable"
+    ];
+    for (var i = 0; i < rules.length; i++) {
+      var m = text.match(new RegExp(rules[i] + "[\\s\\S]{0,80}?" + num, "i"));
+      if (m) { var v = parseBillNumber(m[1]); if (v != null) return v; }
+    }
+    // Plain "Total" lines: take the biggest amount on lines that say total (skip item, tax and quantity lines)
+    var best = null;
+    text.split(/\r?\n/).forEach(function (line) {
+      if (!/total/i.test(line) || /item|qty|tax|gst|hsn|saved/i.test(line)) return;
+      var re = new RegExp(num, "g"), mm;
+      while ((mm = re.exec(line))) {
+        var v = parseBillNumber(mm[1]);
+        if (v != null && (best == null || v > best)) best = v;
+      }
+    });
+    return best;
+  }
   async function readBillImage(file) {
     const statusEl = $("attachmentStatus");
     const ml = lang === "ml";
@@ -3414,10 +3443,9 @@ Eggs 75.00
         return;
       }
       lastBillText = text;
-      const netMatch = text.match(/n[ea]t\s*a?m[o0]?u?nt[\s\S]{0,80}?(\d[\d,]*[.,]\d{2})/i)
-        || text.match(/(?:bill\s*amount|grand\s*total)[\s\S]{0,60}?(\d[\d,]*[.,]\d{2})/i);
-      // Bill total = Net Amount with the paise removed (shop round-off: 361.75 becomes 361)
-      billNetAmount = netMatch ? Math.floor(Number(netMatch[1].replace(/,/g, "."))) : null;
+      // Find the bill total (Net Amount first, then other invoice totals). Paise removed: 361.75 becomes 361
+      const foundTotal = findBillTotal(text);
+      billNetAmount = foundTotal != null ? Math.floor(foundTotal) : null;
       const raw = $("raw");
       // Keep only item rows: numbered rows (1, 2, 3 ...) or rows with a unit such as XKG / Pcs
       const numbered = text.split(/\r?\n/).filter(l => /^\s*\d{1,2}\s/.test(l) || /\b(X\s?KG|XPCS|PCS|KG)\b/i.test(l)).join("\n");
