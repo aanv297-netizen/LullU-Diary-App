@@ -3381,6 +3381,22 @@ Eggs 75.00
     cancel.onclick = () => { billOnlyPending = null; box.remove(); };
     box.append(lbl, inp, save, cancel);
   }
+  // Prepare the photo for reading: grayscale, more contrast, bigger size (helps phone photos)
+  async function prepareBillImage(file) {
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const scale = Math.max(1, Math.min(2.5, 1800 / Math.max(img.width, img.height)));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      const g = c.getContext("2d");
+      g.filter = "grayscale(1) contrast(1.35)";
+      g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      return c;
+    } catch (e) { return file; }
+  }
   async function readBillImage(file) {
     const statusEl = $("attachmentStatus");
     const ml = lang === "ml";
@@ -3388,7 +3404,8 @@ Eggs 75.00
     if (statusEl) statusEl.textContent = busy(0);
     try {
       const T = await loadTesseract();
-      const { data } = await T.recognize(file, "eng", {
+      const src = await prepareBillImage(file);
+      const { data } = await T.recognize(src, "eng", {
         logger: m => { if (m.status === "recognizing text" && statusEl) statusEl.textContent = busy(Math.round(m.progress * 100)); }
       });
       const text = (data.text || "").trim();
@@ -3397,7 +3414,8 @@ Eggs 75.00
         return;
       }
       lastBillText = text;
-      const netMatch = text.match(/net\s*amount[^0-9]{0,40}(\d[\d,]*[.,]\d{2})/i);
+      const netMatch = text.match(/n[ea]t\s*a?m[o0]?u?nt[\s\S]{0,80}?(\d[\d,]*[.,]\d{2})/i)
+        || text.match(/(?:bill\s*amount|grand\s*total)[\s\S]{0,60}?(\d[\d,]*[.,]\d{2})/i);
       // Bill total = Net Amount with the paise removed (shop round-off: 361.75 becomes 361)
       billNetAmount = netMatch ? Math.floor(Number(netMatch[1].replace(/,/g, "."))) : null;
       const raw = $("raw");
@@ -11731,12 +11749,19 @@ button[id*="save" i]:hover,
 }
 </style>
 <script>
-/* Camera button: opens the camera for every "capture" input.
-   Android app: uses the native camera plugin.
-   Safari/iPad (and browsers): opens a live camera view with a Capture button.
+/* Camera: every camera button opens the phone camera directly.
+   Android app: native camera. Safari/iPad: live camera view with a Capture button.
    Gallery/attach inputs (no capture) are not changed. */
 (function () {
   var origClick = HTMLInputElement.prototype.click;
+  var C = window.Capacitor;
+  var native = !!(C && C.isNativePlatform && C.isNativePlatform());
+  var cam = C && C.Plugins && C.Plugins.Camera;
+
+  // In the Android app, make the in-page camera code fall back to the native camera
+  if (native && navigator.mediaDevices) {
+    navigator.mediaDevices.getUserMedia = function () { return Promise.reject(new Error("native camera")); };
+  }
 
   function sendFile(input, blob) {
     var file = new File([blob], "photo_" + Date.now() + ".jpg", { type: "image/jpeg" });
@@ -11787,19 +11812,11 @@ button[id*="save" i]:hover,
       .then(function (s) { stream = s; video.srcObject = s; video.play(); })
       .catch(function () {
         stop();
-        origClick.apply(input); // camera not allowed: fall back to the normal picker
+        origClick.call(input);
       });
   }
 
-  HTMLInputElement.prototype.click = function () {
-    if (this.type !== "file" || !this.hasAttribute("capture")) {
-      return origClick.apply(this, arguments);
-    }
-    var input = this;
-    var C = window.Capacitor;
-    var cam = C && C.Plugins && C.Plugins.Camera;
-    var native = C && C.isNativePlatform && C.isNativePlatform();
-
+  function openCapture(input) {
     if (native && cam) {
       cam.getPhoto({ resultType: "dataUrl", source: "CAMERA", quality: 85, correctOrientation: true, saveToGallery: false })
         .then(function (photo) {
@@ -11809,13 +11826,31 @@ button[id*="save" i]:hover,
         .catch(function () { /* cancelled or permission denied */ });
       return;
     }
-
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && !native) {
       webCamera(input);
+      return;
+    }
+    origClick.call(input);
+  }
+
+  HTMLInputElement.prototype.click = function () {
+    if (this.type === "file" && this.hasAttribute("capture")) {
+      openCapture(this);
       return;
     }
     return origClick.apply(this, arguments);
   };
+
+  // Labels such as "📷 Photo" (Documents) open the input without calling .click()
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    var label = t && t.closest ? t.closest("label[for]") : null;
+    if (!label) return;
+    var input = document.getElementById(label.htmlFor);
+    if (!input || input.type !== "file" || !input.hasAttribute("capture")) return;
+    e.preventDefault();
+    openCapture(input);
+  }, true);
 })();
 </script>
 </body>
