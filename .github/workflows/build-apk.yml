@@ -25,11 +25,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Use the saved debug keystore, or create a permanent one
+      - name: Use the saved debug keystore (both locations)
         env:
           KS: ${{ secrets.DEBUG_KEYSTORE_B64 }}
         run: |
-          mkdir -p ~/.android
+          mkdir -p ~/.android ~/.config/.android
           if [ -n "$KS" ]; then
             echo "$KS" | base64 -d > ~/.android/debug.keystore
             echo "Using debug keystore from the repository secret."
@@ -39,9 +39,8 @@ jobs:
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
             echo "Created a new debug keystore (no secret set yet)."
-          else
-            echo "Using keystore already on this runner."
           fi
+          cp ~/.android/debug.keystore ~/.config/.android/debug.keystore
           keytool -list -v -keystore ~/.android/debug.keystore -storepass android | grep SHA1
 
       - name: Install npm packages
