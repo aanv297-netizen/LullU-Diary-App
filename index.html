@@ -1589,7 +1589,8 @@ Eggs 75.00
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <input id="billAttachmentInput" type="file" accept="image/*,.txt,.csv,.log" style="display:none;">
         </div>
-        <div id="attachmentPreviewWrap" hidden style="margin-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div id="attachmentPreviewWrap" hidden style="margin-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:relative;">
+          <button type="button" id="attachmentCloseBtn" aria-label="Remove photo" title="Remove photo" style="position:absolute;top:-8px;left:-8px;width:26px;height:26px;border-radius:50%;border:1px solid #b91c1c;background:#fff;color:#b91c1c;font-weight:900;font-size:15px;line-height:1;cursor:pointer;z-index:2;">×</button>
           <img id="attachmentThumb" alt="Attached bill preview" style="max-height:76px;border-radius:8px;border:1px solid #cbd5e1;display:none;">
           <div style="flex:1;min-width:180px;">
             <div id="attachmentFileName" style="font-size:12px;font-weight:700;color:#1e293b;"></div>
@@ -3397,31 +3398,39 @@ Eggs 75.00
       return c;
     } catch (e) { return file; }
   }
-  // Finds the bill total in different invoice styles. Order of priority is the first one found.
-  function parseBillNumber(str) {
+  // Finds the bill total in different invoice styles. The first strong label found wins.
+  // Strong labels (Net Amount, Grand Total, ...) accept a whole number (361) or a decimal (361.75).
+  // Plain "Total" lines still need a decimal, so item/quantity numbers are not picked by mistake.
+  function parseBillNumber(str, allowWhole) {
     var m = str.match(/^(.*)[.,](\d{2})$/);
-    if (!m) return null;
-    var v = Number((m[1].replace(/[.,]/g, "") || "0") + "." + m[2]);
-    return isFinite(v) ? v : null;
+    if (m) {
+      var v1 = Number((m[1].replace(/[.,]/g, "") || "0") + "." + m[2]);
+      return isFinite(v1) ? v1 : null;
+    }
+    if (!allowWhole) return null;
+    var v2 = Number(str.replace(/[.,]/g, ""));
+    return isFinite(v2) && v2 > 0 ? v2 : null;
   }
   function findBillTotal(text) {
-    var num = "(\\d[\\d,]*[.,]\\d{2})";
-    var rules = [
+    var decimalNum = "(\\d[\\d,]*[.,]\\d{2})";
+    // whole or decimal; not followed by a dot, comma, %, x, kg or pcs (so quantities like "2 x KG" are skipped)
+    var anyNum = "(\\d[\\d,]*(?:[.,]\\d{2})?)(?![\\d.,%x]|\\s*(?:kg|pcs|x)\\b)";
+    var strong = [
       "n[ea]t\\s*a?m[o0]?u?nt", "net\\s*payable", "amount\\s*payable", "grand\\s*total",
       "bill\\s*amount", "total\\s*amount", "invoice\\s*total", "total\\s*due", "amount\\s*due", "payable"
     ];
-    for (var i = 0; i < rules.length; i++) {
-      var m = text.match(new RegExp(rules[i] + "[\\s\\S]{0,80}?" + num, "i"));
-      if (m) { var v = parseBillNumber(m[1]); if (v != null) return v; }
+    for (var i = 0; i < strong.length; i++) {
+      var m = text.match(new RegExp(strong[i] + "[\\s\\S]{0,40}?" + anyNum, "i"));
+      if (m) { var v = parseBillNumber(m[1], true); if (v != null) return v; }
     }
-    // Plain "Total" lines: take the biggest amount on lines that say total (skip item, tax and quantity lines)
+    // Plain "Total" lines: decimal amounts only, biggest one, skipping item/tax/quantity lines
     var best = null;
     text.split(/\r?\n/).forEach(function (line) {
       if (!/total/i.test(line) || /item|qty|tax|gst|hsn|saved/i.test(line)) return;
-      var re = new RegExp(num, "g"), mm;
+      var re = new RegExp(decimalNum, "g"), mm;
       while ((mm = re.exec(line))) {
-        var v = parseBillNumber(mm[1]);
-        if (v != null && (best == null || v > best)) best = v;
+        var v2 = parseBillNumber(mm[1], false);
+        if (v2 != null && (best == null || v2 > best)) best = v2;
       }
     });
     return best;
@@ -3451,7 +3460,8 @@ Eggs 75.00
       const numbered = text.split(/\r?\n/).filter(l => /^\s*\d{1,2}\s/.test(l) || /\b(X\s?KG|XPCS|PCS|KG)\b/i.test(l)).join("\n");
       if (billNetAmount == null) {
         billOnlyPending = null;
-        if (statusEl) statusEl.textContent = ml ? "ബിൽ തുക വായിക്കാനായില്ല. വ്യക്തമായ ഫോട്ടോ എടുക്കുക." : "Could not read the bill amount. Try a clearer photo.";
+        var seen = text.replace(/\s+/g, " ").slice(0, 90);
+        if (statusEl) statusEl.textContent = (ml ? "ബിൽ തുക വായിക്കാനായില്ല. വ്യക്തമായ ഫോട്ടോ എടുക്കുക." : "Could not read the bill amount. Try a clearer photo.") + " [read: " + seen + "]";
         return;
       }
       // Only the bill amount is saved: press ENTER and the bill is saved with the photo attached
@@ -11523,6 +11533,20 @@ button[id*="save" i]:hover,
     box.insertBefore(row, box.firstChild);
   }
   setInterval(addBottomButtons, 500);
+
+  // Close (×) on the attached photo: remove the photo and clear the bill reading
+  var closeBtn = $("attachmentCloseBtn");
+  if (closeBtn) closeBtn.onclick = function () {
+    var inp = $("billAttachmentInput");
+    if (inp) inp.value = "";
+    var wrap = $("attachmentPreviewWrap"); if (wrap) wrap.hidden = true;
+    var thumb = $("attachmentThumb"); if (thumb) { thumb.removeAttribute("src"); thumb.style.display = "none"; }
+    var nm = $("attachmentFileName"); if (nm) nm.textContent = "";
+    var st = $("attachmentStatus"); if (st) st.textContent = "";
+    if (typeof lastBillText !== "undefined") lastBillText = "";
+    if (typeof billNetAmount !== "undefined") billNetAmount = null;
+    if (typeof billOnlyPending !== "undefined") billOnlyPending = null;
+  };
 })();
 </script>
 <style id="alerts-and-cards-css">
