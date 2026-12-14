@@ -11,9 +11,10 @@ window.fmtQ = function (q, u) {
   return lab ? q + " " + lab : String(q);
 };
 // Quantity keypad: unit buttons (kg, grm, pcs, pkt), gram presets, digits. onSet(qty, unit)
-window.openQtyPad = function (unit, current, onSet) {
+window.openQtyPad = function (unit, current, onSet, info) {
   var old = document.getElementById("qtyPadOv"); if (old) old.remove();
   var pend = unit || "kg";
+  function closePad() { ov.remove(); if (info && info.onDone) info.onDone(); }
   var ov = document.createElement("div");
   ov.id = "qtyPadOv";
   ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;";
@@ -43,6 +44,18 @@ window.openQtyPad = function (unit, current, onSet) {
       uBtns[k].style.color = (k === pend) ? "#fff" : "#7c2d12";
     });
   }
+  if (info) {
+    var inf = document.createElement("div");
+    inf.style.cssText = "display:flex;gap:6px;margin-bottom:6px;";
+    var nIn = document.createElement("input"); nIn.type = "text"; nIn.value = info.name || ""; nIn.placeholder = "Item name";
+    nIn.style.cssText = "flex:1;min-width:0;height:30px;padding:2px 6px;border:1px solid #ccc;border-radius:6px;font-size:13px;box-sizing:border-box;";
+    var rIn = document.createElement("input"); rIn.type = "text"; rIn.value = info.remark || ""; rIn.placeholder = "remark";
+    rIn.style.cssText = "flex:1;min-width:0;height:30px;padding:2px 6px;border:1px solid #ccc;border-radius:6px;font-size:13px;box-sizing:border-box;";
+    nIn.oninput = function () { if (info.onInfo) info.onInfo(nIn.value.trim() || info.name, rIn.value.trim()); };
+    rIn.oninput = function () { if (info.onInfo) info.onInfo(nIn.value.trim() || info.name, rIn.value.trim()); };
+    inf.append(nIn, rIn);
+    box.appendChild(inf);
+  }
   box.appendChild(uRow);
   // gram presets (set grm)
   var pg = document.createElement("div");
@@ -57,10 +70,10 @@ window.openQtyPad = function (unit, current, onSet) {
   for (var d = 1; d <= 9; d++) (function (n) { dg.appendChild(btn(String(n), function () { ov.remove(); onSet(n, pend); })); })(d);
   dg.appendChild(btn("C", function () { ov.remove(); onSet(0, pend); }, "color:#b91c1c;"));
   dg.appendChild(btn("0", function () { ov.remove(); onSet(0, pend); }));
-  dg.appendChild(btn("✕", function () { ov.remove(); }, "color:#444;"));
+  dg.appendChild(btn("✕", function () { closePad(); }, "color:#444;"));
   box.appendChild(dg);
   ov.appendChild(box);
-  ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+  ov.onclick = function (e) { if (e.target === ov) closePad(); };
   document.body.appendChild(ov);
   paint();
 };
@@ -6498,27 +6511,23 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
       const row = document.createElement("div");
       row.style.cssText = "display:flex;gap:6px;align-items:center;flex-wrap:nowrap;padding:3px 0;border-bottom:1px solid #f1e9e2;font-size:13px;";
       const nm = document.createElement("strong");
-      nm.textContent = o.name; nm.style.cssText = "flex:1 1 auto;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-      const rmk = document.createElement("input");
-      rmk.type = "text"; rmk.value = o.remark || ""; rmk.placeholder = lang === "ml" ? "കുറിപ്പ്" : "remark";
-      rmk.style.cssText = "width:92px;padding:6px;min-height:36px;border:1px solid #ddd;border-radius:6px;font-size:13px;box-sizing:border-box;";
-      rmk.onchange = () => { o.remark = rmk.value.trim(); orderSave(); };
+      nm.textContent = o.name; nm.style.cssText = "flex:1 1 auto;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
       const qty = document.createElement("button");
       qty.type = "button";
       qty.textContent = o.qty ? window.fmtQ(o.qty, o.unit) : "";
       qty.setAttribute("aria-label", "Qty");
-      qty.style.cssText = "width:96px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:14px;box-sizing:border-box;background:#fff;";
-      qty.onclick = () => window.openQtyPad(o.unit, o.qty, (v, u) => { o.qty = v; if (u !== undefined) o.unit = u; if (o.unit) setUnitPrefGlobal(o.name, o.unit); orderSave(); orderRender(); });
-      const ed = document.createElement("button");
-      ed.type = "button"; ed.textContent = "✏️"; ed.title = lang === "ml" ? "ഇനം തിരുത്തുക" : "Edit item";
-      ed.style.cssText = "padding:4px 8px;min-width:34px;border:1px solid #ccc;border-radius:6px;background:#fff;";
-      ed.onclick = () => window.openItemEdit(o, () => { orderSave(); orderRender(); });
+      qty.style.cssText = "width:96px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:14px;box-sizing:border-box;background:#fff;flex:0 0 auto;";
+      qty.onclick = () => window.openQtyPad(o.unit, o.qty, (v, u) => { o.qty = v; if (u !== undefined) o.unit = u; if (o.unit) setUnitPrefGlobal(o.name, o.unit); orderSave(); }, {
+        name: o.name, remark: o.remark || "",
+        onInfo: (n, r) => { o.name = n || o.name; o.remark = r; orderSave(); },
+        onDone: () => orderRender()
+      });
       const rm = document.createElement("button");
       rm.type = "button"; rm.className = "btn danger sm"; rm.textContent = "🗑️";
       rm.title = lang === "ml" ? "നീക്കം ചെയ്യുക" : "Remove";
-      rm.style.cssText = "padding:4px 8px;min-width:34px;";
+      rm.style.cssText = "padding:4px 8px;min-width:34px;flex:0 0 auto;";
       rm.onclick = () => { orderItems.splice(idx, 1); orderSave(); orderRender(); };
-      row.append(nm, ed, rmk, qty, rm);
+      row.append(nm, qty, rm);
       sheet.append(row);
     });
   }
@@ -11558,9 +11567,7 @@ button[id*="save" i]:hover,
   function showClosed() {
     var ov = document.createElement("div"); ov.id = "closeAppOv";
     ov.innerHTML = "<h2>" + (ml() ? "ആപ്പ് അടച്ചു" : "App closed") + "</h2>" +
-      "<p>" + (ml() ? "നിങ്ങളുടെ ഡാറ്റ ഫോണിൽ സുരക്ഷിതമാണ്. ഈ ടാബ് / ആപ്പ് ഇപ്പോൾ അടയ്ക്കാം." : "Your data is safe on this phone. You can now close this tab or app.") + "</p>" +
-      "<button type=\"button\">" + (ml() ? "വീണ്ടും തുറക്കുക" : "Reopen") + "</button>";
-    ov.querySelector("button").onclick = function () { location.reload(); };
+      "<p>" + (ml() ? "നിങ്ങളുടെ ഡാറ്റ ഫോണിൽ സുരക്ഷിതമാണ്. ഈ ടാബ് / ആപ്പ് ഇപ്പോൾ അടയ്ക്കാം." : "Your data is safe on this phone. You can now close this tab or app.") + "</p>";
     document.body.appendChild(ov);
   }
   var btn = document.createElement("button");
@@ -11569,7 +11576,10 @@ button[id*="save" i]:hover,
   btn.onclick = function () {
     if (!confirm(ml() ? "ആപ്പ് അടയ്ക്കണോ?" : "Close the app?")) return;
     try { sessionStorage.clear(); } catch (e) {}
+    var AppPlug = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (AppPlug && AppPlug.exitApp) { AppPlug.exitApp(); return; }
     try { window.close(); } catch (e) {}
+    setTimeout(showClosed, 300);
   };
   var anchor = document.getElementById("appSubtitle");
   var host = anchor ? (anchor.closest("header") || anchor.parentElement) : null;
