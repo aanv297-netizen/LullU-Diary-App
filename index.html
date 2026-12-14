@@ -2,47 +2,103 @@
 <html lang="en" dir="ltr">
 <head>
 <script>
-window.normUnit = function (u) { var m = { packet: "pkt", g: "kg", gr: "kg", L: "" }; return m[u] || u || ""; };
-// WhatsApp text: under 1 kg shown in grams (0.75 kg -> 750 g); others as they are
+window.normUnit = function (u) { var m = { packet: "pkt", g: "grm", gr: "grm", L: "" }; return m[u] || u || ""; };
+// WhatsApp / row text: quantity then unit, e.g. 500 grm, 1 kg, 10 pcs
 window.fmtQ = function (q, u) {
   q = Number(q) || 0;
-  if (u === "kg" && q > 0 && q < 1) return Math.round(q * 1000) + " g";
-  var label = { kg: "kg", pcs: "pcs", pkt: "pkt", packet: "packet", g: "g", L: "L" }[u] || u || "kg";
-  return q + " " + label;
+  if (!q) return "";
+  var lab = { kg: "kg", grm: "grm", gr: "grm", g: "grm", pcs: "pcs", pkt: "pkt", packet: "pkt" }[u];
+  return lab ? q + " " + lab : String(q);
 };
-// Quantity keypad: kg shows 750g..50g presets + digits; other units show digits only
+// Quantity keypad: unit buttons (kg, grm, pcs, pkt), gram presets, digits. onSet(qty, unit)
 window.openQtyPad = function (unit, current, onSet) {
   var old = document.getElementById("qtyPadOv"); if (old) old.remove();
+  var pend = unit || "kg";
   var ov = document.createElement("div");
   ov.id = "qtyPadOv";
   ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;";
   var box = document.createElement("div");
-  box.style.cssText = "background:#fff;border-radius:14px;padding:12px;width:100%;max-width:300px;box-sizing:border-box;";
-  function btn(label, val, extra) {
+  box.style.cssText = "background:#fff;border-radius:14px;padding:10px;width:100%;max-width:300px;box-sizing:border-box;";
+  function btn(label, fn, extra) {
     var b = document.createElement("button");
     b.type = "button"; b.textContent = label;
     b.style.cssText = "padding:10px 0;border:1px solid #d4a345;border-radius:10px;background:#fff8ec;color:#7c2d12;font-weight:800;font-size:15px;" + (extra || "");
-    b.onclick = function () { ov.remove(); onSet(val); };
+    b.onclick = fn;
     return b;
   }
-  if (unit === "kg") {
-    var presets = [["750g", 0.75], ["500g", 0.5], ["300g", 0.3], ["250g", 0.25], ["200g", 0.2], ["150g", 0.15], ["100g", 0.1], ["50g", 0.05]];
-    var pg = document.createElement("div");
-    pg.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;";
-    presets.forEach(function (x) { pg.appendChild(btn(x[0], x[1])); });
-    box.appendChild(pg);
+  // unit row (small)
+  var uRow = document.createElement("div");
+  uRow.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px;";
+  var uBtns = {};
+  ["kg", "grm", "pcs", "pkt"].forEach(function (u) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = u;
+    b.style.cssText = "padding:4px 0;border:1px solid #94550d;border-radius:8px;font-size:12px;font-weight:700;background:#fff;color:#7c2d12;";
+    b.onclick = function () { pend = u; paint(); };
+    uBtns[u] = b; uRow.appendChild(b);
+  });
+  function paint() {
+    Object.keys(uBtns).forEach(function (k) {
+      uBtns[k].style.background = (k === pend) ? "#7c2d12" : "#fff";
+      uBtns[k].style.color = (k === pend) ? "#fff" : "#7c2d12";
+    });
   }
+  box.appendChild(uRow);
+  // gram presets (set grm)
+  var pg = document.createElement("div");
+  pg.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;";
+  [["750g", 750], ["500g", 500], ["300g", 300], ["250g", 250], ["200g", 200], ["150g", 150], ["100g", 100], ["50g", 50]].forEach(function (x) {
+    pg.appendChild(btn(x[0], function () { ov.remove(); onSet(x[1], "grm"); }));
+  });
+  box.appendChild(pg);
+  // digits
   var dg = document.createElement("div");
   dg.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:6px;";
-  for (var d = 1; d <= 9; d++) dg.appendChild(btn(String(d), d));
-  dg.appendChild(btn("C", 0, "color:#b91c1c;"));
-  dg.appendChild(btn("0", 0));
-  var cancel = btn("✕", null, "color:#444;"); cancel.onclick = function () { ov.remove(); };
-  dg.appendChild(cancel);
+  for (var d = 1; d <= 9; d++) (function (n) { dg.appendChild(btn(String(n), function () { ov.remove(); onSet(n, pend); })); })(d);
+  dg.appendChild(btn("C", function () { ov.remove(); onSet(0, pend); }, "color:#b91c1c;"));
+  dg.appendChild(btn("0", function () { ov.remove(); onSet(0, pend); }));
+  dg.appendChild(btn("✕", function () { ov.remove(); }, "color:#444;"));
   box.appendChild(dg);
   ov.appendChild(box);
   ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
   document.body.appendChild(ov);
+  paint();
+};
+// Item edit window: name, unit, remark
+window.openItemEdit = function (o, done) {
+  var ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;";
+  var box = document.createElement("div");
+  box.style.cssText = "background:#fff;border-radius:14px;padding:14px;width:100%;max-width:340px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;";
+  var title = document.createElement("div"); title.style.cssText = "font-weight:800;color:#7c2d12;"; title.textContent = "Edit item";
+  function field(label, el) { var w = document.createElement("label"); w.style.cssText = "display:flex;flex-direction:column;gap:4px;font-size:13px;color:#555;"; w.textContent = label; w.appendChild(el); return w; }
+  var name = document.createElement("input"); name.type = "text"; name.value = o.name || "";
+  name.style.cssText = "padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px;";
+  var unit = document.createElement("select");
+  unit.style.cssText = "padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px;";
+  [["", "—"], ["kg", "kg"], ["grm", "grm"], ["pcs", "pcs"], ["pkt", "pkt"]].forEach(function (u) { var op = document.createElement("option"); op.value = u[0]; op.textContent = u[1]; unit.appendChild(op); });
+  unit.value = window.normUnit(o.unit);
+  var remark = document.createElement("input"); remark.type = "text"; remark.value = o.remark || "";
+  remark.style.cssText = "padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px;";
+  var row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;justify-content:flex-end;";
+  var cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Cancel";
+  cancel.style.cssText = "padding:8px 14px;border:1px solid #ccc;border-radius:8px;background:#fff;";
+  cancel.onclick = function () { ov.remove(); };
+  var save = document.createElement("button"); save.type = "button"; save.textContent = "Save";
+  save.style.cssText = "padding:8px 14px;border:0;border-radius:8px;background:#16a34a;color:#fff;font-weight:700;";
+  save.onclick = function () {
+    o.name = name.value.trim() || o.name;
+    o.unit = unit.value;
+    o.remark = remark.value.trim();
+    if (o.unit && window.setUnitPrefGlobal) window.setUnitPrefGlobal(o.name, o.unit);
+    ov.remove(); done();
+  };
+  row.append(cancel, save);
+  box.append(title, field("Item name", name), field("Unit", unit), field("Remark", remark), row);
+  ov.appendChild(box);
+  ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+  document.body.appendChild(ov);
+  name.focus();
 };
 </script>
 <script id="storage-fallback">
@@ -6442,27 +6498,27 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
       const row = document.createElement("div");
       row.style.cssText = "display:flex;gap:6px;align-items:center;flex-wrap:nowrap;padding:3px 0;border-bottom:1px solid #f1e9e2;font-size:13px;";
       const nm = document.createElement("strong");
-      nm.textContent = o.name + (o.remark ? " · " + o.remark : ""); nm.style.cssText = "flex:1 1 auto;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+      nm.textContent = o.name; nm.style.cssText = "flex:1 1 auto;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+      const rmk = document.createElement("input");
+      rmk.type = "text"; rmk.value = o.remark || ""; rmk.placeholder = lang === "ml" ? "കുറിപ്പ്" : "remark";
+      rmk.style.cssText = "width:92px;padding:6px;min-height:36px;border:1px solid #ddd;border-radius:6px;font-size:13px;box-sizing:border-box;";
+      rmk.onchange = () => { o.remark = rmk.value.trim(); orderSave(); };
       const qty = document.createElement("button");
       qty.type = "button";
-      qty.textContent = o.qty ? window.fmtQ(o.qty, o.unit) : "Qty";
+      qty.textContent = o.qty ? window.fmtQ(o.qty, o.unit) : "";
       qty.setAttribute("aria-label", "Qty");
-      qty.style.cssText = "width:84px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:15px;box-sizing:border-box;background:#fff;";
-      qty.onclick = () => window.openQtyPad(o.unit, o.qty, v => { o.qty = v; orderSave(); orderRender(); });
-      const unit = document.createElement("select");
-      unit.style.cssText = "width:84px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:15px;box-sizing:border-box;";
-      [["", "—"], ["kg", "kg"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(([u, lbl]) => { const op = document.createElement("option"); op.value = u; op.textContent = lbl; unit.append(op); });
-      unit.value = normUnit(o.unit);
-      unit.onchange = () => { o.unit = unit.value; if (unit.value) setUnitPrefGlobal(o.name, unit.value); orderSave(); };
+      qty.style.cssText = "width:96px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:14px;box-sizing:border-box;background:#fff;";
+      qty.onclick = () => window.openQtyPad(o.unit, o.qty, (v, u) => { o.qty = v; if (u !== undefined) o.unit = u; if (o.unit) setUnitPrefGlobal(o.name, o.unit); orderSave(); orderRender(); });
+      const ed = document.createElement("button");
+      ed.type = "button"; ed.textContent = "✏️"; ed.title = lang === "ml" ? "ഇനം തിരുത്തുക" : "Edit item";
+      ed.style.cssText = "padding:4px 8px;min-width:34px;border:1px solid #ccc;border-radius:6px;background:#fff;";
+      ed.onclick = () => window.openItemEdit(o, () => { orderSave(); orderRender(); });
       const rm = document.createElement("button");
       rm.type = "button"; rm.className = "btn danger sm"; rm.textContent = "🗑️";
       rm.title = lang === "ml" ? "നീക്കം ചെയ്യുക" : "Remove";
       rm.style.cssText = "padding:4px 8px;min-width:34px;";
       rm.onclick = () => { orderItems.splice(idx, 1); orderSave(); orderRender(); };
-      const qtyBox = document.createElement("div");
-      qtyBox.style.cssText = "display:flex;flex-direction:column;gap:4px;flex:0 0 auto;";
-      qtyBox.append(qty, unit);
-      row.append(nm, qtyBox, rm);
+      row.append(nm, ed, rmk, qty, rm);
       sheet.append(row);
     });
   }
@@ -9077,7 +9133,7 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
         const i = +el.dataset.i, f = el.dataset.f;
         if (f === "del") el.onclick = () => { rows.splice(i, 1); drawRows(); };
         else if (f === "name") el.onchange = () => { rows[i].name = el.value.trim() || rows[i].name; };
-        else if (f === "qty") el.onclick = () => window.openQtyPad(rows[i].unit, rows[i].qty, v => { rows[i].qty = v; drawRows(); });
+        else if (f === "qty") el.onclick = () => window.openQtyPad(rows[i].unit, rows[i].qty, (v, u) => { rows[i].qty = v; if (u !== undefined) rows[i].unit = u; drawRows(); });
         else if (f === "unit") el.onchange = () => { rows[i].unit = el.value; if (el.value) setUnitPref(rows[i].name, el.value); };
       });
     }
