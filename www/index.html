@@ -1,6 +1,119 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
+<script>
+window.normUnit = function (u) { var m = { packet: "pkt", g: "grm", gr: "grm", L: "" }; return m[u] || u || ""; };
+// WhatsApp / row text: quantity then unit, e.g. 500 grm, 1 kg, 10 pcs
+window.fmtQ = function (q, u) {
+  q = Number(q) || 0;
+  if (!q) return "";
+  var lab = { kg: "kg", grm: "grm", gr: "grm", g: "grm", pcs: "pcs", pkt: "pkt", packet: "pkt" }[u];
+  return lab ? q + " " + lab : String(q);
+};
+// Quantity keypad: unit buttons (kg, grm, pcs, pkt), gram presets, digits. onSet(qty, unit)
+window.openQtyPad = function (unit, current, onSet, info) {
+  var old = document.getElementById("qtyPadOv"); if (old) old.remove();
+  var pend = unit || "kg";
+  function closePad() { ov.remove(); if (info && info.onDone) info.onDone(); }
+  var ov = document.createElement("div");
+  ov.id = "qtyPadOv";
+  ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;";
+  var box = document.createElement("div");
+  box.style.cssText = "background:#fff;border-radius:14px;padding:10px;width:100%;max-width:300px;box-sizing:border-box;";
+  function btn(label, fn, extra) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    b.style.cssText = "padding:10px 0;border:1px solid #d4a345;border-radius:10px;background:#fff8ec;color:#7c2d12;font-weight:800;font-size:15px;" + (extra || "");
+    b.onclick = fn;
+    return b;
+  }
+  // unit row (small)
+  var uRow = document.createElement("div");
+  uRow.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px;";
+  var uBtns = {};
+  ["kg", "grm", "pcs", "pkt"].forEach(function (u) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = u;
+    b.style.cssText = "padding:4px 0;border:1px solid #94550d;border-radius:8px;font-size:12px;font-weight:700;background:#fff;color:#7c2d12;";
+    b.onclick = function () { pend = u; paint(); };
+    uBtns[u] = b; uRow.appendChild(b);
+  });
+  function paint() {
+    Object.keys(uBtns).forEach(function (k) {
+      uBtns[k].style.background = (k === pend) ? "#7c2d12" : "#fff";
+      uBtns[k].style.color = (k === pend) ? "#fff" : "#7c2d12";
+    });
+  }
+  if (info) {
+    var inf = document.createElement("div");
+    inf.style.cssText = "display:flex;gap:6px;margin-bottom:6px;";
+    var nIn = document.createElement("input"); nIn.type = "text"; nIn.value = info.name || ""; nIn.placeholder = "Item name";
+    nIn.style.cssText = "flex:1;min-width:0;height:30px;padding:2px 6px;border:1px solid #ccc;border-radius:6px;font-size:13px;box-sizing:border-box;";
+    var rIn = document.createElement("input"); rIn.type = "text"; rIn.value = info.remark || ""; rIn.placeholder = "remark";
+    rIn.style.cssText = "flex:1;min-width:0;height:30px;padding:2px 6px;border:1px solid #ccc;border-radius:6px;font-size:13px;box-sizing:border-box;";
+    nIn.oninput = function () { if (info.onInfo) info.onInfo(nIn.value.trim() || info.name, rIn.value.trim()); };
+    rIn.oninput = function () { if (info.onInfo) info.onInfo(nIn.value.trim() || info.name, rIn.value.trim()); };
+    inf.append(nIn, rIn);
+    box.appendChild(inf);
+  }
+  box.appendChild(uRow);
+  // gram presets (set grm)
+  var pg = document.createElement("div");
+  pg.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;";
+  [["750g", 750], ["500g", 500], ["300g", 300], ["250g", 250], ["200g", 200], ["150g", 150], ["100g", 100], ["50g", 50]].forEach(function (x) {
+    pg.appendChild(btn(x[0], function () { ov.remove(); onSet(x[1], "grm"); }));
+  });
+  box.appendChild(pg);
+  // digits
+  var dg = document.createElement("div");
+  dg.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:6px;";
+  for (var d = 1; d <= 9; d++) (function (n) { dg.appendChild(btn(String(n), function () { ov.remove(); onSet(n, pend); })); })(d);
+  dg.appendChild(btn("C", function () { ov.remove(); onSet(0, pend); }, "color:#b91c1c;"));
+  dg.appendChild(btn("0", function () { ov.remove(); onSet(0, pend); }));
+  dg.appendChild(btn("✕", function () { closePad(); }, "color:#444;"));
+  box.appendChild(dg);
+  ov.appendChild(box);
+  ov.onclick = function (e) { if (e.target === ov) closePad(); };
+  document.body.appendChild(ov);
+  paint();
+};
+// Item edit window: name, unit, remark
+window.openItemEdit = function (o, done) {
+  var ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;";
+  var box = document.createElement("div");
+  box.style.cssText = "background:#fff;border-radius:14px;padding:14px;width:100%;max-width:340px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;";
+  var title = document.createElement("div"); title.style.cssText = "font-weight:800;color:#7c2d12;"; title.textContent = "Edit item";
+  function field(label, el) { var w = document.createElement("label"); w.style.cssText = "display:flex;flex-direction:column;gap:4px;font-size:13px;color:#555;"; w.textContent = label; w.appendChild(el); return w; }
+  var name = document.createElement("input"); name.type = "text"; name.value = o.name || "";
+  name.style.cssText = "padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px;";
+  var unit = document.createElement("select");
+  unit.style.cssText = "padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px;";
+  [["", "—"], ["kg", "kg"], ["grm", "grm"], ["pcs", "pcs"], ["pkt", "pkt"]].forEach(function (u) { var op = document.createElement("option"); op.value = u[0]; op.textContent = u[1]; unit.appendChild(op); });
+  unit.value = window.normUnit(o.unit);
+  var remark = document.createElement("input"); remark.type = "text"; remark.value = o.remark || "";
+  remark.style.cssText = "padding:8px;border:1px solid #ccc;border-radius:8px;font-size:15px;";
+  var row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;justify-content:flex-end;";
+  var cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Cancel";
+  cancel.style.cssText = "padding:8px 14px;border:1px solid #ccc;border-radius:8px;background:#fff;";
+  cancel.onclick = function () { ov.remove(); };
+  var save = document.createElement("button"); save.type = "button"; save.textContent = "Save";
+  save.style.cssText = "padding:8px 14px;border:0;border-radius:8px;background:#16a34a;color:#fff;font-weight:700;";
+  save.onclick = function () {
+    o.name = name.value.trim() || o.name;
+    o.unit = unit.value;
+    o.remark = remark.value.trim();
+    if (o.unit && window.setUnitPrefGlobal) window.setUnitPrefGlobal(o.name, o.unit);
+    ov.remove(); done();
+  };
+  row.append(cancel, save);
+  box.append(title, field("Item name", name), field("Unit", unit), field("Remark", remark), row);
+  ov.appendChild(box);
+  ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+  document.body.appendChild(ov);
+  name.focus();
+};
+</script>
 <script id="storage-fallback">
 /* If the browser blocks localStorage (for example a file opened directly on some devices), use a temporary in-page store so the app still works. */
 (function () {
@@ -1400,6 +1513,9 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
 /* Keep the selected store and WhatsApp number available for sending, but do not show the extra summary line below the order. */
 #orderStoreLbl { display:none !important; }
 </style>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="LULLU DIARY">
 </head>
 <body>
 <body>
@@ -1429,6 +1545,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
         <div>
           <h1 id="appTitle">LULLU DIARY</h1>
           <p id="appSubtitle">Shops, Documents &amp; Expenses included in this diary</p>
+          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">__APP_VERSION__</small>
           <div style="margin-top:8px;">
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
@@ -1589,7 +1706,8 @@ Eggs 75.00
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <input id="billAttachmentInput" type="file" accept="image/*,.txt,.csv,.log" style="display:none;">
         </div>
-        <div id="attachmentPreviewWrap" hidden style="margin-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div id="attachmentPreviewWrap" hidden style="margin-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:relative;">
+          <button type="button" id="attachmentCloseBtn" aria-label="Remove photo" title="Remove photo" style="position:absolute;top:-8px;left:-8px;width:26px;height:26px;border-radius:50%;border:1px solid #b91c1c;background:#fff;color:#b91c1c;font-weight:900;font-size:15px;line-height:1;cursor:pointer;z-index:2;">×</button>
           <img id="attachmentThumb" alt="Attached bill preview" style="max-height:76px;border-radius:8px;border:1px solid #cbd5e1;display:none;">
           <div style="flex:1;min-width:180px;">
             <div id="attachmentFileName" style="font-size:12px;font-weight:700;color:#1e293b;"></div>
@@ -3242,10 +3360,10 @@ Eggs 75.00
       qty.className = "num";
       const unitSel = document.createElement("select");
       unitSel.style.cssText = "margin-left:6px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:15px;";
-      [["pcs", "Piece"], ["packet", "Packet"], ["kg", "Kg"], ["g", "Gram"], ["L", "Litre"]].forEach(([v, label]) => {
+      [["", "—"], ["kg", "kg"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(([v, label]) => {
         const o = document.createElement("option"); o.value = v; o.textContent = label; unitSel.appendChild(o);
       });
-      unitSel.value = it.unit || "pcs";
+      unitSel.value = normUnit(it.unit);
       unitSel.onchange = () => { it.unit = unitSel.value; };
       qty.appendChild(unitSel);
       price.appendChild(cellInput("number", p, "90px", "0.01", v => { it.price = Number(v) || 0; redraw(); }));
@@ -3381,6 +3499,51 @@ Eggs 75.00
     cancel.onclick = () => { billOnlyPending = null; box.remove(); };
     box.append(lbl, inp, save, cancel);
   }
+  // Prepare the photo for reading: grayscale, more contrast, bigger size (helps phone photos)
+  async function prepareBillImage(file) {
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const scale = Math.max(1, Math.min(2.5, 1800 / Math.max(img.width, img.height)));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      const g = c.getContext("2d");
+      g.filter = "grayscale(1) contrast(1.35)";
+      g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      return c;
+    } catch (e) { return file; }
+  }
+  // Finds the bill total in different invoice styles. Order of priority is the first one found.
+  function parseBillNumber(str) {
+    var m = str.match(/^(.*)[.,](\d{2})$/);
+    if (!m) return null;
+    var v = Number((m[1].replace(/[.,]/g, "") || "0") + "." + m[2]);
+    return isFinite(v) ? v : null;
+  }
+  function findBillTotal(text) {
+    var num = "(\\d[\\d,]*[.,]\\d{2})";
+    var rules = [
+      "n[ea]t\\s*a?m[o0]?u?nt", "net\\s*payable", "amount\\s*payable", "grand\\s*total",
+      "bill\\s*amount", "total\\s*amount", "invoice\\s*total", "total\\s*due", "amount\\s*due", "payable"
+    ];
+    for (var i = 0; i < rules.length; i++) {
+      var m = text.match(new RegExp(rules[i] + "[\\s\\S]{0,80}?" + num, "i"));
+      if (m) { var v = parseBillNumber(m[1]); if (v != null) return v; }
+    }
+    // Plain "Total" lines: take the biggest amount on lines that say total (skip item, tax and quantity lines)
+    var best = null;
+    text.split(/\r?\n/).forEach(function (line) {
+      if (!/total/i.test(line) || /item|qty|tax|gst|hsn|saved/i.test(line)) return;
+      var re = new RegExp(num, "g"), mm;
+      while ((mm = re.exec(line))) {
+        var v = parseBillNumber(mm[1]);
+        if (v != null && (best == null || v > best)) best = v;
+      }
+    });
+    return best;
+  }
   async function readBillImage(file) {
     const statusEl = $("attachmentStatus");
     const ml = lang === "ml";
@@ -3388,7 +3551,8 @@ Eggs 75.00
     if (statusEl) statusEl.textContent = busy(0);
     try {
       const T = await loadTesseract();
-      const { data } = await T.recognize(file, "eng", {
+      const src = await prepareBillImage(file);
+      const { data } = await T.recognize(src, "eng", {
         logger: m => { if (m.status === "recognizing text" && statusEl) statusEl.textContent = busy(Math.round(m.progress * 100)); }
       });
       const text = (data.text || "").trim();
@@ -3397,15 +3561,16 @@ Eggs 75.00
         return;
       }
       lastBillText = text;
-      const netMatch = text.match(/net\s*amount[^0-9]{0,40}(\d[\d,]*[.,]\d{2})/i);
-      // Bill total = Net Amount with the paise removed (shop round-off: 361.75 becomes 361)
-      billNetAmount = netMatch ? Math.floor(Number(netMatch[1].replace(/,/g, "."))) : null;
+      // Find the bill total (Net Amount first, then other invoice totals). Paise removed: 361.75 becomes 361
+      const foundTotal = findBillTotal(text);
+      billNetAmount = foundTotal != null ? Math.floor(foundTotal) : null;
       const raw = $("raw");
       // Keep only item rows: numbered rows (1, 2, 3 ...) or rows with a unit such as XKG / Pcs
       const numbered = text.split(/\r?\n/).filter(l => /^\s*\d{1,2}\s/.test(l) || /\b(X\s?KG|XPCS|PCS|KG)\b/i.test(l)).join("\n");
       if (billNetAmount == null) {
         billOnlyPending = null;
-        if (statusEl) statusEl.textContent = ml ? "ബിൽ തുക വായിക്കാനായില്ല. വ്യക്തമായ ഫോട്ടോ എടുക്കുക." : "Could not read the bill amount. Try a clearer photo.";
+        var seen = text.replace(/\s+/g, " ").slice(0, 90);
+        if (statusEl) statusEl.textContent = (ml ? "ബിൽ തുക വായിക്കാനായില്ല. വ്യക്തമായ ഫോട്ടോ എടുക്കുക." : "Could not read the bill amount. Try a clearer photo.") + " [read: " + seen + "]";
         return;
       }
       // Only the bill amount is saved: press ENTER and the bill is saved with the photo attached
@@ -6072,7 +6237,7 @@ window.__pauseAlarmSound = function () {
   };
 
   // ---- Order request to store ----
-  const ITEMS = ["Tooth paste", "Soap", "Washing powder", "Milk", "Egg", "Bread", "Achar", "Nendrapazham", "Robusta", "Boost Pack", "Kalkandam", "Onion", "Pachari", "Uluva", "Velluthuli", "Cheeruli", "Inji", "Mulak", "Custard", "Bun", "Dairy Milk", "Cashew", "Podi", "Beetroot", "Kadala", "Payam", "Ice Cream", "Pappadam Salamath", "Sambhar Kashnam", "Cake", "Chicken", "Boost", "Stapler", "Tape", "Tomato", "Curd", "Cucumber", "Chappu Pothina", "Biriyani Masala", "Ghee Rice", "Lemon", "RKG", "Puttu Podi", "Sharkara", "Ragi", "Milk Made", "Carrot", "Payar", "Cherupayar", "Smooth", "Mithayi", "Sugra", "Pazham Rob", "Masala Kadala", "Joker", "Oil Sun", "Kura Choka", "Hide & Seek", "Aripodi", "CV", "Mysore", "Chapp", "Uzunnh", "Srav", "Balloon", "Corn", "Capsicum", "Dark Lemon", "Mandi Masala", "Salt", "Vinegar", "Whipping Cream", "Sabeena Powder", "Toothbrush", "Maida", "Noorjahan", "Cheriya Payam", "Vendakka", "Cheera", "Kumbalanga", "Chena", "Unakka Meen", "Puli", "Lay's", "Sambaram", "Padavalanga", "Mathanga", "Vellarikka", "Pavakka", "Kathirikka", "Muringakka", "Kovakka", "Cabbage", "Cauliflower", "Potato", "Green Chilli", "Drumstick Leaves", "Vanpayar", "Thuvara Parippu", "Masoor Dal", "Uzhunnu", "Matta Rice", "Unakka Chemmeen", "Unakka Mathi", "Unakka Ayala", "Meen Podi", "Unakka Mulaku", "Coconut", "Coconut Oil", "Sunflower Oil", "Mustard", "Jeerakam", "Perinjeerakam", "Manjal Podi", "Mulaku Podi", "Malli Podi", "Sambar Podi", "Curry Leaves", "Pappadam", "Aval", "Rava", "Semiya", "Appalam", "Mixture", "Banana Chips", "Maisoorpazham", "Joker", "Jeerakashala"];
+  const ITEMS = ["Tooth paste", "Soap", "Washing powder", "Milk", "Egg", "Bread", "Achar", "Nendrapazham", "Robusta", "Boost Pack", "Kalkandam", "Onion", "Pachari", "Uluva", "Velluthuli", "Cheeruli", "Inji", "Mulak", "Custard", "Bun", "Dairy Milk", "Cashew", "Beetroot", "Kadala", "Ice Cream", "Pappadam Salamath", "Sambhar Kashnam", "Cake", "Chicken", "Boost", "Stapler", "Tape", "Tomato", "Curd", "Cucumber", "Chappu Pothina", "Biriyani Masala", "Ghee Rice", "Lemon", "RKG", "Puttu Podi", "Sharkara", "Ragi", "Milk Made", "Carrot", "Payar", "Cherupayar", "Smooth", "Mithayi", "Sugra", "Masala Kadala", "Joker", "Oil Sun", "Kura Choka", "Hide & Seek", "Aripodi", "Chapp", "Uzunnh", "Srav", "Balloon", "Corn", "Capsicum", "Dark Lemon", "Mandi Masala", "Salt", "Vinegar", "Whipping Cream", "Sabeena Powder", "Toothbrush", "Maida", "Noorjahan", "Cheriya Payam", "Vendakka", "Cheera", "Kumbalanga", "Chena", "Unakka Meen", "Puli", "Lay's", "Sambaram", "Padavalanga", "Mathanga", "Vellarikka", "Pavakka", "Kathirikka", "Muringakka", "Kovakka", "Cabbage", "Cauliflower", "Potato", "Green Chilli", "Drumstick Leaves", "Vanpayar", "Thuvara Parippu", "Masoor Dal", "Uzhunnu", "Matta Rice", "Unakka Chemmeen", "Unakka Mathi", "Unakka Ayala", "Meen Podi", "Unakka Mulaku", "Coconut", "Coconut Oil", "Sunflower Oil", "Mustard", "Jeerakam", "Perinjeerakam", "Manjal Podi", "Mulaku Podi", "Malli Podi", "Sambar Podi", "Curry Leaves", "Pappadam", "Aval", "Rava", "Semiya", "Mixture", "Banana Chips", "Maisoorpazham", "Jeerakashala"];
   const ORDER_KEY = "luluShoppingDiary_order_v1";
   const ITEMS_KEY = "luluShoppingDiary_items_v1";
   let orderItems = [];
@@ -6126,7 +6291,7 @@ window.__pauseAlarmSound = function () {
     const ov = document.createElement("div");
     ov.style.cssText = "position:fixed;inset:0;z-index:10020;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:14px;";
     const box = document.createElement("div");
-    box.style.cssText = "width:100%;max-width:520px;max-height:86vh;overflow:auto;background:#fffdf8;border-radius:18px;padding:16px;border:1px solid #d4a345;box-shadow:0 18px 45px rgba(0,0,0,.25);";
+    box.style.cssText = "color:#1f2937;width:100%;max-width:520px;max-height:86vh;overflow:auto;background:#fffdf8;border-radius:18px;padding:16px;border:1px solid #d4a345;box-shadow:0 18px 45px rgba(0,0,0,.25);";
     const title = document.createElement("div");
     title.textContent = ml ? "സേവ് ചെയ്ത ഓർഡറുകൾ" : "Saved & sent orders";
     title.style.cssText = "font-weight:900;font-size:17px;color:#7e2446;margin-bottom:12px;";
@@ -6138,7 +6303,7 @@ window.__pauseAlarmSound = function () {
         const card = document.createElement("div");
         card.style.cssText = "border:1px solid #eadfce;border-radius:12px;padding:10px;margin:8px 0;background:#fff;";
         const head = document.createElement("div"); head.style.cssText="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;";
-        const name = document.createElement("strong"); name.textContent = rec.store || "Order";
+        const name = document.createElement("strong"); name.textContent = rec.store || "Order"; name.style.color = "#1f2937";
         const status = document.createElement("span"); status.textContent = rec.status === "saved" ? (ml ? "സേവ് ചെയ്തു" : "Saved") : (ml ? "അയച്ചു" : "Sent");
         status.style.cssText="font-size:11px;font-weight:800;color:"+(rec.status === "saved" ? "#94550d" : "#15803d");
         head.append(name,status);
@@ -6146,8 +6311,8 @@ window.__pauseAlarmSound = function () {
         const actions = document.createElement("div"); actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;";
         const view = document.createElement("button"); view.type="button"; view.className="btn secondary sm"; view.textContent=ml?"അടയ്ക്കുക":"Hide details";
         const del = document.createElement("button"); del.type="button"; del.className="btn danger sm"; del.textContent=ml?"ഡിലീറ്റ്":"Delete";
-        const details = document.createElement("div"); details.style.cssText="display:block;margin-top:8px;padding-top:7px;border-top:1px solid #eee;font-size:13px;";
-        (rec.items || []).forEach(it => { const line=document.createElement("div"); line.style.cssText="padding:4px 0;border-bottom:1px solid #f1eee9;"; line.textContent=it.name+" — "+it.qty+" "+(it.unit||"")+(it.remark?" · "+it.remark:""); details.append(line); });
+        const details = document.createElement("div"); details.style.cssText="display:block;margin-top:8px;padding-top:7px;border-top:1px solid #eee;font-size:13px;color:#1f2937;";
+        (rec.items || []).forEach(it => { const line=document.createElement("div"); line.style.cssText="padding:4px 0;border-bottom:1px solid #e5e7eb;color:#1f2937;font-weight:600;"; line.textContent=it.name+" — "+it.qty+" "+(it.unit||"")+(it.remark?" · "+it.remark:""); details.append(line); });
         if (rec.remark) { const note=document.createElement("div"); note.style.cssText="margin-top:6px;color:#64748b;"; note.textContent=(ml?"കുറിപ്പ്: ":"Remark: ")+rec.remark; details.append(note); }
         if (rec.urgent) { const urg=document.createElement("div"); urg.textContent=ml?"അടിയന്തരം":"Urgent"; urg.style.cssText="color:#b91c1c;font-weight:800;margin-top:5px;"; details.append(urg); }
         view.onclick=()=>{const open=details.style.display!=="none";details.style.display=open?"none":"block";view.textContent=open?(ml?"വിശദാംശങ്ങൾ":"View details"):(ml?"അടയ്ക്കുക":"Hide details");};
@@ -6155,7 +6320,7 @@ window.__pauseAlarmSound = function () {
         // Send a saved order to WhatsApp: urgent, date, items and remark (no store name)
         const wa = document.createElement("button"); wa.type="button"; wa.className="btn sm"; wa.style.cssText="background:#25D366;color:#fff;border-color:#1da851;font-weight:800;"; wa.textContent=ml?"💬 WhatsApp":"💬 Send WhatsApp";
         wa.onclick=()=>{
-          const lines=(rec.items||[]).map((it,i)=>`${i+1}. ${it.name}${it.remark?" ("+it.remark+")":""} - ${it.qty} ${({kg:"kg",g:"g",pcs:"pcs",packet:"packet", L: "L" })[it.unit]||it.unit||"kg"}`);
+          const lines=(rec.items||[]).map((it,i)=>`${i+1}. ${it.name}${it.remark?" ("+it.remark+")":""} - ${fmtQ(it.qty, it.unit)}`);
           const msg=(rec.urgent?"(Urgent)\n":"")+(rec.customer?rec.customer+"\n":"")+"`"+(rec.date||"")+"`\n"+lines.join("\n")+(rec.remark?"\nRemark: "+rec.remark:"");
           const num=(rec.store&&storeNums[rec.store])||"";
           window.open("https://wa.me/"+num+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");
@@ -6182,6 +6347,7 @@ window.__pauseAlarmSound = function () {
     const all=document.createElement("button"); all.type="button"; all.className="btn secondary sm"; all.style.cssText="margin-top:8px;width:100%;"; all.textContent=ml?"എല്ലാ ഓർഡറുകളും കാണുക":"View all orders"; all.onclick=showLastOrder; host.append(all);
   }
 
+const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder": "kg", "milk": "pkt", "egg": "pcs", "bread": "pkt", "achar": "pkt", "nendrapazham": "kg", "robusta": "kg", "boost pack": "pkt", "kalkandam": "kg", "onion": "kg", "pachari": "kg", "uluva": "kg", "velluthuli": "kg", "cheeruli": "kg", "inji": "kg", "mulak": "kg", "custard": "pcs", "bun": "pcs", "dairy milk": "pcs", "cashew": "kg", "beetroot": "kg", "kadala": "kg", "ice cream": "pcs", "pappadam salamath": "pkt", "sambhar kashnam": "kg", "cake": "kg", "chicken": "kg", "boost": "pkt", "stapler": "pkt", "tape": "pcs", "tomato": "kg", "curd": "pcs", "cucumber": "kg", "chappu pothina": "kg", "biriyani masala": "pkt", "ghee rice": "kg", "lemon": "pcs", "rkg": "pkt", "puttu podi": "pkt", "sharkara": "kg", "ragi": "kg", "milk made": "pkt", "carrot": "kg", "payar": "kg", "cherupayar": "kg", "smooth": "pcs", "mithayi": "pcs", "sugra": "kg", "masala kadala": "kg", "joker": "kg", "oil sun": "pcs", "kura choka": "pcs", "hide & seek": "pcs", "aripodi": "kg", "chapp": "kg", "uzunnh": "kg", "srav": "pcs", "balloon": "pcs", "corn": "pcs", "capsicum": "kg", "dark lemon": "kg", "mandi masala": "kg", "salt": "pkt", "vinegar": "pcs", "whipping cream": "pkt", "sabeena powder": "pkt", "toothbrush": "pcs", "maida": "kg", "noorjahan": "kg", "cheriya payam": "kg", "vendakka": "kg", "cheera": "pcs", "kumbalanga": "kg", "chena": "kg", "unakka meen": "kg", "puli": "kg", "lay's": "pcs", "sambaram": "pkt", "padavalanga": "kg", "mathanga": "kg", "vellarikka": "kg", "pavakka": "kg", "kathirikka": "kg", "muringakka": "kg", "kovakka": "kg", "cabbage": "kg", "cauliflower": "kg", "potato": "kg", "green chilli": "kg", "drumstick leaves": "kg", "vanpayar": "kg", "thuvara parippu": "kg", "masoor dal": "kg", "uzhunnu": "kg", "matta rice": "kg", "unakka chemmeen": "kg", "unakka mathi": "kg", "unakka ayala": "kg", "meen podi": "pkt", "unakka mulaku": "kg", "coconut": "pcs", "coconut oil": "pcs", "sunflower oil": "pcs", "mustard": "pkt", "jeerakam": "pkt", "perinjeerakam": "pkt", "manjal podi": "kg", "mulaku podi": "kg", "malli podi": "kg", "sambar podi": "pkt", "curry leaves": "kg", "pappadam": "pkt", "aval": "kg", "rava": "kg", "semiya": "pkt", "mixture": "kg", "banana chips": "kg", "maisoorpazham": "kg", "jeerakashala": "kg"};
   const UNIT_PREFS_KEY = "luluShoppingDiary_units_v1";
   const PCS_DEFAULT_WORDS = ["egg", "soap", "paste", "bread", "bun", "cake", "balloon", "stapler", "tape", "toothbrush", "ice cream", "mithayi", "dairy milk"];
   function getUnitPrefs() { try { return JSON.parse(localStorage.getItem(UNIT_PREFS_KEY) || "{}") || {}; } catch (e) { return {}; } }
@@ -6190,6 +6356,7 @@ window.__pauseAlarmSound = function () {
     const k = String(name).toLowerCase();
     const p = getUnitPrefs();
     if (p[k]) return p[k];
+    if (ITEM_DEFAULT_UNIT[k]) return ITEM_DEFAULT_UNIT[k];
     return PCS_DEFAULT_WORDS.some(w => k.includes(w)) ? "pcs" : "kg";
   }
   window.setUnitPrefGlobal = setUnitPrefGlobal;
@@ -6345,28 +6512,23 @@ window.__pauseAlarmSound = function () {
       const row = document.createElement("div");
       row.style.cssText = "display:flex;gap:6px;align-items:center;flex-wrap:nowrap;padding:3px 0;border-bottom:1px solid #f1e9e2;font-size:13px;";
       const nm = document.createElement("strong");
-      nm.textContent = o.name + (o.remark ? " · " + o.remark : ""); nm.style.cssText = "flex:1 1 auto;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-      const qty = document.createElement("input");
-      qty.type = "number"; qty.min = "0"; qty.step = "0.25"; qty.inputMode = "decimal";
-      qty.value = o.qty || "";
+      nm.textContent = o.name; nm.style.cssText = "flex:1 1 auto;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+      const qty = document.createElement("button");
+      qty.type = "button";
+      qty.textContent = o.qty ? window.fmtQ(o.qty, o.unit) : "";
       qty.setAttribute("aria-label", "Qty");
-      qty.style.cssText = "width:84px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:15px;box-sizing:border-box;";
-      qty.onfocus = () => qty.select();
-      qty.oninput = () => { o.qty = Number(qty.value) || 0; orderSave(); };
-      const unit = document.createElement("select");
-      unit.style.cssText = "width:84px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:15px;box-sizing:border-box;";
-      [["pcs", "Piece"], ["packet", "Packet"], ["kg", "Kg"], ["g", "Gram"], ["L", "Litre"]].forEach(([u, lbl]) => { const op = document.createElement("option"); op.value = u; op.textContent = lbl; unit.append(op); });
-      unit.value = o.unit;
-      unit.onchange = () => { o.unit = unit.value; setUnitPrefGlobal(o.name, unit.value); orderSave(); };
+      qty.style.cssText = "width:96px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:14px;box-sizing:border-box;background:#fff;flex:0 0 auto;";
+      qty.onclick = () => window.openQtyPad(o.unit, o.qty, (v, u) => { o.qty = v; if (u !== undefined) o.unit = u; if (o.unit) setUnitPrefGlobal(o.name, o.unit); orderSave(); }, {
+        name: o.name, remark: o.remark || "",
+        onInfo: (n, r) => { o.name = n || o.name; o.remark = r; orderSave(); },
+        onDone: () => orderRender()
+      });
       const rm = document.createElement("button");
       rm.type = "button"; rm.className = "btn danger sm"; rm.textContent = "🗑️";
       rm.title = lang === "ml" ? "നീക്കം ചെയ്യുക" : "Remove";
-      rm.style.cssText = "padding:4px 8px;min-width:34px;";
+      rm.style.cssText = "padding:4px 8px;min-width:34px;flex:0 0 auto;";
       rm.onclick = () => { orderItems.splice(idx, 1); orderSave(); orderRender(); };
-      const qtyBox = document.createElement("div");
-      qtyBox.style.cssText = "display:flex;flex-direction:column;gap:4px;flex:0 0 auto;";
-      qtyBox.append(qty, unit);
-      row.append(nm, qtyBox, rm);
+      row.append(nm, qty, rm);
       sheet.append(row);
     });
   }
@@ -6453,7 +6615,7 @@ window.__pauseAlarmSound = function () {
       pv.style.cssText = "max-height:45vh;overflow:auto;border:1px solid #eadfce;border-radius:12px;padding:8px 10px;background:#fff;";
       const box = m.firstElementChild; box.insertBefore(pv, box.firstChild);
     }
-    const unitTxt = u => ({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L" })[u] || "kg";
+    const unitTxt = u => ({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L", gr: "gr", pkt: "pkt" })[u] || "kg";
     const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     pv.innerHTML = '<div style="font-weight:900;font-size:15px;color:#6d1d38;margin-bottom:6px;">' + (ml ? "🛒 ഓർഡർ" : "🛒 Your order") + ' (' + orderItems.length + ')</div>' +
       orderItems.map((o, i) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #f1e9e2;font-size:14px;color:#1f2937;"><span>' + (i + 1) + '. ' + esc(o.name) + (o.remark ? ' (' + esc(o.remark) + ')' : '') + '</span><strong style="white-space:nowrap;">' + esc(o.qty) + ' ' + unitTxt(o.unit) + '</strong></div>').join("");
@@ -6479,7 +6641,7 @@ window.__pauseAlarmSound = function () {
     const today = new Date().toISOString().slice(0, 10);
     // WhatsApp message: date on the first line, then item name and quantity only.
     // WhatsApp message: customer name (if entered), date in monospace, then numbered items.
-    const lines = orderItems.map((o, i) => `${i + 1}. ${o.name}${o.remark ? " (" + o.remark + ")" : ""} - ${o.qty} ${({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L" })[o.unit] || "kg"}`);
+    const lines = orderItems.map((o, i) => `${i + 1}. ${o.name}${o.remark ? " (" + o.remark + ")" : ""} - ${fmtQ(o.qty, o.unit)}`);
     const cust = ordCustomerName();
     const urgent = !!($("ordUrgent") && $("ordUrgent").checked);
     const remarkTxt = ($("ordRemark") && $("ordRemark").value.trim()) || "";
@@ -6593,7 +6755,7 @@ window.__pauseAlarmSound = function () {
     const box = document.createElement("div");
     box.style.cssText = "background:#fff;border-radius:14px;padding:18px;max-width:440px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 40px rgba(0,0,0,.3);";
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    const rows = orderItems.map((o, i) => `<tr style="border-bottom:1px solid #eee;"><td style="padding:6px;">${i + 1}. ${esc(o.name)}${o.remark ? " <span style=\"color:#666;\">(" + esc(o.remark) + ")</span>" : ""}</td><td style="padding:6px;text-align:center;">${esc(o.qty)}</td><td style="padding:6px;text-align:center;">${esc(({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L" })[o.unit] || "kg")}</td></tr>`).join("");
+    const rows = orderItems.map((o, i) => `<tr style="border-bottom:1px solid #eee;"><td style="padding:6px;">${i + 1}. ${esc(o.name)}${o.remark ? " <span style=\"color:#666;\">(" + esc(o.remark) + ")</span>" : ""}</td><td style="padding:6px;text-align:center;">${esc(o.qty)}</td><td style="padding:6px;text-align:center;">${esc(({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L", gr: "gr", pkt: "pkt" })[o.unit] || "kg")}</td></tr>`).join("");
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
         <div>
@@ -8279,7 +8441,7 @@ window.__pauseAlarmSound = function () {
         ul.style.cssText = "margin:6px 0 0;padding-left:20px;font-size:13px;";
         (o.items || []).forEach(it => {
           const li = document.createElement("li");
-          li.textContent = `${it.name || ""} — ${it.qty || 0} ${{kg:"kg",g:"g",pcs:"pcs"}[it.unit] || "kg"}`;
+          li.textContent = `${it.name || ""} — ${it.qty || 0} ${{kg:"kg",g:"g",pcs:"pcs",gr:"gr",pkt:"pkt"}[it.unit] || "kg"}`;
           ul.appendChild(li);
         });
         row.appendChild(ul); box.appendChild(row);
@@ -8886,14 +9048,20 @@ window.__pauseAlarmSound = function () {
           if (seg.some(s => s.t !== "word")) continue;
           const segText = seg.map(s => s.v).join("");
           let b = null;
-          cands.forEach(c => { const s = voiceScore(segText, c); if (s >= 0.72 && (!b || s > b.s)) b = { s, name: c.name }; });
+          const exactKey = seg.map(s => s.v).join(" ").toLowerCase();
+          cands.forEach(c => { if (String(c.name).toLowerCase() === exactKey) b = { s: 1, name: c.name }; });
           if (b && (!best || b.s > best.s + 0.1)) best = { s: b.s, name: b.name, len };
         }
         if (best) {
           cur = { name: best.name, qty: pendNum, unit: pendUnit };
           pendNum = null; pendUnit = null;
           rows.push(cur); i += best.len;
-        } else { unknown.push(tk.v); i++; }
+        } else {
+          // Not in the list: keep the spoken word as it is, as a new row
+          cur = { name: tk.v, qty: pendNum, unit: pendUnit };
+          pendNum = null; pendUnit = null;
+          rows.push(cur); i++;
+        }
       }
       rows.forEach(r => {
         if (r.qty === null) r.qty = 0;
@@ -8954,21 +9122,33 @@ window.__pauseAlarmSound = function () {
         "uninstall the old app and install the newest APK. Until then, you can type the items in the box below.";
     }
     // Voice list rows: editable name, quantity button (opens the same keypad as the search), delete.
+    function addAddBtn_unused(box) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "+ " + vT("Add item", "ഇനം ചേർക്കുക");
+      b.style.cssText = "margin-top:6px;padding:8px 12px;border:1px dashed #94550d;border-radius:8px;background:#fff;color:#7c2d12;font-weight:700;";
+      b.onclick = () => { rows.push({ name: "", qty: 0, unit: "" }); drawRows(); };
+      box.appendChild(b);
+    }
     function drawRows() {
       const box = q("vRows");
       if (!rows.length) { box.innerHTML = '<div style="color:#888;font-size:13px">' + vT("No items found", "ഇനങ്ങൾ ഒന്നും കണ്ടെത്തിയില്ല") + '</div>'; return; }
       box.innerHTML = rows.map((r, i) =>
         '<div style="display:flex;gap:6px;align-items:center;margin:6px 0">' +
         '<input data-i="' + i + '" data-f="name" type="text" value="' + esc(r.name) + '" style="flex:1;min-width:0;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
-        '<input data-i="' + i + '" data-f="qty" type="number" min="0" step="0.25" inputmode="decimal" aria-label="Qty" value="' + esc(r.qty || "") + '" style="width:58px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
-        '<select data-i="' + i + '" data-f="unit" style="width:76px;padding:6px 2px;border:1px solid #ccc;border-radius:6px;font-size:14px">' + [["pcs", "Piece"], ["packet", "Packet"], ["kg", "Kg"], ["g", "Gram"], ["L", "Litre"]].map(u => '<option value="' + u[0] + '"' + ((r.unit || "kg") === u[0] ? " selected" : "") + '>' + u[1] + '</option>').join("") + '</select>' +
+        '<button data-i="' + i + '" data-f="qty" type="button" aria-label="Qty" style="width:72px;padding:6px 2px;border:1px solid #ccc;border-radius:6px;font-size:14px;background:#fff;">' + (r.qty ? esc(window.fmtQ(r.qty, r.unit)) : "Qty") + '</button>' +
+        '<select data-i="' + i + '" data-f="unit" style="width:76px;padding:6px 2px;border:1px solid #ccc;border-radius:6px;font-size:14px">' + [["", "—"], ["kg", "kg"], ["pkt", "pkt"], ["pcs", "pcs"]].map(u => '<option value="' + u[0] + '"' + ((normUnit(r.unit) || "") === u[0] ? " selected" : "") + '>' + u[1] + '</option>').join("") + '</select>' +
         '<button data-i="' + i + '" data-f="del" type="button" style="border:0;background:#fee2e2;border-radius:6px;padding:5px 8px">✕</button></div>').join("");
       box.querySelectorAll("[data-f]").forEach(el => {
         const i = +el.dataset.i, f = el.dataset.f;
         if (f === "del") el.onclick = () => { rows.splice(i, 1); drawRows(); };
         else if (f === "name") el.onchange = () => { rows[i].name = el.value.trim() || rows[i].name; };
-        else if (f === "qty") el.oninput = () => { rows[i].qty = Number(el.value) || 0; };
-        else if (f === "unit") el.onchange = () => { rows[i].unit = el.value; setUnitPref(rows[i].name, el.value); };
+        else if (f === "qty") el.onclick = () => window.openQtyPad(rows[i].unit, rows[i].qty, (v, u) => { rows[i].qty = v; if (u !== undefined) rows[i].unit = u; drawRows(); }, {
+          name: rows[i].name, remark: rows[i].remark || "",
+          onInfo: (n, r) => { rows[i].name = n || rows[i].name; rows[i].remark = r; },
+          onDone: () => drawRows()
+        });
+        else if (f === "unit") el.onchange = () => { rows[i].unit = el.value; if (el.value) setUnitPref(rows[i].name, el.value); };
       });
     }
     function refresh(fromText) {
@@ -9185,19 +9365,19 @@ window.__pauseAlarmSound = function () {
     function open() { build(); modal.style.display = "flex"; q("vText").value = ""; finalText = ""; q("vLang").value = (localStorage.getItem("luluShoppingDiaryLang") === "ml" ? "ml-IN" : "en-US"); status(""); showHelp(false); refresh(false); }
     function close() { stop(); if (modal) modal.style.display = "none"; }
     function addAll() {
-      const good = rows.filter(r => r.qty > 0);
+      const good = rows.filter(r => r.qty > 0 && (r.name || "").trim());
       if (!good.length) { status(vT("No items to add", "ചേർക്കാൻ ഇനങ്ങൾ ഇല്ല")); return; }
       const allRemark = (q("vRemarkAll") ? q("vRemarkAll").value.trim() : "");
       good.forEach(r => {
         // Use the existing item name when a same or similar item is already in View all items.
-        let name = findCatalogName(r.name);
+        let name = allItems().find(x => normName(x) === normName(r.name)) || null;
         if (!name) {
           name = r.name;
           customItems.push(name);
           localStorage.setItem(ITEMS_KEY, JSON.stringify(customItems));
         }
-        setUnitPref(name, r.unit);
-        const remark = allRemark;
+        if (r.unit) setUnitPref(name, r.unit);
+        const remark = (r.remark || "").trim() || allRemark;
         const ex = orderItems.find(o => o.name.toLowerCase() === name.toLowerCase());
         if (ex) { ex.qty = r.qty; ex.unit = r.unit; if (remark) ex.remark = remark; }
         else orderItems.push({ name, qty: r.qty, unit: r.unit, remark });
@@ -11392,9 +11572,7 @@ button[id*="save" i]:hover,
   function showClosed() {
     var ov = document.createElement("div"); ov.id = "closeAppOv";
     ov.innerHTML = "<h2>" + (ml() ? "ആപ്പ് അടച്ചു" : "App closed") + "</h2>" +
-      "<p>" + (ml() ? "നിങ്ങളുടെ ഡാറ്റ ഫോണിൽ സുരക്ഷിതമാണ്. ഈ ടാബ് / ആപ്പ് ഇപ്പോൾ അടയ്ക്കാം." : "Your data is safe on this phone. You can now close this tab or app.") + "</p>" +
-      "<button type=\"button\">" + (ml() ? "വീണ്ടും തുറക്കുക" : "Reopen") + "</button>";
-    ov.querySelector("button").onclick = function () { location.reload(); };
+      "<p>" + (ml() ? "നിങ്ങളുടെ ഡാറ്റ ഫോണിൽ സുരക്ഷിതമാണ്. ഈ ടാബ് / ആപ്പ് ഇപ്പോൾ അടയ്ക്കാം." : "Your data is safe on this phone. You can now close this tab or app.") + "</p>";
     document.body.appendChild(ov);
   }
   var btn = document.createElement("button");
@@ -11403,6 +11581,8 @@ button[id*="save" i]:hover,
   btn.onclick = function () {
     if (!confirm(ml() ? "ആപ്പ് അടയ്ക്കണോ?" : "Close the app?")) return;
     try { sessionStorage.clear(); } catch (e) {}
+    var AppPlug = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    if (AppPlug && AppPlug.exitApp) { AppPlug.exitApp(); return; }
     try { window.close(); } catch (e) {}
     setTimeout(showClosed, 300);
   };
@@ -11477,6 +11657,20 @@ button[id*="save" i]:hover,
     box.insertBefore(row, box.firstChild);
   }
   setInterval(addBottomButtons, 500);
+
+  // Close (×) on the attached photo: remove the photo and clear the bill reading
+  var closeBtn = $("attachmentCloseBtn");
+  if (closeBtn) closeBtn.onclick = function () {
+    var inp = $("billAttachmentInput");
+    if (inp) inp.value = "";
+    var wrap = $("attachmentPreviewWrap"); if (wrap) wrap.hidden = true;
+    var thumb = $("attachmentThumb"); if (thumb) { thumb.removeAttribute("src"); thumb.style.display = "none"; }
+    var nm = $("attachmentFileName"); if (nm) nm.textContent = "";
+    var st = $("attachmentStatus"); if (st) st.textContent = "";
+    if (typeof lastBillText !== "undefined") lastBillText = "";
+    if (typeof billNetAmount !== "undefined") billNetAmount = null;
+    if (typeof billOnlyPending !== "undefined") billOnlyPending = null;
+  };
 })();
 </script>
 <style id="alerts-and-cards-css">
@@ -11722,7 +11916,7 @@ button[id*="save" i]:hover,
   font-size: 10px !important; font-weight: 800 !important; line-height: 1.2 !important;
 }
 </style>
-<script src="./www/lullu-drive-backup.js"></script>
+<script src="lullu-drive-backup.js"></script>
 <style id="alert-no-blink">
 /* Alerts just appear and stay still: no blinking, pop-in or shaking. */
 #alarmMsgBar, #alarmMsgBar.shake-now, #alarmMsgBar *, #alarmMsgBar #alarmMsgText > span,
@@ -11730,6 +11924,111 @@ button[id*="save" i]:hover,
   animation: none !important;
 }
 </style>
+<script>
+/* Camera: every camera button opens the phone camera directly.
+   Android app: native camera. Safari/iPad: live camera view with a Capture button.
+   Gallery/attach inputs (no capture) are not changed. */
+(function () {
+  var origClick = HTMLInputElement.prototype.click;
+  var C = window.Capacitor;
+  var native = !!(C && C.isNativePlatform && C.isNativePlatform());
+  var cam = C && C.Plugins && C.Plugins.Camera;
+
+  // In the Android app, make the in-page camera code fall back to the native camera
+  if (native && navigator.mediaDevices) {
+    navigator.mediaDevices.getUserMedia = function () { return Promise.reject(new Error("native camera")); };
+  }
+
+  function sendFile(input, blob) {
+    var file = new File([blob], "photo_" + Date.now() + ".jpg", { type: "image/jpeg" });
+    var dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  function webCamera(input) {
+    var overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;";
+    var video = document.createElement("video");
+    video.setAttribute("playsinline", "");
+    video.setAttribute("autoplay", "");
+    video.muted = true;
+    video.style.cssText = "width:100%;max-width:520px;max-height:70vh;background:#000;border-radius:12px;";
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:12px;";
+    var shot = document.createElement("button");
+    shot.type = "button"; shot.textContent = "📷 Capture";
+    shot.style.cssText = "padding:12px 22px;border-radius:999px;border:0;background:#16a34a;color:#fff;font-weight:800;font-size:16px;";
+    var cancel = document.createElement("button");
+    cancel.type = "button"; cancel.textContent = "Cancel";
+    cancel.style.cssText = "padding:12px 22px;border-radius:999px;border:1px solid #ccc;background:#fff;color:#111;font-weight:800;font-size:16px;";
+    row.append(shot, cancel);
+    overlay.append(video, row);
+    document.body.appendChild(overlay);
+
+    var stream = null;
+    function stop() {
+      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    }
+    cancel.onclick = stop;
+    shot.onclick = function () {
+      var c = document.createElement("canvas");
+      c.width = video.videoWidth || 1280;
+      c.height = video.videoHeight || 720;
+      c.getContext("2d").drawImage(video, 0, 0, c.width, c.height);
+      c.toBlob(function (blob) {
+        stop();
+        if (blob) sendFile(input, blob);
+      }, "image/jpeg", 0.9);
+    };
+
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })
+      .then(function (s) { stream = s; video.srcObject = s; video.play(); })
+      .catch(function () {
+        stop();
+        origClick.call(input);
+      });
+  }
+
+  function openCapture(input) {
+    if (native && cam) {
+      cam.getPhoto({ resultType: "dataUrl", source: "CAMERA", quality: 85, correctOrientation: true, saveToGallery: false })
+        .then(function (photo) {
+          return fetch(photo.dataUrl).then(function (r) { return r.blob(); })
+            .then(function (blob) { sendFile(input, blob); });
+        })
+        .catch(function () { /* cancelled or permission denied */ });
+      return;
+    }
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && !native) {
+      webCamera(input);
+      return;
+    }
+    origClick.call(input);
+  }
+
+  HTMLInputElement.prototype.click = function () {
+    if (this.type === "file" && this.hasAttribute("capture")) {
+      openCapture(this);
+      return;
+    }
+    return origClick.apply(this, arguments);
+  };
+
+  // Labels such as "📷 Photo" (Documents) open the input without calling .click()
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    var label = t && t.closest ? t.closest("label[for]") : null;
+    if (!label) return;
+    var input = document.getElementById(label.htmlFor);
+    if (!input || input.type !== "file" || !input.hasAttribute("capture")) return;
+    e.preventDefault();
+    openCapture(input);
+  }, true);
+})();
+</script>
 </body>
 </html>
 <style id="fixed-gold-main-icon-labels">
@@ -12304,7 +12603,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
 </style>
 <script id="settings-module">
 (function () {
-  var ITEMS_BUILTIN = ["Tooth paste", "Soap", "Washing powder", "Milk", "Egg", "Bread", "Achar", "Nendrapazham", "Robusta", "Boost Pack", "Kalkandam", "Onion", "Pachari", "Uluva", "Velluthuli", "Cheeruli", "Inji", "Mulak", "Custard", "Bun", "Dairy Milk", "Cashew", "Podi", "Beetroot", "Kadala", "Payam", "Ice Cream", "Pappadam Salamath", "Sambhar Kashnam", "Cake", "Chicken", "Boost", "Stapler", "Tape", "Tomato", "Curd", "Cucumber", "Chappu Pothina", "Biriyani Masala", "Ghee Rice", "Lemon", "RKG", "Puttu Podi", "Sharkara", "Ragi", "Milk Made", "Carrot", "Payar", "Cherupayar", "Smooth", "Mithayi", "Sugra", "Pazham Rob", "Masala Kadala", "Joker", "Oil Sun", "Kura Choka", "Hide & Seek", "Aripodi", "CV", "Mysore", "Chapp", "Uzunnh", "Srav", "Balloon", "Corn", "Capsicum", "Dark Lemon", "Mandi Masala", "Salt", "Vinegar", "Whipping Cream", "Sabeena Powder", "Toothbrush", "Maida", "Noorjahan", "Cheriya Payam", "Vendakka", "Cheera", "Kumbalanga", "Chena", "Unakka Meen", "Puli", "Lay's", "Sambaram", "Padavalanga", "Mathanga", "Vellarikka", "Pavakka", "Kathirikka", "Muringakka", "Kovakka", "Cabbage", "Cauliflower", "Potato", "Green Chilli", "Drumstick Leaves", "Vanpayar", "Thuvara Parippu", "Masoor Dal", "Uzhunnu", "Matta Rice", "Unakka Chemmeen", "Unakka Mathi", "Unakka Ayala", "Meen Podi", "Unakka Mulaku", "Coconut", "Coconut Oil", "Sunflower Oil", "Mustard", "Jeerakam", "Perinjeerakam", "Manjal Podi", "Mulaku Podi", "Malli Podi", "Sambar Podi", "Curry Leaves", "Pappadam", "Aval", "Rava", "Semiya", "Appalam", "Mixture", "Banana Chips", "Maisoorpazham", "Joker", "Jeerakashala"];
+  var ITEMS_BUILTIN = ["Tooth paste", "Soap", "Washing powder", "Milk", "Egg", "Bread", "Achar", "Nendrapazham", "Robusta", "Boost Pack", "Kalkandam", "Onion", "Pachari", "Uluva", "Velluthuli", "Cheeruli", "Inji", "Mulak", "Custard", "Bun", "Dairy Milk", "Cashew", "Beetroot", "Kadala", "Ice Cream", "Pappadam Salamath", "Sambhar Kashnam", "Cake", "Chicken", "Boost", "Stapler", "Tape", "Tomato", "Curd", "Cucumber", "Chappu Pothina", "Biriyani Masala", "Ghee Rice", "Lemon", "RKG", "Puttu Podi", "Sharkara", "Ragi", "Milk Made", "Carrot", "Payar", "Cherupayar", "Smooth", "Mithayi", "Sugra", "Masala Kadala", "Joker", "Oil Sun", "Kura Choka", "Hide & Seek", "Aripodi", "Chapp", "Uzunnh", "Srav", "Balloon", "Corn", "Capsicum", "Dark Lemon", "Mandi Masala", "Salt", "Vinegar", "Whipping Cream", "Sabeena Powder", "Toothbrush", "Maida", "Noorjahan", "Cheriya Payam", "Vendakka", "Cheera", "Kumbalanga", "Chena", "Unakka Meen", "Puli", "Lay's", "Sambaram", "Padavalanga", "Mathanga", "Vellarikka", "Pavakka", "Kathirikka", "Muringakka", "Kovakka", "Cabbage", "Cauliflower", "Potato", "Green Chilli", "Drumstick Leaves", "Vanpayar", "Thuvara Parippu", "Masoor Dal", "Uzhunnu", "Matta Rice", "Unakka Chemmeen", "Unakka Mathi", "Unakka Ayala", "Meen Podi", "Unakka Mulaku", "Coconut", "Coconut Oil", "Sunflower Oil", "Mustard", "Jeerakam", "Perinjeerakam", "Manjal Podi", "Mulaku Podi", "Malli Podi", "Sambar Podi", "Curry Leaves", "Pappadam", "Aval", "Rava", "Semiya", "Mixture", "Banana Chips", "Maisoorpazham", "Jeerakashala"];
   var DOCS_BUILTIN = ["Aadhaar Card",
   "PAN Card",
   "Ration Card",
@@ -12458,6 +12757,14 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
           r.replaceChildren(ni, ok); ni.focus();
         };
         del.onclick = function () { if (!confirm(ml() ? "ഡിലീറ്റ് ചെയ്യണോ?" : "Delete this?")) return; c.del(e); location.reload(); };
+        if (c.en === "Shop items") {
+          var us = document.createElement("select");
+          us.style.cssText = "padding:4px;border:1px solid #ccc;border-radius:6px;font-size:13px;";
+          [["", "—"], ["kg", "kg"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(function (u) { var op = document.createElement("option"); op.value = u[0]; op.textContent = u[1]; us.appendChild(op); });
+          us.value = window.defaultUnitForGlobal ? window.defaultUnitForGlobal(e.name) : "";
+          us.onchange = function () { if (us.value && window.setUnitPrefGlobal) window.setUnitPrefGlobal(e.name, us.value); };
+          r.append(us);
+        }
         r.append(name, ed, del); list.appendChild(r);
       });
       if (!matches.length) { var none = document.createElement("div"); none.className = "muted"; none.style.cssText = "font-size:12px;padding:6px 0;"; none.textContent = ml() ? "കണ്ടെത്തിയില്ല." : "No match found."; list.appendChild(none); }
