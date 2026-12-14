@@ -10560,7 +10560,7 @@ button[id*="save" i]:hover,
   position: relative !important;
   width: 100% !important;
   text-align: center !important;
-  color: var(--muted, #64748b) !important;
+  color: #ffffff !important;
   font-size: 12px !important;
   line-height: 1.5 !important;
   padding: 14px 10px 6px !important;
@@ -11584,7 +11584,8 @@ button[id*="save" i]:hover,
     var AppPlug = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
     if (AppPlug && AppPlug.exitApp) { AppPlug.exitApp(); return; }
     try { window.close(); } catch (e) {}
-    setTimeout(showClosed, 300);
+    // Only the Android app shows this screen (fallback). On iPad/Safari the page just stays as it is.
+    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) setTimeout(showClosed, 300);
   };
   var anchor = document.getElementById("appSubtitle");
   var host = anchor ? (anchor.closest("header") || anchor.parentElement) : null;
