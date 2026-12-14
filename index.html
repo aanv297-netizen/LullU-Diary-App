@@ -9142,7 +9142,11 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
         const i = +el.dataset.i, f = el.dataset.f;
         if (f === "del") el.onclick = () => { rows.splice(i, 1); drawRows(); };
         else if (f === "name") el.onchange = () => { rows[i].name = el.value.trim() || rows[i].name; };
-        else if (f === "qty") el.onclick = () => window.openQtyPad(rows[i].unit, rows[i].qty, (v, u) => { rows[i].qty = v; if (u !== undefined) rows[i].unit = u; drawRows(); });
+        else if (f === "qty") el.onclick = () => window.openQtyPad(rows[i].unit, rows[i].qty, (v, u) => { rows[i].qty = v; if (u !== undefined) rows[i].unit = u; drawRows(); }, {
+          name: rows[i].name, remark: rows[i].remark || "",
+          onInfo: (n, r) => { rows[i].name = n || rows[i].name; rows[i].remark = r; },
+          onDone: () => drawRows()
+        });
         else if (f === "unit") el.onchange = () => { rows[i].unit = el.value; if (el.value) setUnitPref(rows[i].name, el.value); };
       });
     }
@@ -9372,7 +9376,7 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
           localStorage.setItem(ITEMS_KEY, JSON.stringify(customItems));
         }
         if (r.unit) setUnitPref(name, r.unit);
-        const remark = allRemark;
+        const remark = (r.remark || "").trim() || allRemark;
         const ex = orderItems.find(o => o.name.toLowerCase() === name.toLowerCase());
         if (ex) { ex.qty = r.qty; ex.unit = r.unit; if (remark) ex.remark = remark; }
         else orderItems.push({ name, qty: r.qty, unit: r.unit, remark });
@@ -11911,7 +11915,7 @@ button[id*="save" i]:hover,
   font-size: 10px !important; font-weight: 800 !important; line-height: 1.2 !important;
 }
 </style>
-<script src="./www/lullu-drive-backup.js"></script>
+<script src="lullu-drive-backup.js"></script>
 <style id="alert-no-blink">
 /* Alerts just appear and stay still: no blinking, pop-in or shaking. */
 #alarmMsgBar, #alarmMsgBar.shake-now, #alarmMsgBar *, #alarmMsgBar #alarmMsgText > span,
