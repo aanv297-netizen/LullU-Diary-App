@@ -56,6 +56,9 @@ jobs:
       - name: Add Google Drive backup authorization
         run: python3 scripts/enable-drive-backup.py
 
+      - name: Set app version (from the GitHub run number)
+        run: python3 scripts/set-version.py
+
       - name: Generate launcher icons from resources/icon.png
         if: hashFiles('resources/icon.png') != ''
         run: npx @capacitor/assets generate --android --iconBackgroundColor "#6d1d38" --iconBackgroundColorDark "#450f22"
