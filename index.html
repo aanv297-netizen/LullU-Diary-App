@@ -65,12 +65,33 @@ window.openQtyPad = function (unit, current, onSet, info) {
   });
   box.appendChild(pg);
   // digits
+  // Typed number: 1, 22, 15, 2.5 ... (press ✓ to confirm)
+  var typed = "";
+  var shown = document.createElement("div");
+  shown.style.cssText = "text-align:right;font-size:22px;font-weight:800;color:#7c2d12;min-height:30px;padding:2px 6px 6px;border-bottom:1px solid #eee;margin-bottom:8px;";
+  shown.textContent = (current ? String(current) : "0");
+  box.appendChild(shown);
+  function refreshShown() { shown.textContent = typed || "0"; }
   var dg = document.createElement("div");
   dg.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:6px;";
-  for (var d = 1; d <= 9; d++) (function (n) { dg.appendChild(btn(String(n), function () { ov.remove(); onSet(n, pend); })); })(d);
-  dg.appendChild(btn("C", function () { ov.remove(); onSet(0, pend); }, "color:#b91c1c;"));
-  dg.appendChild(btn("0", function () { ov.remove(); onSet(0, pend); }));
+  function digit(label, val) {
+    return btn(label, function () {
+      if (val === ".") { if (typed.indexOf(".") >= 0) return; typed = typed === "" ? "0." : typed + "."; }
+      else { if (typed.length >= 6) return; typed = (typed === "0" ? "" : typed) + String(val); }
+      refreshShown();
+    });
+  }
+  for (var d = 1; d <= 9; d++) dg.appendChild(digit(String(d), d));
+  dg.appendChild(digit(".", "."));
+  dg.appendChild(digit("0", 0));
+  dg.appendChild(btn("⌫", function () { typed = typed.slice(0, -1); refreshShown(); }, "color:#444;"));
+  dg.appendChild(btn("C", function () { typed = ""; refreshShown(); }, "color:#b91c1c;"));
   dg.appendChild(btn("✕", function () { closePad(); }, "color:#444;"));
+  dg.appendChild(btn("✓ OK", function () {
+    var v = Number(typed);
+    if (typed === "" || !isFinite(v)) { closePad(); return; }
+    ov.remove(); onSet(v, pend);
+  }, "background:#16a34a;color:#fff;border-color:#16a34a;"));
   box.appendChild(dg);
   ov.appendChild(box);
   ov.onclick = function (e) { if (e.target === ov) closePad(); };
@@ -1545,7 +1566,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
         <div>
           <h1 id="appTitle">LULLU DIARY</h1>
           <p id="appSubtitle">Shops, Documents &amp; Expenses included in this diary</p>
-          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v115</small>
+          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;"></small>
           <div style="margin-top:8px;">
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
