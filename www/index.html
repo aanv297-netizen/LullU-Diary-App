@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
+<script>window.normUnit = function (u) { var m = { packet: "pkt", g: "gr", L: "ltr" }; return m[u] || u || ""; };</script>
 <script id="storage-fallback">
 /* If the browser blocks localStorage (for example a file opened directly on some devices), use a temporary in-page store so the app still works. */
 (function () {
@@ -1400,6 +1401,9 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
 /* Keep the selected store and WhatsApp number available for sending, but do not show the extra summary line below the order. */
 #orderStoreLbl { display:none !important; }
 </style>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="LULLU DIARY">
 </head>
 <body>
 <body>
@@ -3243,10 +3247,10 @@ Eggs 75.00
       qty.className = "num";
       const unitSel = document.createElement("select");
       unitSel.style.cssText = "margin-left:6px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:15px;";
-      [["pcs", "Piece"], ["packet", "Packet"], ["kg", "Kg"], ["g", "Gram"], ["L", "Litre"]].forEach(([v, label]) => {
+      [["", "—"], ["ltr", "ltr"], ["kg", "kg"], ["gr", "gr"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(([v, label]) => {
         const o = document.createElement("option"); o.value = v; o.textContent = label; unitSel.appendChild(o);
       });
-      unitSel.value = it.unit || "pcs";
+      unitSel.value = normUnit(it.unit);
       unitSel.onchange = () => { it.unit = unitSel.value; };
       qty.appendChild(unitSel);
       price.appendChild(cellInput("number", p, "90px", "0.01", v => { it.price = Number(v) || 0; redraw(); }));
@@ -6403,9 +6407,9 @@ window.__pauseAlarmSound = function () {
       qty.oninput = () => { o.qty = Number(qty.value) || 0; orderSave(); };
       const unit = document.createElement("select");
       unit.style.cssText = "width:84px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:15px;box-sizing:border-box;";
-      [["pcs", "Piece"], ["packet", "Packet"], ["kg", "Kg"], ["g", "Gram"], ["L", "Litre"]].forEach(([u, lbl]) => { const op = document.createElement("option"); op.value = u; op.textContent = lbl; unit.append(op); });
-      unit.value = o.unit;
-      unit.onchange = () => { o.unit = unit.value; setUnitPrefGlobal(o.name, unit.value); orderSave(); };
+      [["", "—"], ["ltr", "ltr"], ["kg", "kg"], ["gr", "gr"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(([u, lbl]) => { const op = document.createElement("option"); op.value = u; op.textContent = lbl; unit.append(op); });
+      unit.value = normUnit(o.unit);
+      unit.onchange = () => { o.unit = unit.value; if (unit.value) setUnitPrefGlobal(o.name, unit.value); orderSave(); };
       const rm = document.createElement("button");
       rm.type = "button"; rm.className = "btn danger sm"; rm.textContent = "🗑️";
       rm.title = lang === "ml" ? "നീക്കം ചെയ്യുക" : "Remove";
@@ -6501,7 +6505,7 @@ window.__pauseAlarmSound = function () {
       pv.style.cssText = "max-height:45vh;overflow:auto;border:1px solid #eadfce;border-radius:12px;padding:8px 10px;background:#fff;";
       const box = m.firstElementChild; box.insertBefore(pv, box.firstChild);
     }
-    const unitTxt = u => ({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L" })[u] || "kg";
+    const unitTxt = u => ({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L", gr: "gr", ltr: "ltr", pkt: "pkt" })[u] || "kg";
     const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     pv.innerHTML = '<div style="font-weight:900;font-size:15px;color:#6d1d38;margin-bottom:6px;">' + (ml ? "🛒 ഓർഡർ" : "🛒 Your order") + ' (' + orderItems.length + ')</div>' +
       orderItems.map((o, i) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #f1e9e2;font-size:14px;color:#1f2937;"><span>' + (i + 1) + '. ' + esc(o.name) + (o.remark ? ' (' + esc(o.remark) + ')' : '') + '</span><strong style="white-space:nowrap;">' + esc(o.qty) + ' ' + unitTxt(o.unit) + '</strong></div>').join("");
@@ -6527,7 +6531,7 @@ window.__pauseAlarmSound = function () {
     const today = new Date().toISOString().slice(0, 10);
     // WhatsApp message: date on the first line, then item name and quantity only.
     // WhatsApp message: customer name (if entered), date in monospace, then numbered items.
-    const lines = orderItems.map((o, i) => `${i + 1}. ${o.name}${o.remark ? " (" + o.remark + ")" : ""} - ${o.qty} ${({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L" })[o.unit] || "kg"}`);
+    const lines = orderItems.map((o, i) => `${i + 1}. ${o.name}${o.remark ? " (" + o.remark + ")" : ""} - ${o.qty} ${({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L", gr: "gr", ltr: "ltr", pkt: "pkt" })[o.unit] || "kg"}`);
     const cust = ordCustomerName();
     const urgent = !!($("ordUrgent") && $("ordUrgent").checked);
     const remarkTxt = ($("ordRemark") && $("ordRemark").value.trim()) || "";
@@ -6641,7 +6645,7 @@ window.__pauseAlarmSound = function () {
     const box = document.createElement("div");
     box.style.cssText = "background:#fff;border-radius:14px;padding:18px;max-width:440px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 40px rgba(0,0,0,.3);";
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    const rows = orderItems.map((o, i) => `<tr style="border-bottom:1px solid #eee;"><td style="padding:6px;">${i + 1}. ${esc(o.name)}${o.remark ? " <span style=\"color:#666;\">(" + esc(o.remark) + ")</span>" : ""}</td><td style="padding:6px;text-align:center;">${esc(o.qty)}</td><td style="padding:6px;text-align:center;">${esc(({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L" })[o.unit] || "kg")}</td></tr>`).join("");
+    const rows = orderItems.map((o, i) => `<tr style="border-bottom:1px solid #eee;"><td style="padding:6px;">${i + 1}. ${esc(o.name)}${o.remark ? " <span style=\"color:#666;\">(" + esc(o.remark) + ")</span>" : ""}</td><td style="padding:6px;text-align:center;">${esc(o.qty)}</td><td style="padding:6px;text-align:center;">${esc(({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L", gr: "gr", ltr: "ltr", pkt: "pkt" })[o.unit] || "kg")}</td></tr>`).join("");
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
         <div>
@@ -8327,7 +8331,7 @@ window.__pauseAlarmSound = function () {
         ul.style.cssText = "margin:6px 0 0;padding-left:20px;font-size:13px;";
         (o.items || []).forEach(it => {
           const li = document.createElement("li");
-          li.textContent = `${it.name || ""} — ${it.qty || 0} ${{kg:"kg",g:"g",pcs:"pcs"}[it.unit] || "kg"}`;
+          li.textContent = `${it.name || ""} — ${it.qty || 0} ${{kg:"kg",g:"g",pcs:"pcs",gr:"gr",ltr:"ltr",pkt:"pkt"}[it.unit] || "kg"}`;
           ul.appendChild(li);
         });
         row.appendChild(ul); box.appendChild(row);
@@ -9002,22 +9006,31 @@ window.__pauseAlarmSound = function () {
         "uninstall the old app and install the newest APK. Until then, you can type the items in the box below.";
     }
     // Voice list rows: editable name, quantity button (opens the same keypad as the search), delete.
+    function addAddBtn(box) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "+ " + vT("Add item", "ഇനം ചേർക്കുക");
+      b.style.cssText = "margin-top:6px;padding:8px 12px;border:1px dashed #94550d;border-radius:8px;background:#fff;color:#7c2d12;font-weight:700;";
+      b.onclick = () => { rows.push({ name: "", qty: 0, unit: "" }); drawRows(); };
+      box.appendChild(b);
+    }
     function drawRows() {
       const box = q("vRows");
-      if (!rows.length) { box.innerHTML = '<div style="color:#888;font-size:13px">' + vT("No items found", "ഇനങ്ങൾ ഒന്നും കണ്ടെത്തിയില്ല") + '</div>'; return; }
+      if (!rows.length) { box.innerHTML = '<div style="color:#888;font-size:13px">' + vT("No items found", "ഇനങ്ങൾ ഒന്നും കണ്ടെത്തിയില്ല") + '</div>'; addAddBtn(box); return; }
       box.innerHTML = rows.map((r, i) =>
         '<div style="display:flex;gap:6px;align-items:center;margin:6px 0">' +
         '<input data-i="' + i + '" data-f="name" type="text" value="' + esc(r.name) + '" style="flex:1;min-width:0;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
         '<input data-i="' + i + '" data-f="qty" type="number" min="0" step="0.25" inputmode="decimal" aria-label="Qty" value="' + esc(r.qty || "") + '" style="width:58px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
-        '<select data-i="' + i + '" data-f="unit" style="width:76px;padding:6px 2px;border:1px solid #ccc;border-radius:6px;font-size:14px">' + [["pcs", "Piece"], ["packet", "Packet"], ["kg", "Kg"], ["g", "Gram"], ["L", "Litre"]].map(u => '<option value="' + u[0] + '"' + ((r.unit || "kg") === u[0] ? " selected" : "") + '>' + u[1] + '</option>').join("") + '</select>' +
+        '<select data-i="' + i + '" data-f="unit" style="width:76px;padding:6px 2px;border:1px solid #ccc;border-radius:6px;font-size:14px">' + [["", "—"], ["ltr", "ltr"], ["kg", "kg"], ["gr", "gr"], ["pkt", "pkt"], ["pcs", "pcs"]].map(u => '<option value="' + u[0] + '"' + ((normUnit(r.unit) || "") === u[0] ? " selected" : "") + '>' + u[1] + '</option>').join("") + '</select>' +
         '<button data-i="' + i + '" data-f="del" type="button" style="border:0;background:#fee2e2;border-radius:6px;padding:5px 8px">✕</button></div>').join("");
       box.querySelectorAll("[data-f]").forEach(el => {
         const i = +el.dataset.i, f = el.dataset.f;
         if (f === "del") el.onclick = () => { rows.splice(i, 1); drawRows(); };
         else if (f === "name") el.onchange = () => { rows[i].name = el.value.trim() || rows[i].name; };
         else if (f === "qty") el.oninput = () => { rows[i].qty = Number(el.value) || 0; };
-        else if (f === "unit") el.onchange = () => { rows[i].unit = el.value; setUnitPref(rows[i].name, el.value); };
+        else if (f === "unit") el.onchange = () => { rows[i].unit = el.value; if (el.value) setUnitPref(rows[i].name, el.value); };
       });
+      addAddBtn(box);
     }
     function refresh(fromText) {
       const p = parse(q("vText").value);
@@ -9233,7 +9246,7 @@ window.__pauseAlarmSound = function () {
     function open() { build(); modal.style.display = "flex"; q("vText").value = ""; finalText = ""; q("vLang").value = (localStorage.getItem("luluShoppingDiaryLang") === "ml" ? "ml-IN" : "en-US"); status(""); showHelp(false); refresh(false); }
     function close() { stop(); if (modal) modal.style.display = "none"; }
     function addAll() {
-      const good = rows.filter(r => r.qty > 0);
+      const good = rows.filter(r => r.qty > 0 && (r.name || "").trim());
       if (!good.length) { status(vT("No items to add", "ചേർക്കാൻ ഇനങ്ങൾ ഇല്ല")); return; }
       const allRemark = (q("vRemarkAll") ? q("vRemarkAll").value.trim() : "");
       good.forEach(r => {
@@ -9244,7 +9257,7 @@ window.__pauseAlarmSound = function () {
           customItems.push(name);
           localStorage.setItem(ITEMS_KEY, JSON.stringify(customItems));
         }
-        setUnitPref(name, r.unit);
+        if (r.unit) setUnitPref(name, r.unit);
         const remark = allRemark;
         const ex = orderItems.find(o => o.name.toLowerCase() === name.toLowerCase());
         if (ex) { ex.qty = r.qty; ex.unit = r.unit; if (remark) ex.remark = remark; }
