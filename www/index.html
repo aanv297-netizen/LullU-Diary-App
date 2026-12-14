@@ -2,6 +2,10 @@
 <html lang="en" dir="ltr">
 <head>
 <script>
+window.findInvoiceNo = function (text) {
+  var m = String(text || "").match(/inv[a-z.]*\s*(?:no|number|#)?[\s.:#-]*((?=[A-Za-z0-9\/-]*\d)[A-Za-z0-9\/-]{3,})/i);
+  return m ? m[1] : "";
+};
 window.normUnit = function (u) { var m = { packet: "pkt", g: "grm", gr: "grm", L: "" }; return m[u] || u || ""; };
 // WhatsApp / row text: quantity then unit, e.g. 500 grm, 1 kg, 10 pcs
 window.fmtQ = function (q, u) {
@@ -3513,12 +3517,18 @@ Eggs 75.00
       if (!(v > 0)) { alert(ml ? "ശരിയായ തുക നൽകുക." : "Enter a valid amount."); return; }
       billOnlyPending = null;
       draft = [{ name: "Bill amount", qty: 1, price: v }];
+      window.billInvoiceNo = invInp.value.trim();
       box.remove();
       const def = ordStoreName();
       finishSaveBill(def || (ml ? "കട" : "No store"));
     };
     cancel.onclick = () => { billOnlyPending = null; box.remove(); };
-    box.append(lbl, inp, save, cancel);
+    const invLbl = document.createElement("strong");
+    invLbl.textContent = ml ? "ഇൻവോയ്സ്:" : "Invoice no:";
+    const invInp = document.createElement("input");
+    invInp.type = "text"; invInp.value = window.billInvoiceNo || ""; invInp.placeholder = ml ? "നമ്പർ" : "Inv no";
+    invInp.style.cssText = "width:130px;padding:8px;font-size:16px;";
+    box.append(invLbl, invInp, lbl, inp, save, cancel);
   }
   // Prepare the photo for reading: grayscale, more contrast, bigger size (helps phone photos)
   async function prepareBillImage(file) {
@@ -3585,6 +3595,7 @@ Eggs 75.00
       // Find the bill total (Net Amount first, then other invoice totals). Paise removed: 361.75 becomes 361
       const foundTotal = findBillTotal(text);
       billNetAmount = foundTotal != null ? Math.floor(foundTotal) : null;
+      window.billInvoiceNo = window.findInvoiceNo(text);
       const raw = $("raw");
       // Keep only item rows: numbered rows (1, 2, 3 ...) or rows with a unit such as XKG / Pcs
       const numbered = text.split(/\r?\n/).filter(l => /^\s*\d{1,2}\s/.test(l) || /\b(X\s?KG|XPCS|PCS|KG)\b/i.test(l)).join("\n");
@@ -3677,7 +3688,8 @@ Eggs 75.00
     const amtAlarmOn = $("billAmountAlarmOn") ? Boolean($("billAmountAlarmOn").checked) : true;
     let bill = {
       id: Date.now(),
-      shop: shopName || t.defaultShop,
+      invoiceNo: window.billInvoiceNo || "",
+      shop: (shopName || t.defaultShop) + (window.billInvoiceNo ? " · Inv " + window.billInvoiceNo : ""),
       customer: ($("billCustomerSelect") && $("billCustomerSelect").value) || localStorage.getItem("luluDiary_defaultCustomer_v1") || "",
       date: $("billdate").value || nowStr,
       paid: isPaid,
