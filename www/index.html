@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<script>window.normUnit = function (u) { var m = { packet: "pkt", g: "gr", L: "ltr" }; return m[u] || u || ""; };</script>
+<script>window.normUnit = function (u) { var m = { packet: "pkt", g: "gr", L: "" }; return m[u] || u || ""; };</script>
 <script id="storage-fallback">
 /* If the browser blocks localStorage (for example a file opened directly on some devices), use a temporary in-page store so the app still works. */
 (function () {
@@ -3247,7 +3247,7 @@ Eggs 75.00
       qty.className = "num";
       const unitSel = document.createElement("select");
       unitSel.style.cssText = "margin-left:6px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:15px;";
-      [["", "—"], ["ltr", "ltr"], ["kg", "kg"], ["gr", "gr"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(([v, label]) => {
+      [["", "—"], ["kg", "kg"], ["gr", "gr"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(([v, label]) => {
         const o = document.createElement("option"); o.value = v; o.textContent = label; unitSel.appendChild(o);
       });
       unitSel.value = normUnit(it.unit);
@@ -6124,7 +6124,7 @@ window.__pauseAlarmSound = function () {
   };
 
   // ---- Order request to store ----
-  const ITEMS = ["Tooth paste", "Soap", "Washing powder", "Milk", "Egg", "Bread", "Achar", "Nendrapazham", "Robusta", "Boost Pack", "Kalkandam", "Onion", "Pachari", "Uluva", "Velluthuli", "Cheeruli", "Inji", "Mulak", "Custard", "Bun", "Dairy Milk", "Cashew", "Podi", "Beetroot", "Kadala", "Payam", "Ice Cream", "Pappadam Salamath", "Sambhar Kashnam", "Cake", "Chicken", "Boost", "Stapler", "Tape", "Tomato", "Curd", "Cucumber", "Chappu Pothina", "Biriyani Masala", "Ghee Rice", "Lemon", "RKG", "Puttu Podi", "Sharkara", "Ragi", "Milk Made", "Carrot", "Payar", "Cherupayar", "Smooth", "Mithayi", "Sugra", "Pazham Rob", "Masala Kadala", "Joker", "Oil Sun", "Kura Choka", "Hide & Seek", "Aripodi", "CV", "Mysore", "Chapp", "Uzunnh", "Srav", "Balloon", "Corn", "Capsicum", "Dark Lemon", "Mandi Masala", "Salt", "Vinegar", "Whipping Cream", "Sabeena Powder", "Toothbrush", "Maida", "Noorjahan", "Cheriya Payam", "Vendakka", "Cheera", "Kumbalanga", "Chena", "Unakka Meen", "Puli", "Lay's", "Sambaram", "Padavalanga", "Mathanga", "Vellarikka", "Pavakka", "Kathirikka", "Muringakka", "Kovakka", "Cabbage", "Cauliflower", "Potato", "Green Chilli", "Drumstick Leaves", "Vanpayar", "Thuvara Parippu", "Masoor Dal", "Uzhunnu", "Matta Rice", "Unakka Chemmeen", "Unakka Mathi", "Unakka Ayala", "Meen Podi", "Unakka Mulaku", "Coconut", "Coconut Oil", "Sunflower Oil", "Mustard", "Jeerakam", "Perinjeerakam", "Manjal Podi", "Mulaku Podi", "Malli Podi", "Sambar Podi", "Curry Leaves", "Pappadam", "Aval", "Rava", "Semiya", "Appalam", "Mixture", "Banana Chips", "Maisoorpazham", "Joker", "Jeerakashala"];
+  const ITEMS = ["Tooth paste", "Soap", "Washing powder", "Milk", "Egg", "Bread", "Achar", "Nendrapazham", "Robusta", "Boost Pack", "Kalkandam", "Onion", "Pachari", "Uluva", "Velluthuli", "Cheeruli", "Inji", "Mulak", "Custard", "Bun", "Dairy Milk", "Cashew", "Beetroot", "Kadala", "Ice Cream", "Pappadam Salamath", "Sambhar Kashnam", "Cake", "Chicken", "Boost", "Stapler", "Tape", "Tomato", "Curd", "Cucumber", "Chappu Pothina", "Biriyani Masala", "Ghee Rice", "Lemon", "RKG", "Puttu Podi", "Sharkara", "Ragi", "Milk Made", "Carrot", "Payar", "Cherupayar", "Smooth", "Mithayi", "Sugra", "Masala Kadala", "Joker", "Oil Sun", "Kura Choka", "Hide & Seek", "Aripodi", "Chapp", "Uzunnh", "Srav", "Balloon", "Corn", "Capsicum", "Dark Lemon", "Mandi Masala", "Salt", "Vinegar", "Whipping Cream", "Sabeena Powder", "Toothbrush", "Maida", "Noorjahan", "Cheriya Payam", "Vendakka", "Cheera", "Kumbalanga", "Chena", "Unakka Meen", "Puli", "Lay's", "Sambaram", "Padavalanga", "Mathanga", "Vellarikka", "Pavakka", "Kathirikka", "Muringakka", "Kovakka", "Cabbage", "Cauliflower", "Potato", "Green Chilli", "Drumstick Leaves", "Vanpayar", "Thuvara Parippu", "Masoor Dal", "Uzhunnu", "Matta Rice", "Unakka Chemmeen", "Unakka Mathi", "Unakka Ayala", "Meen Podi", "Unakka Mulaku", "Coconut", "Coconut Oil", "Sunflower Oil", "Mustard", "Jeerakam", "Perinjeerakam", "Manjal Podi", "Mulaku Podi", "Malli Podi", "Sambar Podi", "Curry Leaves", "Pappadam", "Aval", "Rava", "Semiya", "Mixture", "Banana Chips", "Maisoorpazham", "Jeerakashala"];
   const ORDER_KEY = "luluShoppingDiary_order_v1";
   const ITEMS_KEY = "luluShoppingDiary_items_v1";
   let orderItems = [];
@@ -6234,6 +6234,7 @@ window.__pauseAlarmSound = function () {
     const all=document.createElement("button"); all.type="button"; all.className="btn secondary sm"; all.style.cssText="margin-top:8px;width:100%;"; all.textContent=ml?"എല്ലാ ഓർഡറുകളും കാണുക":"View all orders"; all.onclick=showLastOrder; host.append(all);
   }
 
+const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder": "kg", "milk": "pkt", "egg": "pcs", "bread": "pkt", "achar": "pkt", "nendrapazham": "kg", "robusta": "kg", "boost pack": "pkt", "kalkandam": "gr", "onion": "kg", "pachari": "kg", "uluva": "gr", "velluthuli": "kg", "cheeruli": "gr", "inji": "gr", "mulak": "gr", "custard": "pcs", "bun": "pcs", "dairy milk": "pcs", "cashew": "kg", "beetroot": "kg", "kadala": "kg", "ice cream": "pcs", "pappadam salamath": "pkt", "sambhar kashnam": "kg", "cake": "kg", "chicken": "kg", "boost": "pkt", "stapler": "pkt", "tape": "pcs", "tomato": "kg", "curd": "pcs", "cucumber": "kg", "chappu pothina": "gr", "biriyani masala": "pkt", "ghee rice": "kg", "lemon": "pcs", "rkg": "pkt", "puttu podi": "pkt", "sharkara": "kg", "ragi": "kg", "milk made": "pkt", "carrot": "kg", "payar": "kg", "cherupayar": "kg", "smooth": "pcs", "mithayi": "pcs", "sugra": "kg", "masala kadala": "gr", "joker": "kg", "oil sun": "pcs", "kura choka": "pcs", "hide & seek": "pcs", "aripodi": "kg", "chapp": "gr", "uzunnh": "kg", "srav": "pcs", "balloon": "pcs", "corn": "pcs", "capsicum": "gr", "dark lemon": "gr", "mandi masala": "kg", "salt": "pkt", "vinegar": "pcs", "whipping cream": "pkt", "sabeena powder": "pkt", "toothbrush": "pcs", "maida": "kg", "noorjahan": "kg", "cheriya payam": "kg", "vendakka": "kg", "cheera": "pcs", "kumbalanga": "kg", "chena": "kg", "unakka meen": "gr", "puli": "gr", "lay's": "pcs", "sambaram": "pkt", "padavalanga": "kg", "mathanga": "kg", "vellarikka": "kg", "pavakka": "kg", "kathirikka": "kg", "muringakka": "kg", "kovakka": "kg", "cabbage": "kg", "cauliflower": "kg", "potato": "kg", "green chilli": "gr", "drumstick leaves": "gr", "vanpayar": "kg", "thuvara parippu": "gr", "masoor dal": "gr", "uzhunnu": "kg", "matta rice": "kg", "unakka chemmeen": "gr", "unakka mathi": "gr", "unakka ayala": "gr", "meen podi": "pkt", "unakka mulaku": "gr", "coconut": "pcs", "coconut oil": "pcs", "sunflower oil": "pcs", "mustard": "pkt", "jeerakam": "pkt", "perinjeerakam": "pkt", "manjal podi": "kg", "mulaku podi": "kg", "malli podi": "kg", "sambar podi": "pkt", "curry leaves": "gr", "pappadam": "pkt", "aval": "kg", "rava": "kg", "semiya": "pkt", "mixture": "kg", "banana chips": "kg", "maisoorpazham": "kg", "jeerakashala": "kg"};
   const UNIT_PREFS_KEY = "luluShoppingDiary_units_v1";
   const PCS_DEFAULT_WORDS = ["egg", "soap", "paste", "bread", "bun", "cake", "balloon", "stapler", "tape", "toothbrush", "ice cream", "mithayi", "dairy milk"];
   function getUnitPrefs() { try { return JSON.parse(localStorage.getItem(UNIT_PREFS_KEY) || "{}") || {}; } catch (e) { return {}; } }
@@ -6242,6 +6243,7 @@ window.__pauseAlarmSound = function () {
     const k = String(name).toLowerCase();
     const p = getUnitPrefs();
     if (p[k]) return p[k];
+    if (ITEM_DEFAULT_UNIT[k]) return ITEM_DEFAULT_UNIT[k];
     return PCS_DEFAULT_WORDS.some(w => k.includes(w)) ? "pcs" : "kg";
   }
   window.setUnitPrefGlobal = setUnitPrefGlobal;
@@ -6407,7 +6409,7 @@ window.__pauseAlarmSound = function () {
       qty.oninput = () => { o.qty = Number(qty.value) || 0; orderSave(); };
       const unit = document.createElement("select");
       unit.style.cssText = "width:84px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:15px;box-sizing:border-box;";
-      [["", "—"], ["ltr", "ltr"], ["kg", "kg"], ["gr", "gr"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(([u, lbl]) => { const op = document.createElement("option"); op.value = u; op.textContent = lbl; unit.append(op); });
+      [["", "—"], ["kg", "kg"], ["gr", "gr"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(([u, lbl]) => { const op = document.createElement("option"); op.value = u; op.textContent = lbl; unit.append(op); });
       unit.value = normUnit(o.unit);
       unit.onchange = () => { o.unit = unit.value; if (unit.value) setUnitPrefGlobal(o.name, unit.value); orderSave(); };
       const rm = document.createElement("button");
@@ -6505,7 +6507,7 @@ window.__pauseAlarmSound = function () {
       pv.style.cssText = "max-height:45vh;overflow:auto;border:1px solid #eadfce;border-radius:12px;padding:8px 10px;background:#fff;";
       const box = m.firstElementChild; box.insertBefore(pv, box.firstChild);
     }
-    const unitTxt = u => ({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L", gr: "gr", ltr: "ltr", pkt: "pkt" })[u] || "kg";
+    const unitTxt = u => ({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L", gr: "gr", pkt: "pkt" })[u] || "kg";
     const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     pv.innerHTML = '<div style="font-weight:900;font-size:15px;color:#6d1d38;margin-bottom:6px;">' + (ml ? "🛒 ഓർഡർ" : "🛒 Your order") + ' (' + orderItems.length + ')</div>' +
       orderItems.map((o, i) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #f1e9e2;font-size:14px;color:#1f2937;"><span>' + (i + 1) + '. ' + esc(o.name) + (o.remark ? ' (' + esc(o.remark) + ')' : '') + '</span><strong style="white-space:nowrap;">' + esc(o.qty) + ' ' + unitTxt(o.unit) + '</strong></div>').join("");
@@ -6531,7 +6533,7 @@ window.__pauseAlarmSound = function () {
     const today = new Date().toISOString().slice(0, 10);
     // WhatsApp message: date on the first line, then item name and quantity only.
     // WhatsApp message: customer name (if entered), date in monospace, then numbered items.
-    const lines = orderItems.map((o, i) => `${i + 1}. ${o.name}${o.remark ? " (" + o.remark + ")" : ""} - ${o.qty} ${({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L", gr: "gr", ltr: "ltr", pkt: "pkt" })[o.unit] || "kg"}`);
+    const lines = orderItems.map((o, i) => `${i + 1}. ${o.name}${o.remark ? " (" + o.remark + ")" : ""} - ${o.qty} ${({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L", gr: "gr", pkt: "pkt" })[o.unit] || "kg"}`);
     const cust = ordCustomerName();
     const urgent = !!($("ordUrgent") && $("ordUrgent").checked);
     const remarkTxt = ($("ordRemark") && $("ordRemark").value.trim()) || "";
@@ -6645,7 +6647,7 @@ window.__pauseAlarmSound = function () {
     const box = document.createElement("div");
     box.style.cssText = "background:#fff;border-radius:14px;padding:18px;max-width:440px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 40px rgba(0,0,0,.3);";
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    const rows = orderItems.map((o, i) => `<tr style="border-bottom:1px solid #eee;"><td style="padding:6px;">${i + 1}. ${esc(o.name)}${o.remark ? " <span style=\"color:#666;\">(" + esc(o.remark) + ")</span>" : ""}</td><td style="padding:6px;text-align:center;">${esc(o.qty)}</td><td style="padding:6px;text-align:center;">${esc(({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L", gr: "gr", ltr: "ltr", pkt: "pkt" })[o.unit] || "kg")}</td></tr>`).join("");
+    const rows = orderItems.map((o, i) => `<tr style="border-bottom:1px solid #eee;"><td style="padding:6px;">${i + 1}. ${esc(o.name)}${o.remark ? " <span style=\"color:#666;\">(" + esc(o.remark) + ")</span>" : ""}</td><td style="padding:6px;text-align:center;">${esc(o.qty)}</td><td style="padding:6px;text-align:center;">${esc(({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L", gr: "gr", pkt: "pkt" })[o.unit] || "kg")}</td></tr>`).join("");
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
         <div>
@@ -8331,7 +8333,7 @@ window.__pauseAlarmSound = function () {
         ul.style.cssText = "margin:6px 0 0;padding-left:20px;font-size:13px;";
         (o.items || []).forEach(it => {
           const li = document.createElement("li");
-          li.textContent = `${it.name || ""} — ${it.qty || 0} ${{kg:"kg",g:"g",pcs:"pcs",gr:"gr",ltr:"ltr",pkt:"pkt"}[it.unit] || "kg"}`;
+          li.textContent = `${it.name || ""} — ${it.qty || 0} ${{kg:"kg",g:"g",pcs:"pcs",gr:"gr",pkt:"pkt"}[it.unit] || "kg"}`;
           ul.appendChild(li);
         });
         row.appendChild(ul); box.appendChild(row);
@@ -9021,7 +9023,7 @@ window.__pauseAlarmSound = function () {
         '<div style="display:flex;gap:6px;align-items:center;margin:6px 0">' +
         '<input data-i="' + i + '" data-f="name" type="text" value="' + esc(r.name) + '" style="flex:1;min-width:0;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
         '<input data-i="' + i + '" data-f="qty" type="number" min="0" step="0.25" inputmode="decimal" aria-label="Qty" value="' + esc(r.qty || "") + '" style="width:58px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
-        '<select data-i="' + i + '" data-f="unit" style="width:76px;padding:6px 2px;border:1px solid #ccc;border-radius:6px;font-size:14px">' + [["", "—"], ["ltr", "ltr"], ["kg", "kg"], ["gr", "gr"], ["pkt", "pkt"], ["pcs", "pcs"]].map(u => '<option value="' + u[0] + '"' + ((normUnit(r.unit) || "") === u[0] ? " selected" : "") + '>' + u[1] + '</option>').join("") + '</select>' +
+        '<select data-i="' + i + '" data-f="unit" style="width:76px;padding:6px 2px;border:1px solid #ccc;border-radius:6px;font-size:14px">' + [["", "—"], ["kg", "kg"], ["gr", "gr"], ["pkt", "pkt"], ["pcs", "pcs"]].map(u => '<option value="' + u[0] + '"' + ((normUnit(r.unit) || "") === u[0] ? " selected" : "") + '>' + u[1] + '</option>').join("") + '</select>' +
         '<button data-i="' + i + '" data-f="del" type="button" style="border:0;background:#fee2e2;border-radius:6px;padding:5px 8px">✕</button></div>').join("");
       box.querySelectorAll("[data-f]").forEach(el => {
         const i = +el.dataset.i, f = el.dataset.f;
@@ -12483,7 +12485,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
 </style>
 <script id="settings-module">
 (function () {
-  var ITEMS_BUILTIN = ["Tooth paste", "Soap", "Washing powder", "Milk", "Egg", "Bread", "Achar", "Nendrapazham", "Robusta", "Boost Pack", "Kalkandam", "Onion", "Pachari", "Uluva", "Velluthuli", "Cheeruli", "Inji", "Mulak", "Custard", "Bun", "Dairy Milk", "Cashew", "Podi", "Beetroot", "Kadala", "Payam", "Ice Cream", "Pappadam Salamath", "Sambhar Kashnam", "Cake", "Chicken", "Boost", "Stapler", "Tape", "Tomato", "Curd", "Cucumber", "Chappu Pothina", "Biriyani Masala", "Ghee Rice", "Lemon", "RKG", "Puttu Podi", "Sharkara", "Ragi", "Milk Made", "Carrot", "Payar", "Cherupayar", "Smooth", "Mithayi", "Sugra", "Pazham Rob", "Masala Kadala", "Joker", "Oil Sun", "Kura Choka", "Hide & Seek", "Aripodi", "CV", "Mysore", "Chapp", "Uzunnh", "Srav", "Balloon", "Corn", "Capsicum", "Dark Lemon", "Mandi Masala", "Salt", "Vinegar", "Whipping Cream", "Sabeena Powder", "Toothbrush", "Maida", "Noorjahan", "Cheriya Payam", "Vendakka", "Cheera", "Kumbalanga", "Chena", "Unakka Meen", "Puli", "Lay's", "Sambaram", "Padavalanga", "Mathanga", "Vellarikka", "Pavakka", "Kathirikka", "Muringakka", "Kovakka", "Cabbage", "Cauliflower", "Potato", "Green Chilli", "Drumstick Leaves", "Vanpayar", "Thuvara Parippu", "Masoor Dal", "Uzhunnu", "Matta Rice", "Unakka Chemmeen", "Unakka Mathi", "Unakka Ayala", "Meen Podi", "Unakka Mulaku", "Coconut", "Coconut Oil", "Sunflower Oil", "Mustard", "Jeerakam", "Perinjeerakam", "Manjal Podi", "Mulaku Podi", "Malli Podi", "Sambar Podi", "Curry Leaves", "Pappadam", "Aval", "Rava", "Semiya", "Appalam", "Mixture", "Banana Chips", "Maisoorpazham", "Joker", "Jeerakashala"];
+  var ITEMS_BUILTIN = ["Tooth paste", "Soap", "Washing powder", "Milk", "Egg", "Bread", "Achar", "Nendrapazham", "Robusta", "Boost Pack", "Kalkandam", "Onion", "Pachari", "Uluva", "Velluthuli", "Cheeruli", "Inji", "Mulak", "Custard", "Bun", "Dairy Milk", "Cashew", "Beetroot", "Kadala", "Ice Cream", "Pappadam Salamath", "Sambhar Kashnam", "Cake", "Chicken", "Boost", "Stapler", "Tape", "Tomato", "Curd", "Cucumber", "Chappu Pothina", "Biriyani Masala", "Ghee Rice", "Lemon", "RKG", "Puttu Podi", "Sharkara", "Ragi", "Milk Made", "Carrot", "Payar", "Cherupayar", "Smooth", "Mithayi", "Sugra", "Masala Kadala", "Joker", "Oil Sun", "Kura Choka", "Hide & Seek", "Aripodi", "Chapp", "Uzunnh", "Srav", "Balloon", "Corn", "Capsicum", "Dark Lemon", "Mandi Masala", "Salt", "Vinegar", "Whipping Cream", "Sabeena Powder", "Toothbrush", "Maida", "Noorjahan", "Cheriya Payam", "Vendakka", "Cheera", "Kumbalanga", "Chena", "Unakka Meen", "Puli", "Lay's", "Sambaram", "Padavalanga", "Mathanga", "Vellarikka", "Pavakka", "Kathirikka", "Muringakka", "Kovakka", "Cabbage", "Cauliflower", "Potato", "Green Chilli", "Drumstick Leaves", "Vanpayar", "Thuvara Parippu", "Masoor Dal", "Uzhunnu", "Matta Rice", "Unakka Chemmeen", "Unakka Mathi", "Unakka Ayala", "Meen Podi", "Unakka Mulaku", "Coconut", "Coconut Oil", "Sunflower Oil", "Mustard", "Jeerakam", "Perinjeerakam", "Manjal Podi", "Mulaku Podi", "Malli Podi", "Sambar Podi", "Curry Leaves", "Pappadam", "Aval", "Rava", "Semiya", "Mixture", "Banana Chips", "Maisoorpazham", "Jeerakashala"];
   var DOCS_BUILTIN = ["Aadhaar Card",
   "PAN Card",
   "Ration Card",
