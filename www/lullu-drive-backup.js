@@ -217,7 +217,27 @@
     }
     return webToken(localStorage.getItem("__lulluBackupConnected") ? "" : "consent");
   }
+  // Web (Safari/iPad): full-page sign-in instead of a popup, which Safari often blocks (blank page).
+  function webTokenRedirect(prompt) {
+    try {
+      var saved = JSON.parse(localStorage.getItem("__lulluWebToken") || "null");
+      if (saved && saved.t && Date.now() < saved.e - 60000) {
+        token = saved.t; tokenExpires = saved.e; connected = true;
+        localStorage.setItem("__lulluBackupConnected", "1");
+        return Promise.resolve(token);
+      }
+    } catch (e) {}
+    var url = "https://accounts.google.com/o/oauth2/v2/auth"
+      + "?client_id=" + encodeURIComponent(WEB_CLIENT_ID)
+      + "&redirect_uri=" + encodeURIComponent(location.origin + location.pathname)
+      + "&response_type=token"
+      + "&scope=" + encodeURIComponent(DRIVE_SCOPE)
+      + "&prompt=" + encodeURIComponent(prompt === "" ? "none" : (prompt || "select_account"));
+    location.href = url;
+    return new Promise(function () {}); // the page leaves for Google and comes back
+  }
   function webToken(prompt) {
+    if (window.__lulluRedirectSignIn !== false) return webTokenRedirect(prompt);
     return withTimeout(loadGis().then(function () { return new Promise(function (resolve, reject) {
       gisClient = google.accounts.oauth2.initTokenClient({client_id:WEB_CLIENT_ID,scope:DRIVE_SCOPE,callback:function (r) {
         if (r && r.access_token) { token = r.access_token; tokenExpires = Date.now() + Number(r.expires_in || 3600) * 1000; connected = true; localStorage.setItem("__lulluBackupConnected","1"); resolve(token); }
