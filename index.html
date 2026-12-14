@@ -1545,7 +1545,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
         <div>
           <h1 id="appTitle">LULLU DIARY</h1>
           <p id="appSubtitle">Shops, Documents &amp; Expenses included in this diary</p>
-          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v110</small>
+          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;"></small>
           <div style="margin-top:8px;">
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
@@ -11917,6 +11917,22 @@ button[id*="save" i]:hover,
   font-size: 10px !important; font-weight: 800 !important; line-height: 1.2 !important;
 }
 </style>
+<script>
+/* After Google sign-in, the access token comes back in the page address (#access_token=...). Save it, then clean the address. */
+(function () {
+  var h = location.hash || "";
+  if (h.indexOf("error=") >= 0) { history.replaceState(null, "", location.pathname + location.search); return; }
+  if (h.indexOf("access_token=") < 0) return;
+  var p = new URLSearchParams(h.slice(1));
+  var t = p.get("access_token");
+  var ex = Number(p.get("expires_in") || 3600);
+  if (t) {
+    localStorage.setItem("__lulluWebToken", JSON.stringify({ t: t, e: Date.now() + ex * 1000 }));
+    localStorage.setItem("__lulluBackupConnected", "1");
+  }
+  history.replaceState(null, "", location.pathname + location.search);
+})();
+</script>
 <script src="./www/lullu-drive-backup.js"></script>
 <style id="alert-no-blink">
 /* Alerts just appear and stay still: no blinking, pop-in or shaking. */
