@@ -6539,7 +6539,7 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
       qty.textContent = o.qty ? window.fmtQ(o.qty, o.unit) : "";
       qty.setAttribute("aria-label", "Qty");
       qty.style.cssText = "width:96px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:14px;box-sizing:border-box;background:#fff;flex:0 0 auto;";
-      qty.onclick = () => window.openQtyPad(o.unit, o.qty, (v, u) => { o.qty = v; if (u !== undefined) o.unit = u; if (o.unit) setUnitPrefGlobal(o.name, o.unit); orderSave(); }, {
+      qty.onclick = () => window.openQtyPad(o.unit, o.qty, (v, u) => { o.qty = v; if (u !== undefined) o.unit = u; if (o.unit) setUnitPrefGlobal(o.name, o.unit); orderSave(); orderRender(); }, {
         name: o.name, remark: o.remark || "",
         onInfo: (n, r) => { o.name = n || o.name; o.remark = r; orderSave(); },
         onDone: () => orderRender()
