@@ -6651,7 +6651,7 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
     const unitTxt = u => ({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L", gr: "gr", pkt: "pkt" })[u] || "kg";
     const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     pv.innerHTML = '<div style="font-weight:900;font-size:15px;color:#6d1d38;margin-bottom:6px;">' + (ml ? "🛒 ഓർഡർ" : "🛒 Your order") + ' (' + orderItems.length + ')</div>' +
-      orderItems.map((o, i) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #f1e9e2;font-size:14px;color:#1f2937;"><span>' + (i + 1) + '. ' + esc(o.name) + (o.remark ? ' (' + esc(o.remark) + ')' : '') + '</span><strong style="white-space:nowrap;">' + esc(o.qty) + ' ' + unitTxt(o.unit) + '</strong></div>').join("");
+      orderItems.map((o, i) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #f1e9e2;font-size:14px;color:#1f2937;"><span>' + (i + 1) + '. ' + esc(o.name) + (o.remark ? ' (' + esc(o.remark) + ')' : '') + '</span><strong style="white-space:nowrap;">' + esc(window.fmtQ(o.qty, o.unit) || (o.qty + ' kg')) + '</strong></div>').join("");
     document.body.appendChild(m);
     m.style.display = "flex";
   }
