@@ -1,7 +1,50 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<script>window.normUnit = function (u) { var m = { packet: "pkt", g: "gr", L: "" }; return m[u] || u || ""; };</script>
+<script>
+window.normUnit = function (u) { var m = { packet: "pkt", g: "kg", gr: "kg", L: "" }; return m[u] || u || ""; };
+// WhatsApp text: under 1 kg shown in grams (0.75 kg -> 750 g); others as they are
+window.fmtQ = function (q, u) {
+  q = Number(q) || 0;
+  if (u === "kg" && q > 0 && q < 1) return Math.round(q * 1000) + " g";
+  var label = { kg: "kg", pcs: "pcs", pkt: "pkt", packet: "packet", g: "g", L: "L" }[u] || u || "kg";
+  return q + " " + label;
+};
+// Quantity keypad: kg shows 750g..50g presets + digits; other units show digits only
+window.openQtyPad = function (unit, current, onSet) {
+  var old = document.getElementById("qtyPadOv"); if (old) old.remove();
+  var ov = document.createElement("div");
+  ov.id = "qtyPadOv";
+  ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;";
+  var box = document.createElement("div");
+  box.style.cssText = "background:#fff;border-radius:14px;padding:12px;width:100%;max-width:300px;box-sizing:border-box;";
+  function btn(label, val, extra) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    b.style.cssText = "padding:10px 0;border:1px solid #d4a345;border-radius:10px;background:#fff8ec;color:#7c2d12;font-weight:800;font-size:15px;" + (extra || "");
+    b.onclick = function () { ov.remove(); onSet(val); };
+    return b;
+  }
+  if (unit === "kg") {
+    var presets = [["750g", 0.75], ["500g", 0.5], ["300g", 0.3], ["250g", 0.25], ["200g", 0.2], ["150g", 0.15], ["100g", 0.1], ["50g", 0.05]];
+    var pg = document.createElement("div");
+    pg.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;";
+    presets.forEach(function (x) { pg.appendChild(btn(x[0], x[1])); });
+    box.appendChild(pg);
+  }
+  var dg = document.createElement("div");
+  dg.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:6px;";
+  for (var d = 1; d <= 9; d++) dg.appendChild(btn(String(d), d));
+  dg.appendChild(btn("C", 0, "color:#b91c1c;"));
+  dg.appendChild(btn("0", 0));
+  var cancel = btn("✕", null, "color:#444;"); cancel.onclick = function () { ov.remove(); };
+  dg.appendChild(cancel);
+  box.appendChild(dg);
+  ov.appendChild(box);
+  ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+  document.body.appendChild(ov);
+};
+</script>
 <script id="storage-fallback">
 /* If the browser blocks localStorage (for example a file opened directly on some devices), use a temporary in-page store so the app still works. */
 (function () {
@@ -3247,7 +3290,7 @@ Eggs 75.00
       qty.className = "num";
       const unitSel = document.createElement("select");
       unitSel.style.cssText = "margin-left:6px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:15px;";
-      [["", "—"], ["kg", "kg"], ["gr", "gr"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(([v, label]) => {
+      [["", "—"], ["kg", "kg"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(([v, label]) => {
         const o = document.createElement("option"); o.value = v; o.textContent = label; unitSel.appendChild(o);
       });
       unitSel.value = normUnit(it.unit);
@@ -6207,7 +6250,7 @@ window.__pauseAlarmSound = function () {
         // Send a saved order to WhatsApp: urgent, date, items and remark (no store name)
         const wa = document.createElement("button"); wa.type="button"; wa.className="btn sm"; wa.style.cssText="background:#25D366;color:#fff;border-color:#1da851;font-weight:800;"; wa.textContent=ml?"💬 WhatsApp":"💬 Send WhatsApp";
         wa.onclick=()=>{
-          const lines=(rec.items||[]).map((it,i)=>`${i+1}. ${it.name}${it.remark?" ("+it.remark+")":""} - ${it.qty} ${({kg:"kg",g:"g",pcs:"pcs",packet:"packet", L: "L" })[it.unit]||it.unit||"kg"}`);
+          const lines=(rec.items||[]).map((it,i)=>`${i+1}. ${it.name}${it.remark?" ("+it.remark+")":""} - ${fmtQ(it.qty, it.unit)}`);
           const msg=(rec.urgent?"(Urgent)\n":"")+(rec.customer?rec.customer+"\n":"")+"`"+(rec.date||"")+"`\n"+lines.join("\n")+(rec.remark?"\nRemark: "+rec.remark:"");
           const num=(rec.store&&storeNums[rec.store])||"";
           window.open("https://wa.me/"+num+"?text="+encodeURIComponent(msg),"_blank","noopener,noreferrer");
@@ -6234,7 +6277,7 @@ window.__pauseAlarmSound = function () {
     const all=document.createElement("button"); all.type="button"; all.className="btn secondary sm"; all.style.cssText="margin-top:8px;width:100%;"; all.textContent=ml?"എല്ലാ ഓർഡറുകളും കാണുക":"View all orders"; all.onclick=showLastOrder; host.append(all);
   }
 
-const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder": "kg", "milk": "pkt", "egg": "pcs", "bread": "pkt", "achar": "pkt", "nendrapazham": "kg", "robusta": "kg", "boost pack": "pkt", "kalkandam": "gr", "onion": "kg", "pachari": "kg", "uluva": "gr", "velluthuli": "kg", "cheeruli": "gr", "inji": "gr", "mulak": "gr", "custard": "pcs", "bun": "pcs", "dairy milk": "pcs", "cashew": "kg", "beetroot": "kg", "kadala": "kg", "ice cream": "pcs", "pappadam salamath": "pkt", "sambhar kashnam": "kg", "cake": "kg", "chicken": "kg", "boost": "pkt", "stapler": "pkt", "tape": "pcs", "tomato": "kg", "curd": "pcs", "cucumber": "kg", "chappu pothina": "gr", "biriyani masala": "pkt", "ghee rice": "kg", "lemon": "pcs", "rkg": "pkt", "puttu podi": "pkt", "sharkara": "kg", "ragi": "kg", "milk made": "pkt", "carrot": "kg", "payar": "kg", "cherupayar": "kg", "smooth": "pcs", "mithayi": "pcs", "sugra": "kg", "masala kadala": "gr", "joker": "kg", "oil sun": "pcs", "kura choka": "pcs", "hide & seek": "pcs", "aripodi": "kg", "chapp": "gr", "uzunnh": "kg", "srav": "pcs", "balloon": "pcs", "corn": "pcs", "capsicum": "gr", "dark lemon": "gr", "mandi masala": "kg", "salt": "pkt", "vinegar": "pcs", "whipping cream": "pkt", "sabeena powder": "pkt", "toothbrush": "pcs", "maida": "kg", "noorjahan": "kg", "cheriya payam": "kg", "vendakka": "kg", "cheera": "pcs", "kumbalanga": "kg", "chena": "kg", "unakka meen": "gr", "puli": "gr", "lay's": "pcs", "sambaram": "pkt", "padavalanga": "kg", "mathanga": "kg", "vellarikka": "kg", "pavakka": "kg", "kathirikka": "kg", "muringakka": "kg", "kovakka": "kg", "cabbage": "kg", "cauliflower": "kg", "potato": "kg", "green chilli": "gr", "drumstick leaves": "gr", "vanpayar": "kg", "thuvara parippu": "gr", "masoor dal": "gr", "uzhunnu": "kg", "matta rice": "kg", "unakka chemmeen": "gr", "unakka mathi": "gr", "unakka ayala": "gr", "meen podi": "pkt", "unakka mulaku": "gr", "coconut": "pcs", "coconut oil": "pcs", "sunflower oil": "pcs", "mustard": "pkt", "jeerakam": "pkt", "perinjeerakam": "pkt", "manjal podi": "kg", "mulaku podi": "kg", "malli podi": "kg", "sambar podi": "pkt", "curry leaves": "gr", "pappadam": "pkt", "aval": "kg", "rava": "kg", "semiya": "pkt", "mixture": "kg", "banana chips": "kg", "maisoorpazham": "kg", "jeerakashala": "kg"};
+const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder": "kg", "milk": "pkt", "egg": "pcs", "bread": "pkt", "achar": "pkt", "nendrapazham": "kg", "robusta": "kg", "boost pack": "pkt", "kalkandam": "kg", "onion": "kg", "pachari": "kg", "uluva": "kg", "velluthuli": "kg", "cheeruli": "kg", "inji": "kg", "mulak": "kg", "custard": "pcs", "bun": "pcs", "dairy milk": "pcs", "cashew": "kg", "beetroot": "kg", "kadala": "kg", "ice cream": "pcs", "pappadam salamath": "pkt", "sambhar kashnam": "kg", "cake": "kg", "chicken": "kg", "boost": "pkt", "stapler": "pkt", "tape": "pcs", "tomato": "kg", "curd": "pcs", "cucumber": "kg", "chappu pothina": "kg", "biriyani masala": "pkt", "ghee rice": "kg", "lemon": "pcs", "rkg": "pkt", "puttu podi": "pkt", "sharkara": "kg", "ragi": "kg", "milk made": "pkt", "carrot": "kg", "payar": "kg", "cherupayar": "kg", "smooth": "pcs", "mithayi": "pcs", "sugra": "kg", "masala kadala": "kg", "joker": "kg", "oil sun": "pcs", "kura choka": "pcs", "hide & seek": "pcs", "aripodi": "kg", "chapp": "kg", "uzunnh": "kg", "srav": "pcs", "balloon": "pcs", "corn": "pcs", "capsicum": "kg", "dark lemon": "kg", "mandi masala": "kg", "salt": "pkt", "vinegar": "pcs", "whipping cream": "pkt", "sabeena powder": "pkt", "toothbrush": "pcs", "maida": "kg", "noorjahan": "kg", "cheriya payam": "kg", "vendakka": "kg", "cheera": "pcs", "kumbalanga": "kg", "chena": "kg", "unakka meen": "kg", "puli": "kg", "lay's": "pcs", "sambaram": "pkt", "padavalanga": "kg", "mathanga": "kg", "vellarikka": "kg", "pavakka": "kg", "kathirikka": "kg", "muringakka": "kg", "kovakka": "kg", "cabbage": "kg", "cauliflower": "kg", "potato": "kg", "green chilli": "kg", "drumstick leaves": "kg", "vanpayar": "kg", "thuvara parippu": "kg", "masoor dal": "kg", "uzhunnu": "kg", "matta rice": "kg", "unakka chemmeen": "kg", "unakka mathi": "kg", "unakka ayala": "kg", "meen podi": "pkt", "unakka mulaku": "kg", "coconut": "pcs", "coconut oil": "pcs", "sunflower oil": "pcs", "mustard": "pkt", "jeerakam": "pkt", "perinjeerakam": "pkt", "manjal podi": "kg", "mulaku podi": "kg", "malli podi": "kg", "sambar podi": "pkt", "curry leaves": "kg", "pappadam": "pkt", "aval": "kg", "rava": "kg", "semiya": "pkt", "mixture": "kg", "banana chips": "kg", "maisoorpazham": "kg", "jeerakashala": "kg"};
   const UNIT_PREFS_KEY = "luluShoppingDiary_units_v1";
   const PCS_DEFAULT_WORDS = ["egg", "soap", "paste", "bread", "bun", "cake", "balloon", "stapler", "tape", "toothbrush", "ice cream", "mithayi", "dairy milk"];
   function getUnitPrefs() { try { return JSON.parse(localStorage.getItem(UNIT_PREFS_KEY) || "{}") || {}; } catch (e) { return {}; } }
@@ -6400,16 +6443,15 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
       row.style.cssText = "display:flex;gap:6px;align-items:center;flex-wrap:nowrap;padding:3px 0;border-bottom:1px solid #f1e9e2;font-size:13px;";
       const nm = document.createElement("strong");
       nm.textContent = o.name + (o.remark ? " · " + o.remark : ""); nm.style.cssText = "flex:1 1 auto;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-      const qty = document.createElement("input");
-      qty.type = "number"; qty.min = "0"; qty.step = "0.25"; qty.inputMode = "decimal";
-      qty.value = o.qty || "";
+      const qty = document.createElement("button");
+      qty.type = "button";
+      qty.textContent = o.qty ? window.fmtQ(o.qty, o.unit) : "Qty";
       qty.setAttribute("aria-label", "Qty");
-      qty.style.cssText = "width:84px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:15px;box-sizing:border-box;";
-      qty.onfocus = () => qty.select();
-      qty.oninput = () => { o.qty = Number(qty.value) || 0; orderSave(); };
+      qty.style.cssText = "width:84px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:15px;box-sizing:border-box;background:#fff;";
+      qty.onclick = () => window.openQtyPad(o.unit, o.qty, v => { o.qty = v; orderSave(); orderRender(); });
       const unit = document.createElement("select");
       unit.style.cssText = "width:84px;padding:6px;min-height:36px;border:1px solid #ccc;border-radius:6px;font-size:15px;box-sizing:border-box;";
-      [["", "—"], ["kg", "kg"], ["gr", "gr"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(([u, lbl]) => { const op = document.createElement("option"); op.value = u; op.textContent = lbl; unit.append(op); });
+      [["", "—"], ["kg", "kg"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(([u, lbl]) => { const op = document.createElement("option"); op.value = u; op.textContent = lbl; unit.append(op); });
       unit.value = normUnit(o.unit);
       unit.onchange = () => { o.unit = unit.value; if (unit.value) setUnitPrefGlobal(o.name, unit.value); orderSave(); };
       const rm = document.createElement("button");
@@ -6533,7 +6575,7 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
     const today = new Date().toISOString().slice(0, 10);
     // WhatsApp message: date on the first line, then item name and quantity only.
     // WhatsApp message: customer name (if entered), date in monospace, then numbered items.
-    const lines = orderItems.map((o, i) => `${i + 1}. ${o.name}${o.remark ? " (" + o.remark + ")" : ""} - ${o.qty} ${({ kg: "kg", g: "g", pcs: "pcs", packet: "packet", L: "L", gr: "gr", pkt: "pkt" })[o.unit] || "kg"}`);
+    const lines = orderItems.map((o, i) => `${i + 1}. ${o.name}${o.remark ? " (" + o.remark + ")" : ""} - ${fmtQ(o.qty, o.unit)}`);
     const cust = ordCustomerName();
     const urgent = !!($("ordUrgent") && $("ordUrgent").checked);
     const remarkTxt = ($("ordRemark") && $("ordRemark").value.trim()) || "";
@@ -8940,14 +8982,20 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
           if (seg.some(s => s.t !== "word")) continue;
           const segText = seg.map(s => s.v).join("");
           let b = null;
-          cands.forEach(c => { const s = voiceScore(segText, c); if (s >= 0.72 && (!b || s > b.s)) b = { s, name: c.name }; });
+          const exactKey = seg.map(s => s.v).join(" ").toLowerCase();
+          cands.forEach(c => { if (String(c.name).toLowerCase() === exactKey) b = { s: 1, name: c.name }; });
           if (b && (!best || b.s > best.s + 0.1)) best = { s: b.s, name: b.name, len };
         }
         if (best) {
           cur = { name: best.name, qty: pendNum, unit: pendUnit };
           pendNum = null; pendUnit = null;
           rows.push(cur); i += best.len;
-        } else { unknown.push(tk.v); i++; }
+        } else {
+          // Not in the list: keep the spoken word as it is, as a new row
+          cur = { name: tk.v, qty: pendNum, unit: pendUnit };
+          pendNum = null; pendUnit = null;
+          rows.push(cur); i++;
+        }
       }
       rows.forEach(r => {
         if (r.qty === null) r.qty = 0;
@@ -9008,7 +9056,7 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
         "uninstall the old app and install the newest APK. Until then, you can type the items in the box below.";
     }
     // Voice list rows: editable name, quantity button (opens the same keypad as the search), delete.
-    function addAddBtn(box) {
+    function addAddBtn_unused(box) {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = "+ " + vT("Add item", "ഇനം ചേർക്കുക");
@@ -9018,21 +9066,20 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
     }
     function drawRows() {
       const box = q("vRows");
-      if (!rows.length) { box.innerHTML = '<div style="color:#888;font-size:13px">' + vT("No items found", "ഇനങ്ങൾ ഒന്നും കണ്ടെത്തിയില്ല") + '</div>'; addAddBtn(box); return; }
+      if (!rows.length) { box.innerHTML = '<div style="color:#888;font-size:13px">' + vT("No items found", "ഇനങ്ങൾ ഒന്നും കണ്ടെത്തിയില്ല") + '</div>'; return; }
       box.innerHTML = rows.map((r, i) =>
         '<div style="display:flex;gap:6px;align-items:center;margin:6px 0">' +
         '<input data-i="' + i + '" data-f="name" type="text" value="' + esc(r.name) + '" style="flex:1;min-width:0;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
-        '<input data-i="' + i + '" data-f="qty" type="number" min="0" step="0.25" inputmode="decimal" aria-label="Qty" value="' + esc(r.qty || "") + '" style="width:58px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px">' +
-        '<select data-i="' + i + '" data-f="unit" style="width:76px;padding:6px 2px;border:1px solid #ccc;border-radius:6px;font-size:14px">' + [["", "—"], ["kg", "kg"], ["gr", "gr"], ["pkt", "pkt"], ["pcs", "pcs"]].map(u => '<option value="' + u[0] + '"' + ((normUnit(r.unit) || "") === u[0] ? " selected" : "") + '>' + u[1] + '</option>').join("") + '</select>' +
+        '<button data-i="' + i + '" data-f="qty" type="button" aria-label="Qty" style="width:72px;padding:6px 2px;border:1px solid #ccc;border-radius:6px;font-size:14px;background:#fff;">' + (r.qty ? esc(window.fmtQ(r.qty, r.unit)) : "Qty") + '</button>' +
+        '<select data-i="' + i + '" data-f="unit" style="width:76px;padding:6px 2px;border:1px solid #ccc;border-radius:6px;font-size:14px">' + [["", "—"], ["kg", "kg"], ["pkt", "pkt"], ["pcs", "pcs"]].map(u => '<option value="' + u[0] + '"' + ((normUnit(r.unit) || "") === u[0] ? " selected" : "") + '>' + u[1] + '</option>').join("") + '</select>' +
         '<button data-i="' + i + '" data-f="del" type="button" style="border:0;background:#fee2e2;border-radius:6px;padding:5px 8px">✕</button></div>').join("");
       box.querySelectorAll("[data-f]").forEach(el => {
         const i = +el.dataset.i, f = el.dataset.f;
         if (f === "del") el.onclick = () => { rows.splice(i, 1); drawRows(); };
         else if (f === "name") el.onchange = () => { rows[i].name = el.value.trim() || rows[i].name; };
-        else if (f === "qty") el.oninput = () => { rows[i].qty = Number(el.value) || 0; };
+        else if (f === "qty") el.onclick = () => window.openQtyPad(rows[i].unit, rows[i].qty, v => { rows[i].qty = v; drawRows(); });
         else if (f === "unit") el.onchange = () => { rows[i].unit = el.value; if (el.value) setUnitPref(rows[i].name, el.value); };
       });
-      addAddBtn(box);
     }
     function refresh(fromText) {
       const p = parse(q("vText").value);
@@ -9253,7 +9300,7 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
       const allRemark = (q("vRemarkAll") ? q("vRemarkAll").value.trim() : "");
       good.forEach(r => {
         // Use the existing item name when a same or similar item is already in View all items.
-        let name = findCatalogName(r.name);
+        let name = allItems().find(x => normName(x) === normName(r.name)) || null;
         if (!name) {
           name = r.name;
           customItems.push(name);
@@ -12639,6 +12686,14 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
           r.replaceChildren(ni, ok); ni.focus();
         };
         del.onclick = function () { if (!confirm(ml() ? "ഡിലീറ്റ് ചെയ്യണോ?" : "Delete this?")) return; c.del(e); location.reload(); };
+        if (c.en === "Shop items") {
+          var us = document.createElement("select");
+          us.style.cssText = "padding:4px;border:1px solid #ccc;border-radius:6px;font-size:13px;";
+          [["", "—"], ["kg", "kg"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(function (u) { var op = document.createElement("option"); op.value = u[0]; op.textContent = u[1]; us.appendChild(op); });
+          us.value = window.defaultUnitForGlobal ? window.defaultUnitForGlobal(e.name) : "";
+          us.onchange = function () { if (us.value && window.setUnitPrefGlobal) window.setUnitPrefGlobal(e.name, us.value); };
+          r.append(us);
+        }
         r.append(name, ed, del); list.appendChild(r);
       });
       if (!matches.length) { var none = document.createElement("div"); none.className = "muted"; none.style.cssText = "font-size:12px;padding:6px 0;"; none.textContent = ml() ? "കണ്ടെത്തിയില്ല." : "No match found."; list.appendChild(none); }
