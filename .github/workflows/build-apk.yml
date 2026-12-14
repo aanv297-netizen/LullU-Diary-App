@@ -13,6 +13,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -97,3 +99,17 @@ jobs:
           name: debug-keystore-DELETE-AFTER-USE
           path: keystore-export/debug.keystore.b64.txt
           retention-days: 1
+
+      - name: Put this build number on the iPad web page and save it to the repo
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: |
+          python3 scripts/set-web-version.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Web version v${GITHUB_RUN_NUMBER} [skip ci]"
+            git push origin HEAD:${GITHUB_REF_NAME}
+          else
+            echo "Web version already up to date."
+          fi
