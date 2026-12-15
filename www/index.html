@@ -1793,7 +1793,12 @@ Eggs 75.00
       </span>
       <span id="sec2Title">Bill preview</span>
     </h2>
-    <div class="tablewrap">
+    <div class="actions" style="display:flex;gap:10px;justify-content:flex-start;align-items:center;background:#fffdfb;padding:10px 0;border-bottom:1px solid #e5ddd5;">
+       <button class="btn green sm" id="save" type="button">Save bill</button>
+       <button class="btn danger sm" id="previewDeleteAll" type="button">Delete all</button>
+       <button class="btn secondary" id="closePreview" type="button">Back</button>
+     </div>
+     <div class="tablewrap">
       <table>
         <thead>
           <tr>
@@ -1806,10 +1811,7 @@ Eggs 75.00
         <tbody id="preview"></tbody>
       </table>
     </div>
-    <div class="actions" style="position:sticky;bottom:0;z-index:2;justify-content:flex-end;background:#fffdfb;padding:12px 0;border-top:1px solid #e5ddd5;">
-      <button class="btn secondary" id="closePreview" type="button">Back</button>
-      <button class="btn green sm" id="save" type="button">Save bill</button>
-    </div>
+    
     <p class="hint" id="previewHint">Review the bill details, then save the bill.</p>
   </section>
       <div id="orderBox" style="margin-top:14px;border:1px solid #e3d8cf;border-radius:14px;padding:12px;background:#fffdfb;">
@@ -3134,7 +3136,8 @@ Eggs 75.00
     $("paySavedGrandTotalBtn").onclick = payTotalAmountAcrossBills;
   }
 
-  if ($("deleteAllBillsBtn")) {
+  if ($("previewDeleteAll")) { $("previewDeleteAll").onclick = () => { draft = []; renderPreview(!$("previewCard").hidden); }; }
+    if ($("deleteAllBillsBtn")) {
       if ($("payGrandTotalBtn")) {
       if ($("payGrandTotalBtn")) $("payGrandTotalBtn").textContent = "📱 PAY";
     }
@@ -3381,7 +3384,7 @@ Eggs 75.00
       const p = Number(it.price) || 0;
       const redraw = () => renderPreview(!$("previewCard").hidden);
       name.appendChild(cellInput("text", it.name, "100%", null, v => { it.name = v.trim() || it.name; if (it.name) learnName(it.ocr, it.name, it.price); redraw(); }));
-      qty.appendChild(cellInput("number", q, "70px", "0.25", v => { it.qty = Number(v) || 0; redraw(); }));
+      qty.textContent = window.fmtQ(q, it.unit) || String(q);
       qty.className = "num";
       const unitSel = document.createElement("select");
       unitSel.style.cssText = "margin-left:6px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:15px;";
@@ -3390,7 +3393,7 @@ Eggs 75.00
       });
       unitSel.value = normUnit(it.unit);
       unitSel.onchange = () => { it.unit = unitSel.value; };
-      qty.appendChild(unitSel);
+
       price.appendChild(cellInput("number", p, "90px", "0.01", v => { it.price = Number(v) || 0; redraw(); }));
       const delBtn = document.createElement("button");
       delBtn.type = "button"; delBtn.className = "btn secondary sm"; delBtn.textContent = "✕";
@@ -6701,7 +6704,7 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
     return `${y}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
   }
   function splitInvoiceBlocks(text) {
-    const blocks = String(text || "").split(/\r?\n\s*\r?\n/).map(b => b.trim()).filter(Boolean);
+    const blocks = [String(text || "").trim()].filter(Boolean);
     return blocks.map(block => {
       const lines = block.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       let shop = "", date = "", total = null;
