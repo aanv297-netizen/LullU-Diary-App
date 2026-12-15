@@ -1570,7 +1570,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
         <div>
           <h1 id="appTitle">LULLU DIARY</h1>
           <p id="appSubtitle">Shops, Documents &amp; Expenses included in this diary</p>
-          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v152</small>
+          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v150</small>
           <div style="margin-top:8px;">
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
@@ -12093,16 +12093,28 @@ button[id*="save" i]:hover,
 (function () {
   var b = document.getElementById("mobileMenuBack");
   if (!b) return;
+  var PAGES = ["usageSection","myExpenseSection","remindersCard","hospitalSection","schoolSection",
+    "reportsCard","panelDocs","panelPays","panelWed","receivedBox","orderBody","savedBillsSection",
+    "savedBillsBody","eventsSection","settingsSection","aiPriceFinderSection","addBillSection"];
+  function hidePages() {
+    PAGES.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.hidden = true;
+      if (el.style.display === "block" || el.style.display === "") el.style.display = "none";
+    });
+  }
+  function close() {
+    document.body.classList.remove("mobile-menu-focus");
+    document.querySelectorAll(".wrap > section.card[data-mobile-active]").forEach(function (el) {
+      el.removeAttribute("data-mobile-active");
+      el.removeAttribute("data-mobile-target");
+    });
+    hidePages();
+    b.hidden = true;
+  }
   b.addEventListener("click", function () {
-    var stop = Date.now() + 600;
-    function close() {
-      document.body.classList.remove("mobile-menu-focus");
-      document.querySelectorAll(".wrap > section.card[data-mobile-active]").forEach(function (el) {
-        el.removeAttribute("data-mobile-active");
-        el.removeAttribute("data-mobile-target");
-      });
-      b.hidden = true;
-    }
+    var stop = Date.now() + 800;
     close();
     var iv = setInterval(function () {
       close();
