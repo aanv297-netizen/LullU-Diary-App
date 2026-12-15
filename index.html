@@ -1570,7 +1570,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
         <div>
           <h1 id="appTitle">LULLU DIARY</h1>
           <p id="appSubtitle">Shops, Documents &amp; Expenses included in this diary</p>
-          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v135</small>
+          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;"></small>
           <div style="margin-top:8px;">
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
@@ -10746,6 +10746,15 @@ button[id*="save" i]:hover,
     document.body.appendChild(d);
     setTimeout(function () { d.remove(); }, 4000);
   }
+  // 0. Every time the saved bills are written (save, delete, mark paid), keep the backup copy identical,
+  //    including when the list becomes empty. Otherwise a deleted bill would be restored from the old backup.
+  try {
+    var _origSet = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      _origSet.call(this, k, v);
+      if (k === KEY && typeof v === "string") { try { _origSet.call(this, BK, v); } catch (e) {} }
+    };
+  } catch (e) {}
   // 1. On load: keep a backup copy of saved bills, and restore it if the main copy is missing.
   var main = localStorage.getItem(KEY);
   var backup = localStorage.getItem(BK);
