@@ -6227,6 +6227,15 @@ window.__pauseAlarmSound = function () {
   let storeNums = {};
   try { storeNums = JSON.parse(localStorage.getItem(STORE_NUM_KEY) || "{}"); } catch (e) { storeNums = {}; }
   function saveStoreNums() { localStorage.setItem(STORE_NUM_KEY, JSON.stringify(storeNums)); }
+  (function seedMtStore() {
+    if (localStorage.getItem("luluShoppingDiary_seedMtStore_v1")) return;
+    localStorage.setItem("luluShoppingDiary_seedMtStore_v1", "1");
+    try {
+      if (!savedStores.includes("MT STORE")) { savedStores.push("MT STORE"); localStorage.setItem(STORES_KEY, JSON.stringify(savedStores)); }
+      storeNums["MT STORE"] = "917510501010"; saveStoreNums();
+      localStorage.setItem("luluShoppingDiary_defaultStore_v1", "MT STORE");
+    } catch (e) {}
+  })();
   const STORE_GPAY_KEY = "luluShoppingDiary_storeGpay_v1";
   let storeGpay = {};
   try { storeGpay = JSON.parse(localStorage.getItem(STORE_GPAY_KEY) || "{}"); } catch (e) { storeGpay = {}; }
@@ -6689,7 +6698,10 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
       window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
       saveSentOrder(sentInfo, snapshot, "sent"); orderItems = []; orderSave(); orderRender(); return;
     }
-    showOrderInvoice({ store: store || (lang === "ml" ? "ഓർഡർ" : "Order"), num, msg, today, urgent, customer: cust, remark: remarkTxt });
+    const sentInfo = { store: store || (lang === "ml" ? "ഓർഡർ" : "Order"), today, urgent, customer: cust, remark: remarkTxt };
+    const snapshot = orderItems.map(o => ({ ...o }));
+    window.open("https://wa.me/" + num + "?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+    saveSentOrder(sentInfo, snapshot, "sent"); orderItems = []; orderSave(); orderRender();
   };
   orderRender();
   renderSentOrders();
@@ -9779,10 +9791,10 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
     if ($("receivedArrow")) $("receivedArrow").textContent = "▾";
     if ($("savedBillsBody")) $("savedBillsBody").hidden = true;
   }
+  window.__closeAllPanels = closeAll;
   $("mainOrderBtn").onclick = () => {
     const b = $("orderBody"); if (!b) return;
-    const open = b.hidden; closeAll();
-    if (open) { b.hidden = false; if ($("orderArrow")) $("orderArrow").textContent = "▴"; go($("orderBox")); }
+    closeAll(); b.hidden = false; if ($("orderArrow")) $("orderArrow").textContent = "▴"; go($("orderBox"));
   };
   $("mainAddBillBtn").onclick = () => {
     const r = $("receivedBody"), order = $("orderBody");
@@ -12120,6 +12132,21 @@ button[id*="save" i]:hover,
       close();
       if (Date.now() > stop) clearInterval(iv);
     }, 50);
+  }, true);
+})();
+</script>
+
+<script id="build-menu-collapse-fix">
+(function () {
+  function collapseInner() {
+    try { if (window.__closeAllPanels) window.__closeAllPanels(); } catch (e) {}
+    var l = document.getElementById("expList");
+    if (l && !l.hidden) { var b = document.getElementById("expShowBtn"); if (b) b.click(); }
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest("button[id]") : null;
+    if (!t) return;
+    if (t.id === "mobileMenuBack" || (t.closest && t.closest(".quick-nav-group"))) collapseInner();
   }, true);
 })();
 </script>
