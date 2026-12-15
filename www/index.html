@@ -1795,9 +1795,9 @@ Eggs 75.00
     </h2>
     <div class="actions" style="display:flex;gap:10px;justify-content:flex-start;align-items:center;background:#fffdfb;padding:10px 0;border-bottom:1px solid #e5ddd5;">
        <button class="btn green sm" id="save" type="button">Save bill</button>
-       <button class="btn danger sm" id="previewDeleteAll" type="button">Delete all</button>
        <button class="btn secondary" id="closePreview" type="button">Back</button>
      </div>
+     <style>#previewCard table{width:100%;table-layout:fixed;}#previewCard td input{max-width:100%;box-sizing:border-box;font-size:14px;padding:4px;}#previewCard td{font-size:13px;padding:4px;}#previewCard th{font-size:12px;padding:4px;}</style>
      <div class="tablewrap">
       <table>
         <thead>
@@ -3136,8 +3136,7 @@ Eggs 75.00
     $("paySavedGrandTotalBtn").onclick = payTotalAmountAcrossBills;
   }
 
-  if ($("previewDeleteAll")) { $("previewDeleteAll").onclick = () => { draft = []; renderPreview(!$("previewCard").hidden); }; }
-    if ($("deleteAllBillsBtn")) {
+  if ($("deleteAllBillsBtn")) {
       if ($("payGrandTotalBtn")) {
       if ($("payGrandTotalBtn")) $("payGrandTotalBtn").textContent = "📱 PAY";
     }
@@ -3293,8 +3292,8 @@ Eggs 75.00
       // A name-only line (e.g. "JOKER") directly followed by a line with numbers is an OCR split of the same item; drop the name-only line
       const nameOnly = /^[A-Za-z][A-Za-z ]*$/.test(String(it.name).trim());
       const next = list[i + 1];
-      if (nameOnly && next && /\d/.test(String(next.name))) return false;
-      const k = String(it.name).toLowerCase().replace(/\s+/g, " ");
+      if (nameOnly && !(Number(it.price) > 0) && next && /\d/.test(String(next.name))) return false;
+      const k = String(it.name).toLowerCase().replace(/\s+/g, " ") + "|" + Number(it.price || 0).toFixed(2);
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
