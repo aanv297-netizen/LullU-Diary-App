@@ -14298,3 +14298,39 @@ header.head { padding-top: 0 !important; }
 #addBillSection #raw { min-height: 260px !important; height: 260px !important; }
 body.mobile-menu-focus #addBillSection #raw { margin-top: 48px !important; }
 </style>
+
+<style id="main-screen-clean">
+/* Phone: the main menu shows only the tiles. Bill form, orders and unpaid bills appear only inside their own tile page. */
+@media (max-width: 700px) {
+  body:not(.mobile-menu-focus) #addBillSection,
+  body:not(.mobile-menu-focus) #remindersCard { display: none !important; }
+}
+</style>
+
+<script id="main-screen-clean-script">
+(function () {
+  // The lower tile row (Orders, Documents, Reports, Events, Settings, AI Shopping) did not open as its own page,
+  // so its content appeared under the main menu. Open it as a full page with the ← Menu button, like the top tiles.
+  var map = { mainInvoicesBtn: "savedBillsSection", mainDocBtn: "panelDocs", mainReportBtn: "reportsCard",
+              mainEventBtn: "eventsSection", mainSettingsBtn: "settingsSection", mainAiPriceBtn: "aiPriceFinderSection" };
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest("button[id]") : null;
+    if (!btn || !map[btn.id]) return;
+    if (!(window.matchMedia && window.matchMedia("(max-width: 700px)").matches)) return;
+    var id = btn.id;
+    setTimeout(function () {
+      if (document.body.classList.contains("mobile-menu-focus")) return;
+      var t = document.getElementById(map[id]); if (!t) return;
+      var card = t.closest(".wrap > section.card"); if (!card) return;
+      document.querySelectorAll(".wrap > section.card[data-mobile-active]").forEach(function (el) {
+        el.removeAttribute("data-mobile-active"); el.removeAttribute("data-mobile-target");
+      });
+      card.setAttribute("data-mobile-active", "1");
+      card.setAttribute("data-mobile-target", map[id]);
+      document.body.classList.add("mobile-menu-focus");
+      var back = document.getElementById("mobileMenuBack"); if (back) back.hidden = false;
+      window.scrollTo(0, 0);
+    }, 200);
+  }, true);
+})();
+</script>
