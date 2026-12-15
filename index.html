@@ -1570,7 +1570,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
         <div>
           <h1 id="appTitle">LULLU DIARY</h1>
           <p id="appSubtitle">Shops, Documents &amp; Expenses included in this diary</p>
-          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v131</small>
+          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;"></small>
           <div style="margin-top:8px;">
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
@@ -1667,6 +1667,16 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
   <div style="font-weight:900;font-size:16px;margin-bottom:10px;">⚙️ Settings</div>
   <div id="setIcons"></div>
   <div id="setPanel" style="margin-top:12px;"></div>
+  <div id="dataToolsBox" style="margin-top:16px;padding-top:12px;border-top:1px solid rgba(0,0,0,.12);">
+    <div class="actions">
+      <button class="btn green sm" id="backupBtn" type="button">💾 Backup all data</button>
+      <button class="btn secondary sm" id="restoreBtn" type="button">♻️ Restore backup</button>
+      <input id="restoreInput" type="file" accept="application/json,.json" style="display:none">
+    </div>
+    <div class="actions" style="margin-top:12px;">
+      <button class="btn danger sm" id="resetAllDataBtn" type="button">Reset All App Data</button>
+    </div>
+  </div>
 </section>
 <section class="card" id="aiPriceFinderSection" hidden style="margin-top:12px;">
   <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px;">
@@ -1826,7 +1836,6 @@ Eggs 75.00
         <div id="orderBody" hidden>
           <input id="ordSearch" placeholder="Type first letter to search items" style="margin-top:8px;width:100%;">
           <button class="btn secondary sm" id="ordVoiceBtn" type="button">🎤 Voice Order</button>
-           <button class="btn secondary sm" id="ordWriteBtn" type="button">✍️ Write item</button>
           <div id="ordAddRow" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center;">
             <input id="ordNewItem" placeholder="Item not in list? Type here" style="flex:1 1 180px;">
             <select id="ordNewUnit" aria-label="Default unit for the new item" style="padding:6px;border-radius:8px;">
@@ -2433,14 +2442,6 @@ Eggs 75.00
       </ul>
     </div>
     <p class="hint" id="belowImpInstruction" style="margin-top:10px;font-weight:700;color:var(--primary-dark);">Tap any button above to open bills, payments, expiry, or functions.</p>
-    <div class="actions" style="margin-top:12px;">
-      <button class="btn green sm" id="backupBtn" type="button">💾 Backup all data</button>
-      <button class="btn secondary sm" id="restoreBtn" type="button">♻️ Restore backup</button>
-      <input id="restoreInput" type="file" accept="application/json,.json" style="display:none">
-    </div>
-    <div class="actions" style="margin-top:12px;">
-      <button class="btn danger sm" id="resetAllDataBtn" type="button">Reset All App Data</button>
-    </div>
     <div class="actions" style="margin-top:10px;">
       <button id="videoGuideBtn" type="button" style="background:#fde68a;color:#450f22;border:1px solid #d4a345;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-left:6px;">
               <span>🎬 May I help you?</span>
@@ -6455,83 +6456,6 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
     ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
     document.body.append(ov);
   }
-
-  // ---- Write item: a big box for handwriting (Apple Pencil / handwriting keyboard), with name suggestions and the same keypad ----
-  function openHandWrite() {
-    const ml = lang === "ml";
-    const ov = document.createElement("div");
-    ov.id = "writeOv";
-    ov.style.cssText = "position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:12px;box-sizing:border-box;overflow:auto;";
-    const box = document.createElement("div");
-    box.style.cssText = "background:#fff;border-radius:14px;padding:12px;width:100%;max-width:420px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;";
-    const title = document.createElement("div");
-    title.style.cssText = "font-weight:800;color:#7c2d12;font-size:16px;";
-    title.textContent = ml ? "✍️ കൈകൊണ്ട് എഴുതുക" : "✍️ Write item";
-    const inp = document.createElement("input");
-    inp.type = "text"; inp.autocomplete = "off"; inp.spellcheck = false;
-    inp.placeholder = ml ? "ഇനത്തിന്റെ പേര് എഴുതുക" : "Write the item name";
-    inp.style.cssText = "width:100%;height:56px;font-size:22px;padding:6px 10px;border:2px solid #d4a345;border-radius:10px;box-sizing:border-box;";
-    const sugg = document.createElement("div");
-    sugg.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;min-height:36px;";
-    let qty = 0, unit = "";
-    const row = document.createElement("div");
-    row.style.cssText = "display:flex;gap:8px;align-items:center;";
-    const qBtn = document.createElement("button");
-    qBtn.type = "button"; qBtn.textContent = ml ? "അളവ്" : "Qty";
-    qBtn.style.cssText = "flex:1;height:48px;font-size:18px;border:1px solid #d4a345;border-radius:10px;background:#fff8ec;color:#7c2d12;font-weight:700;";
-    const note = document.createElement("div");
-    note.style.cssText = "font-size:13px;color:#64748b;";
-    note.textContent = ml ? "പേര് എഴുതി, അളവ് തിരഞ്ഞെടുത്ത ശേഷം Add അമർത്തുക." : "Write the name, set the quantity, then press Add.";
-    const btns = document.createElement("div");
-    btns.style.cssText = "display:flex;gap:8px;justify-content:flex-end;";
-    const cancel = document.createElement("button");
-    cancel.type = "button"; cancel.textContent = ml ? "പിന്നീട്" : "Done";
-    cancel.style.cssText = "padding:10px 16px;border:1px solid #ccc;border-radius:10px;background:#fff;font-weight:700;";
-    const add = document.createElement("button");
-    add.type = "button"; add.textContent = ml ? "ഓർഡറിൽ ചേർക്കുക" : "Add to order";
-    add.style.cssText = "padding:10px 16px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;";
-
-    function paintQty() {
-      qBtn.textContent = qty ? (window.fmtQ(qty, unit) || String(qty)) : (ml ? "അളവ്" : "Qty");
-    }
-    function showSuggestions() {
-      sugg.innerHTML = "";
-      const q = inp.value.trim().toLowerCase();
-      if (!q) return;
-      const list = allItems().filter(n => n.toLowerCase().includes(q)).slice(0, 8);
-      list.forEach(n => {
-        const b = document.createElement("button");
-        b.type = "button"; b.textContent = n;
-        b.style.cssText = "padding:8px 12px;border:1px solid #d4a345;border-radius:999px;background:#fff8ec;color:#7c2d12;font-weight:700;font-size:15px;";
-        b.onclick = () => { inp.value = n; unit = window.normUnit(defaultUnitForGlobal(n)) || ""; sugg.innerHTML = ""; paintQty(); inp.focus(); };
-        sugg.appendChild(b);
-      });
-    }
-    inp.oninput = showSuggestions;
-    qBtn.onclick = () => window.openQtyPad(unit, qty, (v, u) => { qty = v; if (u !== undefined) unit = u; paintQty(); });
-    add.onclick = () => {
-      const name = inp.value.trim();
-      if (!name) { inp.focus(); return; }
-      orderItems.push({ name, qty: qty || 0, unit: unit || "", remark: "" });
-      if (unit) setUnitPrefGlobal(name, unit);
-      orderSave(); orderRender();
-      inp.value = ""; qty = 0; unit = ""; sugg.innerHTML = ""; paintQty(); inp.focus();
-    };
-    cancel.onclick = () => ov.remove();
-    ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
-    row.append(qBtn);
-    btns.append(cancel, add);
-    box.append(title, inp, sugg, row, note, btns);
-    ov.appendChild(box);
-    document.body.appendChild(ov);
-    paintQty();
-    setTimeout(() => inp.focus(), 50);
-  }
-  document.addEventListener("click", function (e) {
-    const t = e.target && e.target.closest ? e.target.closest("#ordWriteBtn") : null;
-    if (t) openHandWrite();
-  });
-
   function orderRender() {
     const store = ordStoreName();
     if ($("orderStoreLbl")) $("orderStoreLbl").textContent = store
@@ -8103,7 +8027,7 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
     if (vb) {
       const col = document.createElement("div");
       col.style.cssText = "display:flex;flex-direction:column;gap:6px;flex:0 0 auto;";
-      col.append(btn, vb);
+      col.append(vb, btn);
       row.append(inp, col);
       row.style.alignItems = "flex-end";
     } else row.append(inp, btn);
@@ -13977,12 +13901,7 @@ header.head { padding-top: 0 !important; }
 <script id="s32-module">
 (function () {
   // "May I help you?" sits in the same row as Backup and Restore.
-  var vg = document.getElementById("videoGuideBtn"), bk = document.getElementById("backupBtn");
-  if (vg && bk) {
-    var empty = vg.parentElement;
-    bk.parentElement.appendChild(vg);
-    if (empty && empty.children.length === 0) empty.style.display = "none";
-  }
+  // Backup/Restore/Reset now live in Settings; "May I help you?" stays in its own card.
 })();
 </script>
 <style id="s34-event-icon">
