@@ -1,6 +1,23 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
+<script id="cleanup-mt-seed">
+(function () {
+  var DONE = "luluShoppingDiary_cleanupMtSeed_v2";
+  if (localStorage.getItem(DONE)) return;
+  localStorage.setItem(DONE, "1");
+  if (!localStorage.getItem("luluShoppingDiary_seedMtStore_v1")) return;
+  try {
+    var st = JSON.parse(localStorage.getItem("luluShoppingDiary_savedStores_v1") || "[]");
+    var nm = JSON.parse(localStorage.getItem("luluShoppingDiary_storeNums_v1") || "{}");
+    localStorage.setItem("luluShoppingDiary_savedStores_v1", JSON.stringify(st.filter(function (x) { return x !== "MT STORE"; })));
+    delete nm["MT STORE"];
+    localStorage.setItem("luluShoppingDiary_storeNums_v1", JSON.stringify(nm));
+    if (localStorage.getItem("luluShoppingDiary_defaultStore_v1") === "MT STORE") localStorage.setItem("luluShoppingDiary_defaultStore_v1", "");
+  } catch (e) {}
+})();
+</script>
+
 <script>
 window.findInvoiceNo = function (text) {
   var m = String(text || "").match(/inv[a-z.]*\s*(?:no|number|#)?[\s.:#-]*((?=[A-Za-z0-9\/-]*\d)[A-Za-z0-9\/-]{3,})/i);
@@ -6227,15 +6244,6 @@ window.__pauseAlarmSound = function () {
   let storeNums = {};
   try { storeNums = JSON.parse(localStorage.getItem(STORE_NUM_KEY) || "{}"); } catch (e) { storeNums = {}; }
   function saveStoreNums() { localStorage.setItem(STORE_NUM_KEY, JSON.stringify(storeNums)); }
-  (function seedMtStore() {
-    if (localStorage.getItem("luluShoppingDiary_seedMtStore_v1")) return;
-    localStorage.setItem("luluShoppingDiary_seedMtStore_v1", "1");
-    try {
-      if (!savedStores.includes("MT STORE")) { savedStores.push("MT STORE"); localStorage.setItem(STORES_KEY, JSON.stringify(savedStores)); }
-      storeNums["MT STORE"] = "917510501010"; saveStoreNums();
-      localStorage.setItem("luluShoppingDiary_defaultStore_v1", "MT STORE");
-    } catch (e) {}
-  })();
   const STORE_GPAY_KEY = "luluShoppingDiary_storeGpay_v1";
   let storeGpay = {};
   try { storeGpay = JSON.parse(localStorage.getItem(STORE_GPAY_KEY) || "{}"); } catch (e) { storeGpay = {}; }
@@ -6676,10 +6684,18 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
   };
   $("ordSaveCancelBtn").onclick = () => { $("ordSaveModal").style.display = "none"; };
   $("ordSaveModal").onclick = e => { if (e.target === $("ordSaveModal")) $("ordSaveModal").style.display = "none"; };
+  function custDigits(name) {
+    if (!name) return "";
+    var m = {};
+    try { m = JSON.parse(localStorage.getItem("luluDiary_customerMeta_v1") || "{}") || {}; } catch (e) {}
+    var d = String(m[name] || "").replace(/\D/g, "").replace(/^0+/, "");
+    if (d.length === 10) d = "91" + d;
+    return d;
+  }
   $("ordSendBtn").onclick = () => {
     if (!orderItems.length) { alert(lang === "ml" ? "ആദ്യം ഇനങ്ങൾ ചേർക്കുക." : "Add items to the order first."); return; }
     const store = ordStoreName() || "";
-    const num = ($("ordNumSel") && $("ordNumSel").value) || (store && storeNums[store]) || waDigits($("ordStoreWa").value);
+    const num = custDigits(ordCustomerName()) || ($("ordNumSel") && $("ordNumSel").value) || (store && storeNums[store]) || waDigits($("ordStoreWa").value);
     if (store && num && storeNums[store] !== num) { storeNums[store] = num; saveStoreNums(); }
     const today = new Date().toISOString().slice(0, 10);
     // WhatsApp message: date on the first line, then item name and quantity only.
@@ -10485,7 +10501,12 @@ button[id*="save" i]:hover,
           if (localStorage.getItem(ORDER_CUSTOMER_KEY) === n) localStorage.removeItem(ORDER_CUSTOMER_KEY);
           refresh(); refreshCustomerSelectors();
         };
-        row.append(info, edit, del); list.appendChild(row);
+        var setDef = make("button", ml() ? "ഡിഫോൾട്ട് ആക്കുക" : "Set default"); setDef.type = "button"; setDef.className = "btn green sm";
+        setDef.onclick = function () {
+          localStorage.setItem(DEFAULT_CUSTOMER_KEY, n); localStorage.setItem(ORDER_CUSTOMER_KEY, n);
+          refresh(); refreshCustomerSelectors();
+        };
+        row.append(info, edit, del); if (n !== defaultName()) row.appendChild(setDef); list.appendChild(row);
       });
     }
     add.onclick = function () {
@@ -12136,91 +12157,65 @@ button[id*="save" i]:hover,
 })();
 </script>
 
-<script id="build-menu-collapse-fix">
+
+
+<style id="tile-page-fix-css">
+@media (max-width: 700px) {
+  body.mobile-menu-focus .wrap > *:not([data-mobile-active]) { display: none !important; }
+  body.mobile-menu-focus .wrap > [data-mobile-active] { display: block !important; }
+}
+</style>
+<script id="tile-page-fix">
 (function () {
-  function collapseInner() {
+  var TILES = {
+    mainOrderBtn: "orderBody", mainExpBtn: "myExpenseSection", mainDocBtn: "panelDocs",
+    mainReportBtn: "reportsCard", mainEventBtn: "eventsSection", mainSettingsBtn: "settingsSection",
+    mainAiPriceBtn: "aiPriceFinderSection"
+  };
+  var PAGES = ["myExpenseSection", "panelDocs", "reportsCard", "eventsSection", "settingsSection", "aiPriceFinderSection"];
+  function $(id) { return document.getElementById(id); }
+  function isMobile() { return window.matchMedia && window.matchMedia("(max-width: 700px)").matches; }
+  function wrap() { return document.querySelector("main.wrap") || document.querySelector(".wrap"); }
+  function pageOf(el) { var w = wrap(), n = el; while (n && n.parentElement && n.parentElement !== w) n = n.parentElement; return n; }
+  function clearPages() {
+    var w = wrap(); if (!w) return;
+    Array.prototype.forEach.call(w.children, function (c) { c.removeAttribute("data-mobile-active"); c.removeAttribute("data-mobile-target"); });
+  }
+  function collapseAll(keep) {
     try { if (window.__closeAllPanels) window.__closeAllPanels(); } catch (e) {}
-    var l = document.getElementById("expList");
-    if (l && !l.hidden) { var b = document.getElementById("expShowBtn"); if (b) b.click(); }
+    var l = $("expList"); if (l && !l.hidden) { var b = $("expShowBtn"); if (b) b.click(); }
+    PAGES.forEach(function (id) { var el = $(id); if (el && id !== keep) el.hidden = true; });
+  }
+  function unhideChain(el, page) {
+    for (var n = el; n && n !== page; n = n.parentElement) {
+      if (n.hidden) n.hidden = false;
+      if (n.style && n.style.display === "none") n.style.display = "";
+    }
+  }
+  function openPage(tileId) {
+    var targetId = TILES[tileId], target = $(targetId);
+    if (!target) return;
+    collapseAll(targetId);
+    if (tileId === "mainExpBtn" && target.hidden && window.__openExpenses) window.__openExpenses();
+    var page = pageOf(target); if (!page) return;
+    unhideChain(target, page);
+    if (tileId === "mainOrderBtn") { var ob = $("orderBody"); if (ob) ob.hidden = false; var a = $("orderArrow"); if (a) a.textContent = "▴"; }
+    clearPages();
+    page.hidden = false;
+    page.setAttribute("data-mobile-active", "1");
+    page.setAttribute("data-mobile-target", targetId);
+    document.body.classList.add("mobile-menu-focus");
+    var back = $("mobileMenuBack"); if (back) back.hidden = false;
+    window.scrollTo(0, 0);
   }
   document.addEventListener("click", function (e) {
     var t = e.target && e.target.closest ? e.target.closest("button[id]") : null;
     if (!t) return;
-    if (t.id === "mobileMenuBack" || (t.closest && t.closest(".quick-nav-group"))) collapseInner();
+    if (t.id === "mobileMenuBack") { collapseAll(null); return; }
+    if (!isMobile() || !TILES[t.id]) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    openPage(t.id);
   }, true);
-})();
-</script>
-
-<script id="settings-customer-store-box">
-(function () {
-  var STORES_KEY = "luluShoppingDiary_savedStores_v1";
-  var NUM_KEY = "luluShoppingDiary_storeNums_v1";
-  var DEF_KEY = "luluShoppingDiary_defaultStore_v1";
-  function load(k, d) { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(d)) || d; } catch (e) { return d; } }
-  function normNum(raw) {
-    var d = String(raw || "").replace(/\D/g, "").replace(/^0+/, "");
-    if (d.length === 10) d = "91" + d; // Indian 10-digit mobile -> +91
-    return d;
-  }
-  function mk(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
-  function btn(text, fn, cls) { var b = mk("button", text, cls || "btn secondary sm"); b.type = "button"; b.onclick = fn; b.style.marginLeft = "6px"; return b; }
-  function commit(stores, nums, def) {
-    localStorage.setItem(STORES_KEY, JSON.stringify(stores));
-    localStorage.setItem(NUM_KEY, JSON.stringify(nums));
-    localStorage.setItem(DEF_KEY, def || "");
-    location.reload();
-  }
-  function render() {
-    var box = document.getElementById("custStoreBox"); if (!box) return;
-    var stores = load(STORES_KEY, []), nums = load(NUM_KEY, {}), def = localStorage.getItem(DEF_KEY) || "";
-    box.innerHTML = "";
-    box.appendChild(mk("div", "👤 Customers & Stores / കസ്റ്റമർ & കട", "")).style.cssText = "font-weight:900;font-size:15px;margin-bottom:8px;";
-    if (!stores.length) box.appendChild(mk("div", "No customers yet / കസ്റ്റമർ ഇല്ല"));
-    stores.forEach(function (name) {
-      var row = mk("div", null, ""); row.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px 0;border-bottom:1px solid #eee;";
-      var info = mk("div", name + (nums[name] ? "  (+" + nums[name] + ")" : "  (no number)"), "");
-      info.style.cssText = "flex:1 1 180px;font-weight:700;";
-      row.appendChild(info);
-      if (name === def) row.appendChild(mk("span", "✔ Default / ഡിഫോൾട്ട്", "")).style.cssText = "color:#15803d;font-weight:800;";
-      else row.appendChild(btn("Set default", function () { commit(stores, nums, name); }));
-      row.appendChild(btn("Edit", function () {
-        var nn = prompt("Name / പേര്:", name); if (nn == null) return; nn = nn.trim(); if (!nn) return;
-        var np = prompt("WhatsApp number (10 digits, +91 auto) / നമ്പർ:", nums[name] ? nums[name].replace(/^91/, "") : ""); if (np == null) return;
-        var ns = stores.map(function (x) { return x === name ? nn : x; }), nm = Object.assign({}, nums); delete nm[name];
-        var d = normNum(np); if (d) nm[nn] = d;
-        commit(ns, nm, def === name ? nn : def);
-      }));
-      row.appendChild(btn("Delete", function () {
-        if (!confirm("Delete " + name + "? / ഒഴിവാക്കണോ?")) return;
-        var ns = stores.filter(function (x) { return x !== name; }), nm = Object.assign({}, nums); delete nm[name];
-        commit(ns, nm, def === name ? (ns[0] || "") : def);
-      }, "btn danger sm"));
-      box.appendChild(row);
-    });
-    var form = mk("div", null, ""); form.style.cssText = "margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;";
-    var nameIn = mk("input", null, ""); nameIn.placeholder = "Customer name / കസ്റ്റമർ പേര്"; nameIn.style.cssText = "flex:1 1 150px;padding:8px;border:1px solid #ccc;border-radius:8px;";
-    var numIn = mk("input", null, ""); numIn.type = "tel"; numIn.placeholder = "WhatsApp number / നമ്പർ"; numIn.style.cssText = "flex:1 1 150px;padding:8px;border:1px solid #ccc;border-radius:8px;";
-    var add = btn("+ Add / ചേർക്കുക", function () {
-      var nn = nameIn.value.trim(); if (!nn) { alert("Enter name / പേര് നൽകുക"); return; }
-      var ns = stores.indexOf(nn) >= 0 ? stores : stores.concat([nn]), nm = Object.assign({}, nums);
-      var d = normNum(numIn.value); if (d) nm[nn] = d;
-      commit(ns, nm, def || nn);
-    }, "btn green sm");
-    form.appendChild(nameIn); form.appendChild(numIn); form.appendChild(add);
-    box.appendChild(form);
-    box.appendChild(mk("div", "Number: 10 digits, +91 is added automatically. / 10 അക്കം നൽകിയാൽ +91 സ്വയം ചേർക്കും.", "")).style.cssText = "font-size:12px;color:#666;margin-top:6px;";
-  }
-  function place() {
-    var sec = document.getElementById("settingsSection");
-    if (!sec || document.getElementById("custStoreBox")) return;
-    var box = document.createElement("div"); box.id = "custStoreBox";
-    box.style.cssText = "margin-top:16px;padding-top:12px;border-top:1px solid rgba(0,0,0,.12);";
-    var anchor = document.getElementById("dataToolsBox");
-    sec.insertBefore(box, anchor || null);
-    render();
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", place); else place();
-  setTimeout(place, 800);
 })();
 </script>
 </body>
