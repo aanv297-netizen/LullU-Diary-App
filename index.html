@@ -1570,7 +1570,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
         <div>
           <h1 id="appTitle">LULLU DIARY</h1>
           <p id="appSubtitle">Shops, Documents &amp; Expenses included in this diary</p>
-          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v137</small>
+          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">__APP_VERSION__</small>
           <div style="margin-top:8px;">
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
@@ -11979,7 +11979,7 @@ button[id*="save" i]:hover,
   history.replaceState(null, "", location.pathname + location.search);
 })();
 </script>
-<script src="./www/lullu-drive-backup.js"></script>
+<script src="lullu-drive-backup.js"></script>
 <style id="alert-no-blink">
 /* Alerts just appear and stay still: no blinking, pop-in or shaking. */
 #alarmMsgBar, #alarmMsgBar.shake-now, #alarmMsgBar *, #alarmMsgBar #alarmMsgText > span,
@@ -14292,3 +14292,9 @@ header.head { padding-top: 0 !important; }
   });
 })();
 </script>
+
+<style id="big-paste-box">
+/* Bill from Shop paste box: about 10 lines tall; moved down so the Menu button does not cover it */
+#addBillSection #raw { min-height: 260px !important; height: 260px !important; }
+body.mobile-menu-focus #addBillSection #raw { margin-top: 48px !important; }
+</style>
