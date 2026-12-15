@@ -3279,8 +3279,8 @@ Eggs 75.00
   }
   const NAME_MAP_KEY = "luluDiary_nameMap_v1";
   // Names are remembered by price (p:xx.xx) and by OCR text. Known prices from this shop are pre-filled.
-  const NAME_SEED = { "p:102.51": "SUGAR", "p:58.80": "ONION", "p:88.44": "JOKER 1ST", "p:45.00": "MM POUCH CURD 400G", "p:67.00": "EGG" };
-  function loadNameMap() { let m = {}; try { m = JSON.parse(localStorage.getItem(NAME_MAP_KEY) || "{}"); } catch (e) {} return Object.assign({}, NAME_SEED, m); }
+  const NAME_SEED = { "p:102.51": "SUGAR", "p:58.80": "ONION", "p:88.44": "JOKER 1ST", "p:67.00": "EGG" };
+  function loadNameMap() { let m = {}; try { m = JSON.parse(localStorage.getItem(NAME_MAP_KEY) || "{}"); } catch (e) {} const out = Object.assign({}, NAME_SEED, m); Object.keys(out).forEach(k => { if (/^MM POUCH/i.test(String(out[k]))) delete out[k]; }); return out; }
   function learnName(ocr, name, price) {
     if (!name) return;
     const m = loadNameMap();
@@ -3703,8 +3703,7 @@ Eggs 75.00
       total: previewTotalFinal(items)
     };
     try {
-      items.forEach(it => { if (it.name && !allItems().some(n => n.toLowerCase() === String(it.name).toLowerCase())) customItems.push(it.name); });
-      localStorage.setItem(ITEMS_KEY, JSON.stringify(customItems));
+      // Saving a bill no longer adds new names to the shop item list. Add names from Settings > Shop items, or from the Order screen.
     } catch (e) {}
     const changeLines = priceChangeLines(items);
     bills.unshift(bill);
@@ -12797,13 +12796,37 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
       if (c.entries().some(function (e) { return e.name.toLowerCase() === v.toLowerCase(); })) { alert(ml() ? "ഇതിനകം ഉണ്ട്." : "Already exists."); return; }
       c.add(v); location.reload();
     };
+    // Shop items: name first (bigger), unit small beside it, tiny X to delete, tap the name to edit
+    function drawShopRow(e) {
+      var r = document.createElement("div"); r.style.cssText = "display:flex;gap:8px;align-items:center;padding:8px 2px;border-bottom:1px solid #eee;";
+      var name = ink(document.createElement("span")); name.style.cssText = "flex:1;font-size:16px;font-weight:700;cursor:pointer;";
+      name.textContent = e.name;
+      if (e.builtin) { var tag = document.createElement("small"); tag.style.cssText = "color:#94a3b8;font-size:9px;margin-left:4px;"; tag.textContent = "•"; name.appendChild(tag); }
+      name.onclick = function () {
+        var ni = document.createElement("input"); ni.value = e.name; ni.style.flex = "1";
+        var ok = document.createElement("button"); ok.type = "button"; ok.className = "btn green sm"; ok.textContent = ml() ? "സേവ്" : "Save";
+        ok.onclick = function () { var v = ni.value.trim(); if (!v || v === e.name) { draw(); return; } c.edit(e, v); location.reload(); };
+        r.replaceChildren(ni, ok); ni.focus();
+      };
+      var us = document.createElement("select");
+      us.style.cssText = "padding:2px;border:1px solid #ccc;border-radius:6px;font-size:11px;width:70px;";
+      [["", "—"], ["kg", "kg"], ["pkt", "pkt"], ["pcs", "pcs"]].forEach(function (u) { var op = document.createElement("option"); op.value = u[0]; op.textContent = u[1]; us.appendChild(op); });
+      us.value = window.defaultUnitForGlobal ? window.defaultUnitForGlobal(e.name) : "";
+      us.onchange = function () { if (us.value && window.setUnitPrefGlobal) window.setUnitPrefGlobal(e.name, us.value); };
+      var del = document.createElement("button"); del.type = "button"; del.textContent = "✕"; del.title = ml() ? "ഡിലീറ്റ്" : "Delete";
+      del.style.cssText = "width:26px;height:26px;min-width:26px;padding:0;border-radius:50%;border:1px solid #c44;background:#fff;color:#b91c1c;font-weight:800;font-size:13px;line-height:1;cursor:pointer;";
+      del.onclick = function () { if (!confirm(ml() ? "ഡിലീറ്റ് ചെയ്യണോ?" : "Delete this?")) return; c.del(e); location.reload(); };
+      r.append(name, us, del); list.appendChild(r);
+    }
     function draw() {
       list.innerHTML = "";
       var all = c.entries(), q = search.value.trim().toLowerCase();
       var matches = all.filter(function (e) { return !q || e.name.toLowerCase().indexOf(q) >= 0; });
-      matches.sort(function (a, b) { return (b.name.toLowerCase().indexOf(q) === 0 ? 1 : 0) - (a.name.toLowerCase().indexOf(q) === 0 ? 1 : 0); });
+      if (c.en === "Shop items") matches.sort(function (a, b) { return a.name.localeCompare(b.name, "en", { sensitivity: "base" }); });
+      else matches.sort(function (a, b) { return (b.name.toLowerCase().indexOf(q) === 0 ? 1 : 0) - (a.name.toLowerCase().indexOf(q) === 0 ? 1 : 0); });
       if (!q && !showAll) { var hint = document.createElement("div"); hint.className = "muted"; hint.style.cssText = "font-size:12px;padding:6px 0;"; hint.textContent = (ml() ? "ആകെ " : "Total ") + all.length + (ml() ? " ഇനങ്ങൾ. എല്ലാം കാണാൻ മുകളിലെ ബട്ടൺ അമർത്തുക." : " items. Press View All to see the full list."); list.appendChild(hint); return; }
       matches.forEach(function (e) {
+        if (c.en === "Shop items") { drawShopRow(e); return; }
         var r = document.createElement("div"); r.style.cssText = "display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee;";
         var name = ink(document.createElement("span")); name.style.flex = "1";
         var eventMl = {"Marriage":"വിവാഹം", "Housewarming":"ഗൃഹപ്രവേശം", "Salkaram":"സൽക്കാരം", "Nomputhura":"നോമ്പുതുറ", "Nikah":"നിക്കാഹ്", "Meetup":"മീറ്റപ്പ്", "Birthday":"ജന്മദിനം", "Meeting":"മീറ്റിംഗ്", "Get-together":"ഒത്തുചേരൽ", "Family meetup":"കുടുംബ സംഗമം", "Exam":"പരീക്ഷ", "School visit":"സ്കൂൾ സന്ദർശനം"};
