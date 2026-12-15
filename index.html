@@ -1570,7 +1570,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
         <div>
           <h1 id="appTitle">LULLU DIARY</h1>
           <p id="appSubtitle">Shops, Documents &amp; Expenses included in this diary</p>
-          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v133</small>
+          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;"></small>
           <div style="margin-top:8px;">
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
@@ -14238,5 +14238,48 @@ header.head { padding-top: 0 !important; }
   var box = document.getElementById("alarmMsgText");
   if (box) new MutationObserver(tick).observe(box, { childList: true });
   tick();
+})();
+</script>
+
+<style id="preview-fit-fix">
+/* Bill preview: items, qty, price and the delete button fit on one screen; total never covers items */
+#previewCard { padding-top: 56px !important; padding-bottom: 24px !important; }
+#previewCard, #previewCard td, #previewCard th, #previewCard p, #previewCard label, #previewCard span, #previewTotal, #previewTotal span { color: #2a1a1f !important; }
+#previewCard .tablewrap { overflow-x: visible !important; }
+#previewCard table { table-layout: fixed !important; width: 100% !important; min-width: 0 !important; }
+#previewCard th:nth-child(1), #previewCard td:nth-child(1) { width: 36% !important; }
+#previewCard th:nth-child(2), #previewCard td:nth-child(2) { width: 15% !important; text-align: center !important; }
+#previewCard th:nth-child(3), #previewCard td:nth-child(3) { width: 31% !important; }
+#previewCard th:nth-child(5), #previewCard td:nth-child(5) { width: 18% !important; text-align: center !important; }
+#previewCard td input { width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; }
+#previewCard td:nth-child(5) .btn { padding: 6px 8px !important; min-width: 0 !important; }
+#previewCard td:nth-child(3) div { word-break: break-word; }
+#previewTotal { position: static !important; bottom: auto !important; }
+#previewTotal input { color: #111 !important; }
+#previewCard #closePreview { background: #b91c1c !important; color: #fff !important; border-color: #7f1d1d !important; }
+</style>
+<script id="preview-fit-script">
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function ml() { try { return localStorage.getItem("luluShoppingDiaryLang") === "ml"; } catch (e) { return false; } }
+  // 1) "Back" becomes "Delete": clears the pasted items and returns to the menu
+  var del = $("closePreview");
+  if (del) {
+    del.textContent = ml() ? "ഡിലീറ്റ്" : "Delete";
+    del.onclick = function () {
+      if (!confirm(ml() ? "ഇനങ്ങൾ മായ്ക്കട്ടെ?" : "Delete these items?")) return;
+      if ($("clear")) $("clear").click();
+      else { if ($("raw")) $("raw").value = ""; if ($("previewCard")) $("previewCard").hidden = true; }
+      var m = $("mobileMenuBack");
+      if (m && !m.hidden) m.click();
+    };
+  }
+  // 2) Pasting into the bill box opens the preview at once (typing still needs ENTER)
+  var raw = $("raw");
+  if (raw) raw.addEventListener("paste", function () {
+    setTimeout(function () {
+      if (raw.value.trim() && $("parse") && $("previewCard") && $("previewCard").hidden) $("parse").click();
+    }, 250);
+  });
 })();
 </script>
