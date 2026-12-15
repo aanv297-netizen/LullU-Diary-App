@@ -3295,9 +3295,7 @@ Eggs 75.00
       const nameOnly = /^[A-Za-z][A-Za-z ]*$/.test(String(it.name).trim());
       const next = list[i + 1];
       if (nameOnly && !(Number(it.price) > 0) && next && /\d/.test(String(next.name))) return false;
-      const k = String(it.name).toLowerCase().replace(/\s+/g, " ") + "|" + Number(it.price || 0).toFixed(2);
-      if (seen.has(k)) return false;
-      seen.add(k);
+      // Same name and price on different lines are separate purchases (e.g. Milk 60 twice), so keep every line
       return true;
     });
     const map = loadNameMap();
@@ -3323,7 +3321,7 @@ Eggs 75.00
     // Bill photos: whole-number amounts of 1000 or more are usually invoice, balance or OCR noise
     if (!/\./.test(m[2]) && Number(m[2]) >= 1000) return null;
     // Keep only lines that still look like a product name
-    if ((name.match(/[\p{L}]{3,}/gu) || []).length === 0) return null;
+    if ((name.match(/[\p{L}\p{M}]{3,}/gu) || []).length === 0) return null;
     return { name, qty: 1, price: Number(m[2]) };
   }
 
