@@ -1570,7 +1570,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
         <div>
           <h1 id="appTitle">LULLU DIARY</h1>
           <p id="appSubtitle">Shops, Documents &amp; Expenses included in this diary</p>
-          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v170</small>
+          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v154</small>
           <div style="margin-top:8px;">
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
@@ -10679,7 +10679,7 @@ button[id*="save" i]:hover,
   var nav = document;
   if (nav) nav.addEventListener("click", function (e) {
     var btn = e.target.closest("button[id]"); if (!btn || !map[btn.id]) return;
-    if (window.matchMedia && window.matchMedia("(max-width: 700px)").matches) setTimeout(function () { setPage(map[btn.id]); }, 80);
+    if (window.matchMedia && window.matchMedia("(max-width: 700px)").matches) ;
   });
   back.addEventListener("click", function () {
     document.body.classList.remove("mobile-menu-focus");
@@ -12133,11 +12133,7 @@ button[id*="save" i]:hover,
     var stop = Date.now() + 800;
     close();
     clearInterval(window.__guardIv);
-    var iv = setInterval(function () {
-      close();
-      if (Date.now() > stop) clearInterval(iv);
-    }, 50);
-    window.__guardIv = iv;
+
   }, true);
 })();
 </script>
@@ -12294,6 +12290,42 @@ button[id*="save" i]:hover,
     var t = e.target && e.target.closest ? e.target.closest("button[id]") : null;
     if (!t || t.id !== "mainAddBillBtn") return;
     setTimeout(pick, 0); setTimeout(pick, 200);
+  }, false);
+})();
+</script>
+
+<script id="tile-controller">
+(function () {
+  var MAP = { mainAddBillBtn: "addBillSection", mainOrderBtn: "orderBody", mainInvoicesBtn: "savedBillsSection",
+    mainExpBtn: "myExpenseSection", mainDocBtn: "panelDocs", mainReportBtn: "reportsCard", mainEventBtn: "eventsSection",
+    mainSettingsBtn: "settingsSection", mainAiPriceBtn: "aiPriceFinderSection" };
+  var PAGES = ["addBillSection", "myExpenseSection", "remindersCard", "reportsCard", "eventsSection", "settingsSection", "aiPriceFinderSection", "savedBillsSection"];
+  function $(id) { return document.getElementById(id); }
+  function mobile() { return window.matchMedia && window.matchMedia("(max-width: 700px)").matches; }
+  function wrap() { return document.querySelector("main.wrap") || document.querySelector(".wrap"); }
+  function topOf(el) { var w = wrap(), n = el; while (n && n.parentElement && n.parentElement !== w) n = n.parentElement; return n; }
+  function tileOf(e) { var b = e.target && e.target.closest ? e.target.closest("button[id]") : null; return (b && MAP[b.id]) ? b.id : null; }
+  // Before the tile's own handler: close everything, so the handler always opens its page.
+  document.addEventListener("click", function (e) {
+    var id = tileOf(e); if (!id || !mobile()) return;
+    try { if (window.__closeAllPanels) window.__closeAllPanels(); } catch (x) {}
+    var l = $("expList"); if (l && !l.hidden) { var eb = $("expShowBtn"); if (eb) eb.click(); }
+    PAGES.forEach(function (p) { var el = $(p); if (el) el.hidden = true; });
+  }, true);
+  // After the tile's own handler, in the same click: show that page full screen (no timers, no flicker).
+  document.addEventListener("click", function (e) {
+    var id = tileOf(e); if (!id || !mobile()) return;
+    var target = $(MAP[id]); if (!target) return;
+    var page = topOf(target); if (!page) return;
+    for (var n = target; n && n !== page; n = n.parentElement) { n.hidden = false; if (n.style && n.style.display === "none") n.style.display = ""; }
+    target.hidden = false; if (target.style.display === "none") target.style.display = "";
+    page.hidden = false;
+    Array.prototype.forEach.call(wrap().children, function (c) { c.removeAttribute("data-mobile-active"); c.removeAttribute("data-mobile-target"); });
+    page.setAttribute("data-mobile-active", "1");
+    page.setAttribute("data-mobile-target", MAP[id]);
+    document.body.classList.add("mobile-menu-focus");
+    var back = $("mobileMenuBack"); if (back) back.hidden = false;
+    window.scrollTo(0, 0);
   }, false);
 })();
 </script>
@@ -14549,7 +14581,7 @@ body.mobile-menu-focus #addBillSection #raw { margin-top: 48px !important; }
     if (!btn || !map[btn.id]) return;
     if (!(window.matchMedia && window.matchMedia("(max-width: 700px)").matches)) return;
     var id = btn.id;
-    setTimeout(function () {
+    (function () {
       if (document.body.classList.contains("mobile-menu-focus")) return;
       var t = document.getElementById(map[id]); if (!t) return;
       var card = t.closest(".wrap > section.card"); if (!card) return;
@@ -14561,7 +14593,7 @@ body.mobile-menu-focus #addBillSection #raw { margin-top: 48px !important; }
       document.body.classList.add("mobile-menu-focus");
       var back = document.getElementById("mobileMenuBack"); if (back) back.hidden = false;
       window.scrollTo(0, 0);
-    }, 200);
+    })();
   }, true);
 })();
 </script>
