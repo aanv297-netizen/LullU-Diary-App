@@ -6687,7 +6687,8 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
     const cust = ordCustomerName();
     const urgent = !!($("ordUrgent") && $("ordUrgent").checked);
     const remarkTxt = ($("ordRemark") && $("ordRemark").value.trim()) || "";
-    const msg = (urgent ? "(Urgent)\n" : "") + (cust ? cust + "\n" : "") + "`" + today + "`\n" + lines.join("\n") + (remarkTxt ? "\nRemark: " + remarkTxt : "");
+    const _d = new Date(); const ddmmyyyy = String(_d.getDate()).padStart(2, "0") + "/" + String(_d.getMonth() + 1).padStart(2, "0") + "/" + _d.getFullYear();
+    const msg = (urgent ? "(Urgent)\n" : "") + "`" + ddmmyyyy + "`\n" + lines.join("\n") + (remarkTxt ? "\nRemark: " + remarkTxt : "");
     if ($("ordSaveModal")) $("ordSaveModal").style.display = "none";
     if ($("ordRemark")) $("ordRemark").value = "";
     // No number chosen: open WhatsApp to share the order, and pick the contact there.
