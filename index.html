@@ -1570,7 +1570,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
         <div>
           <h1 id="appTitle">LULLU DIARY</h1>
           <p id="appSubtitle">Shops, Documents &amp; Expenses included in this diary</p>
-          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v176</small>
+          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v154</small>
           <div style="margin-top:8px;">
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
@@ -14480,7 +14480,7 @@ header.head { padding-top: 0 !important; }
       return n + ", " + t;
     }
     pills.forEach(function (p, i) {
-      if (nm && p.textContent.indexOf(nm + ", ") !== 0) p.textContent = personalMsg(nm, p.textContent.replace(/^⚠️\s*/, ""));
+      p.textContent = p.textContent.replace(/^⚠️\s*/, "");   // alerts show without the user name
       if (i === idx) {
         var txtOnly = p.textContent; var color = /ചെലവ്|[Ee]xpense/.test(txtOnly) ? "#2563eb" : /എക്സ്പയറി|[Dd]ocument/.test(txtOnly) ? "#16a34a" : /ഇവന്റ്|[Ee]vent|Function/.test(txtOnly) ? "#facc15" : "#ffffff";
         p.dataset.col = color;
