@@ -1587,7 +1587,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
         <div>
           <h1 id="appTitle">LULLU DIARY</h1>
           <p id="appSubtitle">Shops, Documents &amp; Expenses included in this diary</p>
-          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v163</small>
+          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v154</small>
           <div style="margin-top:8px;">
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
@@ -12217,7 +12217,7 @@ button[id*="save" i]:hover,
     if (!isMobile() || !TILES[t.id]) return;
     collapseAll();
     setTimeout(function () { focusPage(t.id); }, 0);
-    setTimeout(function () { focusPage(t.id); }, 250);
+    setTimeout(function () { focusPage(t.id); }, 120);
   }, true);
 })();
 </script>
@@ -12225,6 +12225,7 @@ button[id*="save" i]:hover,
 <script id="customer-popup">
 (function () {
   var CK = "luluDiary_customers_v1", MK = "luluDiary_customerMeta_v1", DK = "luluDiary_defaultCustomer_v1", OK = "luluShoppingDiary_orderCustomer_v1";
+  var COUNTRIES = [["India", 91], ["Saudi Arabia", 966], ["UAE", 971], ["Qatar", 974], ["Oman", 968], ["Kuwait", 965], ["Bahrain", 973], ["Malaysia", 60], ["Singapore", 65], ["Sri Lanka", 94], ["Pakistan", 92], ["Bangladesh", 880], ["Nepal", 977], ["USA / Canada", 1], ["UK", 44]];
   var INPUT = "width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d6c7b0;border-radius:10px;font-size:15px;margin-bottom:8px;background:#fff;";
   function $(id) { return document.getElementById(id); }
   function names() { try { var v = JSON.parse(localStorage.getItem(CK) || "[]"); return Array.isArray(v) ? v.filter(function (x) { return typeof x === "string" && x.trim(); }) : []; } catch (e) { return []; } }
@@ -12238,12 +12239,24 @@ button[id*="save" i]:hover,
     else if (oldN && localStorage.getItem(OK) === oldN) { if (newN) localStorage.setItem(OK, newN); else localStorage.removeItem(OK); }
     location.reload();
   }
+  // split a saved full number (country code + local) into code and local part
+  function splitNum(full) {
+    var d = String(full || "").replace(/\D/g, "");
+    if (!d) return { cc: "91", local: "" };
+    if (d.length === 10) return { cc: "91", local: d };
+    var codes = COUNTRIES.map(function (c) { return String(c[1]); }).sort(function (a, b) { return b.length - a.length; });
+    for (var i = 0; i < codes.length; i++) {
+      if (d.indexOf(codes[i]) === 0 && d.length > codes[i].length + 6) return { cc: codes[i], local: d.slice(codes[i].length) };
+    }
+    return { cc: "91", local: d };
+  }
   var openEl = null;
   function openPopup() {
     if (openEl) return;
     var ov = el("div", null, "position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:14px;");
     var box = el("div", null, "background:#fffdf8;color:#1f2937;border-radius:16px;width:100%;max-width:440px;max-height:90vh;overflow:auto;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.3);");
     function shut() { ov.remove(); openEl = null; }
+
     var head = el("div", null, "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;");
     head.appendChild(el("div", "👤 Customers / കസ്റ്റമേഴ്സ്", "font-weight:900;font-size:16px;color:#7e2446;"));
     var closeBtn = el("button", "✕", "border:none;background:#f3e8ec;border-radius:999px;width:32px;height:32px;font-size:16px;cursor:pointer;");
@@ -12251,10 +12264,18 @@ button[id*="save" i]:hover,
 
     var editing = null;
     var nameIn = el("input", null, INPUT); nameIn.placeholder = "Customer name / കസ്റ്റമർ പേര്";
-    var phoneIn = el("input", null, INPUT); phoneIn.type = "tel"; phoneIn.placeholder = "WhatsApp number / നമ്പർ (10 അക്കം)";
+    var ccSel = el("select", null, "flex:0 0 150px;padding:10px 8px;border:1px solid #d6c7b0;border-radius:10px;font-size:14px;background:#fff;");
+    COUNTRIES.forEach(function (c) { var o = el("option", c[0] + " (+" + c[1] + ")"); o.value = String(c[1]); ccSel.appendChild(o); });
+    ccSel.value = "91";
+    var phoneIn = el("input", null, "flex:1;min-width:0;padding:10px 12px;border:1px solid #d6c7b0;border-radius:10px;font-size:15px;background:#fff;");
+    phoneIn.type = "tel"; phoneIn.placeholder = "WhatsApp number / നമ്പർ";
+    var phoneRow = el("div", null, "display:flex;gap:6px;margin-bottom:8px;");
+    phoneRow.appendChild(ccSel); phoneRow.appendChild(phoneIn);
+
     var defChk = el("input"); defChk.type = "checkbox";
     var defLbl = el("label", "Make default customer / ഡിഫോൾട്ട് ആക്കുക", "display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin:6px 0 10px;");
     defLbl.insertBefore(defChk, defLbl.firstChild);
+
     var saveBtn = el("button", "Save / സേവ് ചെയ്യുക", "width:100%;padding:11px;border:none;border-radius:10px;background:#15803d;color:#fff;font-weight:800;font-size:15px;cursor:pointer;");
     saveBtn.type = "button";
     var cancelBtn = el("button", "Cancel / റദ്ദാക്കുക", "width:100%;padding:9px;margin-top:6px;border:1px solid #d6c7b0;border-radius:10px;background:#fff;color:#7e2446;font-weight:700;cursor:pointer;display:none;");
@@ -12262,22 +12283,25 @@ button[id*="save" i]:hover,
     var listTitle = el("div", "Saved customers / സേവ് ചെയ്ത കസ്റ്റമേഴ്സ്", "font-weight:800;margin:16px 0 6px;");
     var list = el("div", null, "");
 
-    function resetForm() { editing = null; nameIn.value = ""; phoneIn.value = ""; defChk.checked = false; saveBtn.textContent = "Save / സേവ് ചെയ്യുക"; cancelBtn.style.display = "none"; }
+    function resetForm() { editing = null; nameIn.value = ""; phoneIn.value = ""; ccSel.value = "91"; defChk.checked = false; saveBtn.textContent = "Save / സേവ് ചെയ്യുക"; cancelBtn.style.display = "none"; }
     cancelBtn.onclick = resetForm;
 
     saveBtn.onclick = function () {
-      var n = nameIn.value.trim(), p = phoneIn.value.trim();
+      var n = nameIn.value.trim();
+      var local = phoneIn.value.replace(/\D/g, "").replace(/^0+/, "");
+      var full = "";
+      if (local) full = (local.indexOf(ccSel.value) === 0 && local.length >= ccSel.value.length + 8) ? local : ccSel.value + local;
       if (!n) { alert("Enter customer name / പേര് നൽകുക"); return; }
       var lst = names(), meta = metaObj(), lower = n.toLowerCase();
       if (editing) {
         if (lst.some(function (x) { return x !== editing && x.toLowerCase() === lower; })) { alert("This name already exists / ഈ പേര് ഇതിനകം ഉണ്ട്"); return; }
         var i = lst.indexOf(editing);
         if (i >= 0) lst[i] = n; else lst.push(n);
-        delete meta[editing]; meta[n] = p;
+        delete meta[editing]; meta[n] = full;
         persist(lst, meta, (defChk.checked || defName() === editing) ? n : "", editing, n);
       } else {
         if (lst.some(function (x) { return x.toLowerCase() === lower; })) { alert("This customer already exists / ഈ കസ്റ്റമർ ഇതിനകം ഉണ്ട്"); return; }
-        lst.push(n); meta[n] = p;
+        lst.push(n); meta[n] = full;
         persist(lst, meta, defChk.checked ? n : "", null, null);
       }
     };
@@ -12290,13 +12314,15 @@ button[id*="save" i]:hover,
         var row = el("div", null, "display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:9px 0;border-bottom:1px solid #eee;");
         var info = el("div", null, "flex:1 1 150px;min-width:0;");
         info.appendChild(el("div", n, "font-weight:800;"));
-        info.appendChild(el("div", meta[n] ? "+" + meta[n].replace(/\D/g, "") : "No WhatsApp number", "font-size:12px;color:#64748b;"));
+        info.appendChild(el("div", meta[n] ? "+" + String(meta[n]).replace(/\D/g, "") : "No WhatsApp number", "font-size:12px;color:#64748b;"));
         if (n === d) info.appendChild(el("small", "✓ Default customer", "color:#15803d;font-weight:800;"));
         row.appendChild(info);
         var eb = el("button", "Edit", "padding:6px 10px;border:1px solid #d6c7b0;border-radius:8px;background:#fff;font-weight:700;cursor:pointer;");
         eb.type = "button";
         eb.onclick = function () {
-          editing = n; nameIn.value = n; phoneIn.value = meta[n] || ""; defChk.checked = (defName() === n);
+          editing = n; nameIn.value = n;
+          var sp = splitNum(meta[n]); ccSel.value = sp.cc; phoneIn.value = sp.local;
+          defChk.checked = (defName() === n);
           saveBtn.textContent = "Update / പുതുക്കുക"; cancelBtn.style.display = "block"; nameIn.focus();
         };
         row.appendChild(eb);
@@ -12319,11 +12345,8 @@ button[id*="save" i]:hover,
       });
     }
 
-    [nameIn, phoneIn].forEach(function (x) { box.appendChild(x); });
-    box.insertBefore(head, box.firstChild);
-    box.appendChild(nameIn); box.appendChild(phoneIn); box.appendChild(defLbl);
-    box.appendChild(saveBtn); box.appendChild(cancelBtn);
-    box.appendChild(listTitle); box.appendChild(list);
+    box.appendChild(head); box.appendChild(nameIn); box.appendChild(phoneRow); box.appendChild(defLbl);
+    box.appendChild(saveBtn); box.appendChild(cancelBtn); box.appendChild(listTitle); box.appendChild(list);
     ov.appendChild(box);
     ov.addEventListener("click", function (e) { if (e.target === ov) shut(); });
     document.body.appendChild(ov);
@@ -12331,18 +12354,30 @@ button[id*="save" i]:hover,
     renderList();
   }
 
-  function ensureIcon() {
-    var host = $("setIcons"); if (!host || host.querySelector("[data-cust-icon]")) return;
-    var ref = host.querySelector("button");
-    var b = document.createElement("button"); b.type = "button"; b.setAttribute("data-cust-icon", "1");
-    b.style.cssText = ref ? ref.style.cssText : "height:52px;width:100%;border-radius:14px;border:1px solid #d4a345;background:#fffdfb;color:#7e2446;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;";
-    b.textContent = "👤 Customers / കസ്റ്റമേഴ്സ് ✏️";
-    b.onclick = openPopup;
-    host.appendChild(b);
+  // remove the extra icon added earlier; the existing Customers icon opens the popup
+  Array.prototype.forEach.call(document.querySelectorAll("[data-cust-icon]"), function (x) { x.remove(); });
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("#setIcons button") : null;
+    if (!b || !/Customers/.test(b.textContent)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    openPopup();
+  }, true);
+})();
+</script>
+
+<script id="bill-default-customer">
+(function () {
+  var DK = "luluDiary_defaultCustomer_v1";
+  function pick() {
+    var sel = document.getElementById("billCustomerSelect"), d = localStorage.getItem(DK) || "";
+    if (!sel || !d) return;
+    if (Array.prototype.some.call(sel.options, function (o) { return o.value === d; })) sel.value = d;
   }
-  var host = $("setIcons");
-  if (host) new MutationObserver(ensureIcon).observe(host, { childList: true });
-  ensureIcon();
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest("button[id]") : null;
+    if (!t || t.id !== "mainAddBillBtn") return;
+    setTimeout(pick, 0); setTimeout(pick, 200);
+  }, false);
 })();
 </script>
 </body>
