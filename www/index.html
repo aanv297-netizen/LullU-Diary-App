@@ -1,23 +1,6 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <head>
-<script id="cleanup-mt-seed">
-(function () {
-  var DONE = "luluShoppingDiary_cleanupMtSeed_v2";
-  if (localStorage.getItem(DONE)) return;
-  localStorage.setItem(DONE, "1");
-  if (!localStorage.getItem("luluShoppingDiary_seedMtStore_v1")) return;
-  try {
-    var st = JSON.parse(localStorage.getItem("luluShoppingDiary_savedStores_v1") || "[]");
-    var nm = JSON.parse(localStorage.getItem("luluShoppingDiary_storeNums_v1") || "{}");
-    localStorage.setItem("luluShoppingDiary_savedStores_v1", JSON.stringify(st.filter(function (x) { return x !== "MT STORE"; })));
-    delete nm["MT STORE"];
-    localStorage.setItem("luluShoppingDiary_storeNums_v1", JSON.stringify(nm));
-    if (localStorage.getItem("luluShoppingDiary_defaultStore_v1") === "MT STORE") localStorage.setItem("luluShoppingDiary_defaultStore_v1", "");
-  } catch (e) {}
-})();
-</script>
-
 <script>
 window.findInvoiceNo = function (text) {
   var m = String(text || "").match(/inv[a-z.]*\s*(?:no|number|#)?[\s.:#-]*((?=[A-Za-z0-9\/-]*\d)[A-Za-z0-9\/-]{3,})/i);
@@ -4385,8 +4368,8 @@ Eggs 75.00
 
   const WA_NUM_KEY = "luluShoppingDiary_whatsappNumber_v1";
   const WA_CC_KEY = "luluShoppingDiary_whatsappCountryCode_v1";
-  const BUILTIN_WA_CODE = "966";
-  const BUILTIN_WA_NUMBER = "966500000000";
+  const BUILTIN_WA_CODE = "91";
+  const BUILTIN_WA_NUMBER = "";
   let savedWaCode = (localStorage.getItem(WA_CC_KEY) || BUILTIN_WA_CODE).replace(/[^0-9]/g, "") || BUILTIN_WA_CODE;
   let savedWaNumber = (localStorage.getItem(WA_NUM_KEY) || "").replace(/[^0-9]/g, "");
   if (!localStorage.getItem(WA_NUM_KEY)) {
@@ -7929,8 +7912,8 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
 
   window.__openExpenses = () => {
     const s = $("myExpenseSection");
-    const opening = s.hidden;
-    s.hidden = !opening;
+    const opening = true;
+    s.hidden = false;
     if (opening) { expFillPlaces(); s.scrollIntoView({ behavior: "auto", block: "start" }); }
   };
   $("expCloseBtn").onclick = () => { $("myExpenseSection").hidden = true; };
@@ -9807,10 +9790,10 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
     if ($("receivedArrow")) $("receivedArrow").textContent = "▾";
     if ($("savedBillsBody")) $("savedBillsBody").hidden = true;
   }
-  window.__closeAllPanels = closeAll;
   $("mainOrderBtn").onclick = () => {
     const b = $("orderBody"); if (!b) return;
-    closeAll(); b.hidden = false; if ($("orderArrow")) $("orderArrow").textContent = "▴"; go($("orderBox"));
+    const open = true; closeAll();
+    if (open) { b.hidden = false; if ($("orderArrow")) $("orderArrow").textContent = "▴"; go($("orderBox")); }
   };
   $("mainAddBillBtn").onclick = () => {
     const r = $("receivedBody"), order = $("orderBody");
@@ -9835,7 +9818,7 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
   };
   $("mainInvoicesBtn").onclick = () => {
     const b = $("savedBillsBody"); if (!b) return;
-    const open = b.hidden; closeAll();
+    const open = true; closeAll();
     if (open) { b.hidden = false; if (typeof renderBills === "function") renderBills(); go($("savedBillsSection")); }
   };
   updateUnpaid();
@@ -10501,12 +10484,7 @@ button[id*="save" i]:hover,
           if (localStorage.getItem(ORDER_CUSTOMER_KEY) === n) localStorage.removeItem(ORDER_CUSTOMER_KEY);
           refresh(); refreshCustomerSelectors();
         };
-        var setDef = make("button", ml() ? "ഡിഫോൾട്ട് ആക്കുക" : "Set default"); setDef.type = "button"; setDef.className = "btn green sm";
-        setDef.onclick = function () {
-          localStorage.setItem(DEFAULT_CUSTOMER_KEY, n); localStorage.setItem(ORDER_CUSTOMER_KEY, n);
-          refresh(); refreshCustomerSelectors();
-        };
-        row.append(info, edit, del); if (n !== defaultName()) row.appendChild(setDef); list.appendChild(row);
+        row.append(info, edit, del); list.appendChild(row);
       });
     }
     add.onclick = function () {
@@ -10535,7 +10513,6 @@ button[id*="save" i]:hover,
   }
 
   function addCustomerCategory() {
-    return; // customer icon is now a popup (see customer-popup)
     var host = $("setIcons");
     if (!host) return;
     var existing = Array.prototype.find.call(host.children, function (x) { return /Customers|കസ്റ്റമേഴ്സ്/.test(x.textContent || ""); });
@@ -12158,70 +12135,6 @@ button[id*="save" i]:hover,
 })();
 </script>
 
-
-
-<style id="tile-page-fix-css">
-@media (max-width: 700px) {
-  body.mobile-menu-focus .wrap > *:not([data-mobile-active]) { display: none !important; }
-  body.mobile-menu-focus .wrap > [data-mobile-active] { display: block !important; }
-}
-</style>
-
-<script id="tile-page-fix-v2">
-(function () {
-  var TILES = {
-    mainOrderBtn: "orderBody", mainExpBtn: "myExpenseSection", mainDocBtn: "panelDocs",
-    mainReportBtn: "reportsCard", mainEventBtn: "eventsSection", mainSettingsBtn: "settingsSection",
-    mainAiPriceBtn: "aiPriceFinderSection", mainInvoicesBtn: "savedBillsBody"
-  };
-  var PAGES = ["myExpenseSection", "panelDocs", "reportsCard", "eventsSection", "settingsSection", "aiPriceFinderSection"];
-  function $(id) { return document.getElementById(id); }
-  function isMobile() { return window.matchMedia && window.matchMedia("(max-width: 700px)").matches; }
-  function wrap() { return document.querySelector("main.wrap") || document.querySelector(".wrap"); }
-  function pageOf(el) { var w = wrap(), n = el; while (n && n.parentElement && n.parentElement !== w) n = n.parentElement; return n; }
-  function clearPages() {
-    var w = wrap(); if (!w) return;
-    Array.prototype.forEach.call(w.children, function (c) { c.removeAttribute("data-mobile-active"); c.removeAttribute("data-mobile-target"); });
-  }
-  // Close everything before the tile's own handler runs, so the handler always opens its page.
-  function collapseAll() {
-    try { if (window.__closeAllPanels) window.__closeAllPanels(); } catch (e) {}
-    var l = $("expList"); if (l && !l.hidden) { var b = $("expShowBtn"); if (b) b.click(); }
-    PAGES.forEach(function (id) { var el = $(id); if (el) el.hidden = true; });
-  }
-  function unhideChain(el, page) {
-    for (var n = el; n && n !== page; n = n.parentElement) {
-      if (n.hidden) n.hidden = false;
-      if (n.style && n.style.display === "none") n.style.display = "";
-    }
-  }
-  // Show the tile's page full screen. Runs after the tile handler, and again later to win over older menu scripts.
-  function focusPage(tileId) {
-    var targetId = TILES[tileId], target = $(targetId);
-    if (!target || !isMobile()) return;
-    var page = pageOf(target); if (!page) return;
-    unhideChain(target, page);
-    if (tileId === "mainOrderBtn") { var a = $("orderArrow"); if (a) a.textContent = "▴"; }
-    clearPages();
-    page.hidden = false;
-    page.setAttribute("data-mobile-active", "1");
-    page.setAttribute("data-mobile-target", targetId);
-    document.body.classList.add("mobile-menu-focus");
-    var back = $("mobileMenuBack"); if (back) back.hidden = false;
-    window.scrollTo(0, 0);
-  }
-  document.addEventListener("click", function (e) {
-    var t = e.target && e.target.closest ? e.target.closest("button[id]") : null;
-    if (!t) return;
-    if (t.id === "mobileMenuBack") { collapseAll(); return; }
-    if (!isMobile() || !TILES[t.id]) return;
-    collapseAll();
-    setTimeout(function () { focusPage(t.id); }, 0);
-    setTimeout(function () { focusPage(t.id); }, 120);
-  }, true);
-})();
-</script>
-
 <script id="customer-popup">
 (function () {
   var CK = "luluDiary_customers_v1", MK = "luluDiary_customerMeta_v1", DK = "luluDiary_defaultCustomer_v1", OK = "luluShoppingDiary_orderCustomer_v1";
@@ -12239,7 +12152,6 @@ button[id*="save" i]:hover,
     else if (oldN && localStorage.getItem(OK) === oldN) { if (newN) localStorage.setItem(OK, newN); else localStorage.removeItem(OK); }
     location.reload();
   }
-  // split a saved full number (country code + local) into code and local part
   function splitNum(full) {
     var d = String(full || "").replace(/\D/g, "");
     if (!d) return { cc: "91", local: "" };
@@ -12256,34 +12168,33 @@ button[id*="save" i]:hover,
     var ov = el("div", null, "position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:14px;");
     var box = el("div", null, "background:#fffdf8;color:#1f2937;border-radius:16px;width:100%;max-width:440px;max-height:90vh;overflow:auto;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.3);");
     function shut() { ov.remove(); openEl = null; }
-
     var head = el("div", null, "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;");
-    head.appendChild(el("div", "👤 Customers / കസ്റ്റമേഴ്സ്", "font-weight:900;font-size:16px;color:#7e2446;"));
+    head.appendChild(el("div", "Customers", "font-weight:900;font-size:16px;color:#7e2446;"));
     var closeBtn = el("button", "✕", "border:none;background:#f3e8ec;border-radius:999px;width:32px;height:32px;font-size:16px;cursor:pointer;");
     closeBtn.type = "button"; closeBtn.onclick = shut; head.appendChild(closeBtn);
 
     var editing = null;
-    var nameIn = el("input", null, INPUT); nameIn.placeholder = "Customer name / കസ്റ്റമർ പേര്";
+    var nameIn = el("input", null, INPUT); nameIn.placeholder = "Customer name";
     var ccSel = el("select", null, "flex:0 0 150px;padding:10px 8px;border:1px solid #d6c7b0;border-radius:10px;font-size:14px;background:#fff;");
     COUNTRIES.forEach(function (c) { var o = el("option", c[0] + " (+" + c[1] + ")"); o.value = String(c[1]); ccSel.appendChild(o); });
     ccSel.value = "91";
     var phoneIn = el("input", null, "flex:1;min-width:0;padding:10px 12px;border:1px solid #d6c7b0;border-radius:10px;font-size:15px;background:#fff;");
-    phoneIn.type = "tel"; phoneIn.placeholder = "WhatsApp number / നമ്പർ";
+    phoneIn.type = "tel"; phoneIn.placeholder = "WhatsApp number";
     var phoneRow = el("div", null, "display:flex;gap:6px;margin-bottom:8px;");
     phoneRow.appendChild(ccSel); phoneRow.appendChild(phoneIn);
 
     var defChk = el("input"); defChk.type = "checkbox";
-    var defLbl = el("label", "Make default customer / ഡിഫോൾട്ട് ആക്കുക", "display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin:6px 0 10px;");
+    var defLbl = el("label", "Make default customer", "display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin:6px 0 10px;");
     defLbl.insertBefore(defChk, defLbl.firstChild);
 
-    var saveBtn = el("button", "Save / സേവ് ചെയ്യുക", "width:100%;padding:11px;border:none;border-radius:10px;background:#15803d;color:#fff;font-weight:800;font-size:15px;cursor:pointer;");
+    var saveBtn = el("button", "Save", "width:100%;padding:11px;border:none;border-radius:10px;background:#15803d;color:#fff;font-weight:800;font-size:15px;cursor:pointer;");
     saveBtn.type = "button";
-    var cancelBtn = el("button", "Cancel / റദ്ദാക്കുക", "width:100%;padding:9px;margin-top:6px;border:1px solid #d6c7b0;border-radius:10px;background:#fff;color:#7e2446;font-weight:700;cursor:pointer;display:none;");
+    var cancelBtn = el("button", "Cancel", "width:100%;padding:9px;margin-top:6px;border:1px solid #d6c7b0;border-radius:10px;background:#fff;color:#7e2446;font-weight:700;cursor:pointer;display:none;");
     cancelBtn.type = "button";
-    var listTitle = el("div", "Saved customers / സേവ് ചെയ്ത കസ്റ്റമേഴ്സ്", "font-weight:800;margin:16px 0 6px;");
+    var listTitle = el("div", "Saved customers", "font-weight:800;margin:16px 0 6px;");
     var list = el("div", null, "");
 
-    function resetForm() { editing = null; nameIn.value = ""; phoneIn.value = ""; ccSel.value = "91"; defChk.checked = false; saveBtn.textContent = "Save / സേവ് ചെയ്യുക"; cancelBtn.style.display = "none"; }
+    function resetForm() { editing = null; nameIn.value = ""; phoneIn.value = ""; ccSel.value = "91"; defChk.checked = false; saveBtn.textContent = "Save"; cancelBtn.style.display = "none"; }
     cancelBtn.onclick = resetForm;
 
     saveBtn.onclick = function () {
@@ -12291,16 +12202,16 @@ button[id*="save" i]:hover,
       var local = phoneIn.value.replace(/\D/g, "").replace(/^0+/, "");
       var full = "";
       if (local) full = (local.indexOf(ccSel.value) === 0 && local.length >= ccSel.value.length + 8) ? local : ccSel.value + local;
-      if (!n) { alert("Enter customer name / പേര് നൽകുക"); return; }
+      if (!n) { alert("Enter customer name"); return; }
       var lst = names(), meta = metaObj(), lower = n.toLowerCase();
       if (editing) {
-        if (lst.some(function (x) { return x !== editing && x.toLowerCase() === lower; })) { alert("This name already exists / ഈ പേര് ഇതിനകം ഉണ്ട്"); return; }
+        if (lst.some(function (x) { return x !== editing && x.toLowerCase() === lower; })) { alert("This name already exists"); return; }
         var i = lst.indexOf(editing);
         if (i >= 0) lst[i] = n; else lst.push(n);
         delete meta[editing]; meta[n] = full;
         persist(lst, meta, (defChk.checked || defName() === editing) ? n : "", editing, n);
       } else {
-        if (lst.some(function (x) { return x.toLowerCase() === lower; })) { alert("This customer already exists / ഈ കസ്റ്റമർ ഇതിനകം ഉണ്ട്"); return; }
+        if (lst.some(function (x) { return x.toLowerCase() === lower; })) { alert("This customer already exists"); return; }
         lst.push(n); meta[n] = full;
         persist(lst, meta, defChk.checked ? n : "", null, null);
       }
@@ -12309,7 +12220,7 @@ button[id*="save" i]:hover,
     function renderList() {
       list.innerHTML = "";
       var lst = names(), meta = metaObj(), d = defName();
-      if (!lst.length) { list.appendChild(el("div", "No customers yet / കസ്റ്റമേഴ്സ് ഇല്ല", "font-size:13px;color:#64748b;padding:8px 0;")); return; }
+      if (!lst.length) { list.appendChild(el("div", "No customers yet", "font-size:13px;color:#64748b;padding:8px 0;")); return; }
       lst.forEach(function (n) {
         var row = el("div", null, "display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:9px 0;border-bottom:1px solid #eee;");
         var info = el("div", null, "flex:1 1 150px;min-width:0;");
@@ -12323,7 +12234,7 @@ button[id*="save" i]:hover,
           editing = n; nameIn.value = n;
           var sp = splitNum(meta[n]); ccSel.value = sp.cc; phoneIn.value = sp.local;
           defChk.checked = (defName() === n);
-          saveBtn.textContent = "Update / പുതുക്കുക"; cancelBtn.style.display = "block"; nameIn.focus();
+          saveBtn.textContent = "Update"; cancelBtn.style.display = "block"; nameIn.focus();
         };
         row.appendChild(eb);
         if (n !== d) {
@@ -12335,7 +12246,7 @@ button[id*="save" i]:hover,
         var db = el("button", "Delete", "padding:6px 10px;border:1px solid #fca5a5;border-radius:8px;background:#fee2e2;color:#b91c1c;font-weight:700;cursor:pointer;");
         db.type = "button";
         db.onclick = function () {
-          if (!confirm("Delete this customer? / ഈ കസ്റ്റമറെ ഒഴിവാക്കണോ?")) return;
+          if (!confirm("Delete this customer?")) return;
           var lst2 = names().filter(function (x) { return x !== n; }), m2 = metaObj(); delete m2[n];
           if (defName() === n) localStorage.removeItem(DK);
           persist(lst2, m2, "", n, "");
@@ -12354,8 +12265,7 @@ button[id*="save" i]:hover,
     renderList();
   }
 
-  // remove the extra icon added earlier; the existing Customers icon opens the popup
-  Array.prototype.forEach.call(document.querySelectorAll("[data-cust-icon]"), function (x) { x.remove(); });
+  // The Customers icon in Settings opens this popup instead of the old inline panel
   document.addEventListener("click", function (e) {
     var b = e.target && e.target.closest ? e.target.closest("#setIcons button") : null;
     if (!b || !/Customers/.test(b.textContent)) return;
