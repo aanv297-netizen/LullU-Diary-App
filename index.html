@@ -1570,7 +1570,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
         <div>
           <h1 id="appTitle">LULLU DIARY</h1>
           <p id="appSubtitle">Shops, Documents &amp; Expenses included in this diary</p>
-          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v174</small>
+          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v154</small>
           <div style="margin-top:8px;">
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
@@ -6687,7 +6687,8 @@ const ITEM_DEFAULT_UNIT = {"tooth paste": "pcs", "soap": "pcs", "washing powder"
     const cust = ordCustomerName();
     const urgent = !!($("ordUrgent") && $("ordUrgent").checked);
     const remarkTxt = ($("ordRemark") && $("ordRemark").value.trim()) || "";
-    const msg = (urgent ? "(Urgent)\n" : "") + (cust ? cust + "\n" : "") + "`" + today + "`\n" + lines.join("\n") + (remarkTxt ? "\nRemark: " + remarkTxt : "");
+    const _d = new Date(); const ddmmyyyy = String(_d.getDate()).padStart(2, "0") + "/" + String(_d.getMonth() + 1).padStart(2, "0") + "/" + _d.getFullYear();
+    const msg = (urgent ? "(Urgent)\n" : "") + "`" + ddmmyyyy + "`\n" + lines.join("\n") + (remarkTxt ? "\nRemark: " + remarkTxt : "");
     if ($("ordSaveModal")) $("ordSaveModal").style.display = "none";
     if ($("ordRemark")) $("ordRemark").value = "";
     // No number chosen: open WhatsApp to share the order, and pick the contact there.
