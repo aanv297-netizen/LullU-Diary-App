@@ -1402,13 +1402,13 @@ window.openItemEdit = function (o, done) {
 </style>
 <style id="hide-empty-bars">
 #alphaBar:empty, #itemPick:empty { display: none !important; }
-/* Remove empty boxes in the Bill from Shop paste area */
+/* Remove empty boxes in the Add Credit Bills paste area */
 #receivedBody div:empty, #billDetailsBody > div:empty { display: none !important; }
-/* Empty label row above the Bill from Shop paste box */
+/* Empty label row above the Add Credit Bills paste box */
 /* removed: this hid the bill entry label row */
 </style>
 <style id="hide-shop-pics">
-/* Remove the small shop pictures in Bill from Shop and Order To Shop */
+/* Remove the small shop pictures in Add Credit Bills and Order To Shop */
 #addBillSection > .card-title > .title-badge,
 #icoShop,
 #orderBox > .card-title > .title-badge,
@@ -1570,7 +1570,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
         <div>
           <h1 id="appTitle">LULLU DIARY</h1>
           <p id="appSubtitle">Shops, Documents &amp; Expenses included in this diary</p>
-          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">__APP_VERSION__</small>
+          <small id="appVersion" style="display:block;font-size:11px;opacity:.7;">v178</small>
           <div style="margin-top:8px;">
             <button id="usageBtn" type="button" aria-expanded="false" style="background:#fef3c7;color:#450f22;border:1px solid #f59e0b;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
               <span id="usageBtnLabel">Need Help?</span>
@@ -1581,9 +1581,9 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <div class="quick-nav-group" role="group" aria-label="Main shortcuts">
-<button class="quick-icon-btn doc-btn" id="mainAddBillBtn" type="button" aria-label="Bill from Shop">
+<button class="quick-icon-btn doc-btn" id="mainAddBillBtn" type="button" aria-label="Add Credit Bills">
             <svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3h9l4 4v14H6V3Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 3v5h5M9 13h7M9 17h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <span>Bill from Shop</span>
+            <span>Add Credit Bills</span>
             <small id="mainUnpaidAmount" class="tile-amt">₹0.00</small>
           </button>
 <button class="quick-icon-btn exp-btn" id="mainOrderBtn" type="button" aria-label="Order To Shop">
@@ -1612,9 +1612,9 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
           
           
           
-          <button class="quick-icon-btn" id="mainEventBtn" type="button" aria-label="My Events">
+          <button class="quick-icon-btn" id="mainEventBtn" type="button" aria-label="My Functions">
             <svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="9" width="18" height="4" rx="1" stroke="currentColor" stroke-width="2.2"/><path d="M5 13v7h14v-7" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 9v11" stroke="currentColor" stroke-width="2.2"/><path d="M12 9C10 4 6 4 7 6.5 7.6 8 12 9 12 9ZM12 9c2-5 6-5 5-2.5C16.4 8 12 9 12 9Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-            <span>EVENTS</span>
+            <span>FUNCTIONS</span>
           </button>
           
 <button class="quick-icon-btn" id="mainSettingsBtn" type="button" aria-label="Settings">
@@ -1629,9 +1629,9 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
 <button class="quick-icon-btn" id="quickExpenseBtn" type="button" title="Shop Orders" aria-label="Shop Orders" hidden></button>
           <button class="quick-icon-btn" id="quickDocBtn" type="button" title="Documents" aria-label="Documents" hidden></button>
           <button class="quick-icon-btn" id="quickPayBtn" type="button" title="My Expenses" aria-label="My Expenses" hidden></button>
-          <button class="quick-icon-btn fun-btn" id="quickFunBtn" style="display:none" type="button" title="Events & Functions" aria-label="Events & Functions">
+          <button class="quick-icon-btn fun-btn" id="quickFunBtn" style="display:none" type="button" title="Functions" aria-label="Functions">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8 2v4M16 2v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <span id="topLblFun">Events</span>
+            <span id="topLblFun">Functions</span>
           </button>
           <button class="quick-icon-btn hosp-btn" id="quickHospBtn" style="display:none" type="button" title="Hospital" aria-label="Hospital">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" fill="currentColor"/></svg>
@@ -1656,7 +1656,7 @@ html, body { background: #3b3f46 !important; color: #f3f4f6 !important; }
   </header>
 
   <section class="card" id="eventsSection" hidden style="margin-top:12px;">
-  <div style="font-weight:900;font-size:16px;margin-bottom:10px;">📅 My Events</div>
+  <div style="font-weight:900;font-size:16px;margin-bottom:10px;">📅 My Functions</div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
     <select id="evType" style="flex:1;min-width:180px;"></select>
     <button class="btn green sm" id="evNext" type="button">Save</button>
@@ -2260,16 +2260,16 @@ Eggs 75.00
       <div class="sep-rem-box" id="cardWed">
         <div class="sep-rem-head">
           <div class="sep-trigger-wrap">
-            <button class="sep-icon-trigger" id="triggerWedBtn" type="button" title="Events & Functions" aria-label="Events & Functions">
+            <button class="sep-icon-trigger" id="triggerWedBtn" type="button" title="Functions" aria-label="Functions">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             </button>
-            <span class="sep-icon-label" id="sepLblWed">Events</span>
+            <span class="sep-icon-label" id="sepLblWed">Functions</span>
           </div>
           <button class="alert-circle-btn" id="alertCircleWed" type="button" aria-label="Near function alert" hidden></button>
         </div>
         <div id="panelWed" hidden style="margin-top:12px">
-          <div style="margin-bottom:8px"><label for="wedTitle" id="lblWedTitle">Event name</label><input id="wedTitle" autocomplete="off" placeholder="Enter event name"></div>
-          <div style="margin-bottom:8px"><label for="wedDate" id="lblWedDate">Event date</label><input id="wedDate" type="date"></div>
+          <div style="margin-bottom:8px"><label for="wedTitle" id="lblWedTitle">Function name</label><input id="wedTitle" autocomplete="off" placeholder="Enter function name"></div>
+          <div style="margin-bottom:8px"><label for="wedDate" id="lblWedDate">Function date</label><input id="wedDate" type="date"></div>
           <div hidden style="margin-bottom:8px"><label for="wedAlarmPeriod" id="lblWedAlarmPeriod">Remind the date before</label><input id="wedAlarmPeriod" type="number" min="0" max="365" step="1" value="0" placeholder="0 = on date, 2 = 2 days before"></div>
           <div style="margin-bottom:8px;padding:10px;border:1px dashed #cbd5e1;border-radius:10px;background:#faf8f5;">
             <label for="wedAttachInput" id="lblWedAttach" style="display:block;margin-bottom:6px;">Choose photo (optional)</label>
@@ -2640,20 +2640,20 @@ Eggs 75.00
         "Double-check item prices and due dates before saving or marking items paid."
       ],
       footerTxt: "Your records are saved in Google Drive. Keep Google Drive connected and backup turned on.",
-      remTitle: "Documents & Reminders, Bills & Payments & Events & Functions Reminders",
+      remTitle: "Documents & Reminders, Bills & Payments & Functions Reminders",
       remTabAll: "All",
       remTabDocs: "Documents & Reminders",
       remTabPays: "Bills & Payments",
-      remTabWed: "Events & Functions",
+      remTabWed: "Functions",
       lblRemCat: "Option type",
       optRemDocs: "Documents & Reminders",
       optRemPays: "Bills & Payments",
-      optRemWed: "Events & Functions",
+      optRemWed: "Functions",
       lblRemPerson: "Person name",
       phRemPerson: "e.g. Anvar / Family Member",
       quickAddDocBtn: "+ Add Documents Expiry",
-      lblRemName: "Title / Documents & Reminders / Bills & Payments / Events & Functions",
-      phRemName: "e.g. Passport Expiry / Bills & Payments / Events & Functions",
+      lblRemName: "Title / Documents & Reminders / Bills & Payments / Functions",
+      phRemName: "e.g. Passport Expiry / Bills & Payments / Functions",
       lblRemDate: "Due / Reminder date",
       lblRemAmt: "Amount or reference (optional)",
       phRemAmt: "e.g. ₹ 1,450 or Ref #12",
@@ -2760,7 +2760,7 @@ Eggs 75.00
       lblRemCat: "വിഭാഗം തിരഞ്ഞെടുക്കുക",
       optRemDocs: "രേഖകൾ (Documents)",
       optRemPays: "ബില്ലുകൾ (Payments)",
-      optRemWed: "പരിപാടികൾ (Events)",
+      optRemWed: "പരിപാടികൾ (Functions)",
       lblRemPerson: "വ്യക്തിയുടെ പേര് (Person name)",
       phRemPerson: "ഉദാ: അൻവർ / കുടുംബാംഗം",
       quickAddDocBtn: "+ രേഖ കാലാവധി ചേർക്കുക",
@@ -3167,16 +3167,16 @@ Eggs 75.00
     if ($("topLblAddBill")) $("topLblAddBill").textContent = lang === "ml" ? "ഷോപ്പ് ഓർഡർ" : "Shop Orders";
     if ($("topLblPays")) $("topLblPays").textContent = lang === "ml" ? "എന്റെ ചെലവുകൾ" : "My Expenses";
     if ($("topLblDocs")) $("topLblDocs").textContent = lang === "ml" ? "രേഖകൾ" : "Documents";
-    if ($("topLblFun")) $("topLblFun").textContent = lang === "ml" ? "പരിപാടികൾ" : "Events";
+    if ($("topLblFun")) $("topLblFun").textContent = lang === "ml" ? "പരിപാടികൾ" : "Functions";
     if ($("sepLblDocs")) $("sepLblDocs").textContent = "My Documents";
     if ($("sepLblPays")) $("sepLblPays").textContent = lang === "ml" ? "എന്റെ ചെലവുകൾ" : "My Expenses";
-    if ($("sepLblWed")) $("sepLblWed").textContent = "Events";
+    if ($("sepLblWed")) $("sepLblWed").textContent = "Functions";
     if ($("topLblPays")) $("topLblPays").textContent = lang === "ml" ? "എന്റെ ചെലവുകൾ" : "My Expenses";
     if ($("topLblDocs")) $("topLblDocs").textContent = lang === "ml" ? "രേഖകൾ" : "Documents";
-    if ($("topLblFun")) $("topLblFun").textContent = lang === "ml" ? "പരിപാടികൾ" : "Events";
+    if ($("topLblFun")) $("topLblFun").textContent = lang === "ml" ? "പരിപാടികൾ" : "Functions";
     if ($("sepLblDocs")) $("sepLblDocs").textContent = "My Documents";
     if ($("sepLblPays")) $("sepLblPays").textContent = lang === "ml" ? "എന്റെ ചെലവുകൾ" : "My Expenses";
-    if ($("sepLblWed")) $("sepLblWed").textContent = "Events";
+    if ($("sepLblWed")) $("sepLblWed").textContent = "Functions";
 
     syncToggleButtons();
     if ($("belowImpInstruction")) $("belowImpInstruction").textContent = lang === "ml"
@@ -4947,7 +4947,7 @@ window.__pauseAlarmSound = function () {
       const periodDays = getReminderAlarmPeriodDays(r);
       const periodTxt = lang === "ml"
         ? (periodDays > 0 ? ` (${periodDays} ദിവസം മുമ്പ്)` : " (അന്നേ ദിവസം)")
-        : (periodDays > 0 ? ` (${periodDays}d before)` : " (on event date)");
+        : (periodDays > 0 ? ` (${periodDays}d before)` : " (on function date)");
       const alarmInfo = isAlarmOn
         ? periodTxt.trim()
         : (lang === "ml" ? "അലാറം ഓഫ്" : "Alarm off");
@@ -5548,9 +5548,9 @@ window.__pauseAlarmSound = function () {
 
   $("saveWedBtn").onclick = async () => {
     const title = $("wedTitle").value.trim();
-    if (!title) { alert(lang === "ml" ? "ഇവന്റിന്റെ പേര് നൽകുക." : "Enter the event name."); $("wedTitle").focus(); return; }
+    if (!title) { alert(lang === "ml" ? "ഇവന്റിന്റെ പേര് നൽകുക." : "Enter the function name."); $("wedTitle").focus(); return; }
     const dtVal = $("wedDate").value;
-    if (!dtVal) { alert(lang === "ml" ? "തീയതി തിരഞ്ഞെടുക്കുക." : "Choose the event date."); $("wedDate").focus(); return; }
+    if (!dtVal) { alert(lang === "ml" ? "തീയതി തിരഞ്ഞെടുക്കുക." : "Choose the function date."); $("wedDate").focus(); return; }
     const photoInput = $("wedAttachInput");
     const photoFile = photoInput && photoInput.files && photoInput.files[0];
     let photoData = null;
@@ -10236,7 +10236,7 @@ ${docs.length ? `<table><thead><tr>${H.map(h => `<th>${h}</th>`).join("")}</tr><
 })();
 </script>
 <script id="unpaid-row-down">
-/* Bill from Shop: Unpaid amount and PAY · GPay go right after the ENTER button. */
+/* Add Credit Bills: Unpaid amount and PAY · GPay go right after the ENTER button. */
 (function () {
   function place() {
     var enter = document.getElementById("billEnterBtn");
@@ -10516,11 +10516,11 @@ button[id*="save" i]:hover,
   function addCustomerCategory() {
     var host = $("setIcons");
     if (!host) return;
-    var existing = Array.prototype.find.call(host.children, function (x) { return /Customers|കസ്റ്റമേഴ്സ്/.test(x.textContent || ""); });
+    var existing = Array.prototype.find.call(host.children, function (x) { return /Add Store|സ്റ്റോർ ചേർക്കുക|Customers|കസ്റ്റമേഴ്സ്/.test(x.textContent || ""); });
     if (existing && existing.dataset.customerSettings === "1") return;
     var b = make("button"); b.type = "button"; b.dataset.customerSettings = "1";
     b.style.cssText = "height:52px;width:100%;border-radius:14px;border:1px solid #d4a345;background:#fffdfb;color:#7e2446;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;";
-    b.textContent = "👤 " + (ml() ? "കസ്റ്റമേഴ്സ്" : "Customers") + " ✏️";
+    b.textContent = "👤 " + (ml() ? "സ്റ്റോർ ചേർക്കുക" : "Add Store") + " ✏️";
     b.onclick = function () {
       var p = $("setPanel"); if (!p) return; p.innerHTML = "";
       p.appendChild(make("div", b.textContent, "font-weight:900;margin-bottom:6px;"));
@@ -10718,7 +10718,7 @@ button[id*="save" i]:hover,
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", checkStorage);
   else checkStorage();
 
-  // ---- Fix 2: always show the bill entry form when Bill from Shop is tapped ----
+  // ---- Fix 2: always show the bill entry form when Add Credit Bills is tapped ----
   function showBillForm() {
     var as = document.getElementById("addBillSection");
     if (!as) return;
@@ -10937,7 +10937,7 @@ button[id*="save" i]:hover,
 #alarmMsgBar.shake-now { animation: alarmBarShake .6s ease-in-out 3; }
 </style>
 <style id="header-tile-icons-big">
-/* Top three tiles (Bill from Shop, Order To Shop, Expense): big icons, like the screenshot */
+/* Top three tiles (Add Credit Bills, Order To Shop, Expense): big icons, like the screenshot */
 #mainAddBillBtn svg, #mainOrderBtn svg, #mainExpBtn .exp-icon-row svg {
   width: 44px !important; height: 44px !important; padding: 0 !important; box-sizing: content-box !important;
 }
@@ -11269,7 +11269,9 @@ button[id*="save" i]:hover,
 })();
 </script>
 <style id="ev-done-module-css">
-#eventsSection #evList { display: none; }
+#eventsSection > div:first-child { color: #7e2446 !important; opacity: 1 !important; position: relative; z-index: 5; }
+#eventsSection > div:first-child { color: #7e2446 !important; opacity: 1 !important; position: relative; z-index: 5; }
+    #eventsSection #evList { display: none; }
 #eventsSection #evList.ev-open { display: block; }
 #eventsSection #evHeading { cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; }
 #eventsSection #evHeading .ev-caret { font-size: 14px; color: #7e2446; }
@@ -11350,9 +11352,9 @@ button[id*="save" i]:hover,
       caret.textContent = open ? "▴" : "▾";
     };
 
-    // 5. Done events report: a button under the list, opens the archive.
+    // 5. Done functions report: a button under the list, opens the archive.
     var rb = document.createElement("button"); rb.type = "button"; rb.id = "evArchiveBtn"; rb.className = "btn secondary sm";
-    rb.textContent = ml() ? "📊 പൂർത്തിയായ ഇവന്റുകളുടെ റിപ്പോർട്ട്" : "📊 Done events report";
+    rb.textContent = ml() ? "📊 പൂർത്തിയായ ഇവന്റുകളുടെ റിപ്പോർട്ട്" : "📊 Done functions report";
     var panel = document.createElement("div"); panel.id = "evArchive";
     evList.insertAdjacentElement("afterend", rb);
     rb.insertAdjacentElement("afterend", panel);
@@ -11363,12 +11365,12 @@ button[id*="save" i]:hover,
       panel.innerHTML = "";
       if (!arch.length) {
         var none = document.createElement("div"); none.className = "muted"; none.style.fontSize = "12px";
-        none.textContent = ml() ? "പൂർത്തിയായ ഇവന്റുകൾ ഇതുവരെ ഇല്ല." : "No events marked as done yet.";
+        none.textContent = ml() ? "പൂർത്തിയായ ഇവന്റുകൾ ഇതുവരെ ഇല്ല." : "No functions marked as done yet.";
         panel.appendChild(none); return;
       }
       arch.slice().sort(function (a, b) { return String(b.doneOn).localeCompare(String(a.doneOn)); }).forEach(function (a) {
         var row = document.createElement("div"); row.className = "ev-arch-row";
-        row.textContent = "✔ " + a.name + "  ·  " + (a.type || "") + "  ·  " + (ml() ? "തീയതി " : "Event ") + a.date + "  ·  " + (ml() ? "പൂർത്തിയാക്കിയത് " : "Done on ") + a.doneOn;
+        row.textContent = "✔ " + a.name + "  ·  " + (a.type || "") + "  ·  " + (ml() ? "തീയതി " : "Function ") + a.date + "  ·  " + (ml() ? "പൂർത്തിയാക്കിയത് " : "Done on ") + a.doneOn;
         panel.appendChild(row);
       });
     };
@@ -11382,7 +11384,7 @@ button[id*="save" i]:hover,
     if (pin === null) return;
     if (String(pin).trim() !== "1465") { alert(ml() ? "PIN തെറ്റാണ്. ഡാറ്റ റീസെറ്റ് ചെയ്തിട്ടില്ല." : "Incorrect PIN. Data was not reset."); return; }
     if (!confirm(ml() ? "ഈ ഫോണിലെ എല്ലാ ഡാറ്റയും (ബില്ലുകൾ, ഓർഡറുകൾ, ചെലവുകൾ, രേഖകൾ, ഇവന്റുകൾ, റിപ്പോർട്ടുകൾ, സെറ്റിംഗ്സ്) ശാശ്വതമായി മായ്ക്കും. തുടരണോ?"
-      : "This permanently deletes ALL data on this device: bills, invoices, orders, expenses, documents, events, event reports, reports and saved settings. Continue?")) return;
+      : "This permanently deletes ALL data on this device: bills, invoices, orders, expenses, documents, functions, function reports, reports and saved settings. Continue?")) return;
     try { localStorage.clear(); } catch (e) {}
     try { sessionStorage.clear(); } catch (e) {}
     try {
@@ -11534,7 +11536,7 @@ button[id*="save" i]:hover,
       if (d < 0 || d > ev.notify) return;
       var when = m ? (d === 0 ? "ഇന്ന്" : d + " ദിവസത്തിനുള്ളിൽ") : (d === 0 ? "today" : "in " + d + "d");
       var type = m ? (EVENT_ML[ev.type] || ev.type) : ev.type;
-      out.push((m ? "ഇവന്റ് " : "Event ") + when + ": " + ev.name + " (" + type + ")");
+      out.push((m ? "ഇവന്റ് " : "Function ") + when + ": " + ev.name + " (" + type + ")");
     });
     return out;
   };
@@ -11653,7 +11655,7 @@ button[id*="save" i]:hover,
 <script id="bill-tile-reopen">
 (function () {
   // The "single window" script hides the bill entry box (sets hidden) when another tile opens.
-  // Coming back to Bill from Shop must clear that flag, or only the Set alarm box shows.
+  // Coming back to Add Credit Bills must clear that flag, or only the Set alarm box shows.
   function reveal() {
     var rb = document.getElementById("receivedBox"), rbody = document.getElementById("receivedBody");
     if (rb) { rb.hidden = false; rb.style.display = "block"; }
@@ -11674,7 +11676,7 @@ button[id*="save" i]:hover,
 (function () {
   function $(id) { return document.getElementById(id); }
   var until = 0, forced = false;
-  // While the Bill from Shop entry was just opened, keep its box and paste area visible.
+  // While the Add Credit Bills entry was just opened, keep its box and paste area visible.
   function force() {
     if (Date.now() > until) {
       if (forced) { var rb0 = $("receivedBox"); if (rb0) rb0.style.removeProperty("display"); forced = false; }
@@ -11754,10 +11756,10 @@ button[id*="save" i]:hover,
 
 
 
-  // 3. Invoice tile is called "Your orders".
+  // 3. Invoice tile is called "Saved Bills".
   setInterval(function () {
     var t = $("mainInvoicesBtn"); if (!t) return;
-    var sp = t.querySelector("span"); var name = ml() ? "നിങ്ങളുടെ ഓർഡറുകൾ" : "ORDERS";
+    var sp = t.querySelector("span"); var name = ml() ? "സേവ് ചെയ്ത ബില്ലുകൾ" : "Saved Bills";
     if (sp && sp.textContent !== name) sp.textContent = name;
     t.setAttribute("aria-label", name);
   }, 1000);
@@ -11990,7 +11992,7 @@ button[id*="save" i]:hover,
   history.replaceState(null, "", location.pathname + location.search);
 })();
 </script>
-<script src="lullu-drive-backup.js"></script>
+<script src="./www/lullu-drive-backup.js"></script>
 <style id="alert-no-blink">
 /* Alerts just appear and stay still: no blinking, pop-in or shaking. */
 #alarmMsgBar, #alarmMsgBar.shake-now, #alarmMsgBar *, #alarmMsgBar #alarmMsgText > span,
@@ -12172,7 +12174,7 @@ button[id*="save" i]:hover,
     var box = el("div", null, "background:#fffdf8;color:#1f2937;border-radius:16px;width:100%;max-width:440px;max-height:90vh;overflow:auto;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.3);");
     function shut() { ov.remove(); openEl = null; }
     var head = el("div", null, "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;");
-    head.appendChild(el("div", "Customers", "font-weight:900;font-size:16px;color:#7e2446;"));
+    head.appendChild(el("div", "Add Store", "font-weight:900;font-size:16px;color:#7e2446;"));
     var closeBtn = el("button", "✕", "border:none;background:#f3e8ec;border-radius:999px;width:32px;height:32px;font-size:16px;cursor:pointer;");
     closeBtn.type = "button"; closeBtn.onclick = shut; head.appendChild(closeBtn);
 
@@ -12271,7 +12273,7 @@ button[id*="save" i]:hover,
   // The Customers icon in Settings opens this popup instead of the old inline panel
   document.addEventListener("click", function (e) {
     var b = e.target && e.target.closest ? e.target.closest("#setIcons button") : null;
-    if (!b || !/Customers/.test(b.textContent)) return;
+    if (!b || !/Add Store|Customers/.test(b.textContent)) return;
     e.stopImmediatePropagation(); e.preventDefault();
     openPopup();
   }, true);
@@ -12489,7 +12491,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
 </script>
 <script id="video-guide">
 (function () {
-  var GUIDE_TEMPLATE = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<title>LULLU DIARY<\/title>\n<style>\n  :root {\n    --primary-dark: #450f22;\n    --accent: #d4a345;\n    --bg: #2a0f1a;\n    --text: #fff7ea;\n    --muted: #e9d6c2;\n    font-family: 'Noto Sans Malayalam', 'Manjari', 'Segoe UI', Tahoma, Arial, sans-serif;\n  }\n  * { box-sizing: border-box; }\n  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }\n  body {\n    display: flex; flex-direction: column;\n    background: radial-gradient(circle at 15% 10%, #7a2a4a 0%, transparent 45%),\n                radial-gradient(circle at 90% 90%, #8a6320 0%, transparent 40%),\n                linear-gradient(160deg, #350a19 0%, #2a0f1a 100%);\n  }\n  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 56px 12px 18px; }\n  .brand { font-weight: 800; font-size: 18px; letter-spacing: 1px; color: var(--accent); }\n  #counter { font-size: 14px; color: var(--muted); }\n  .langs { display: flex; gap: 6px; }\n  .langs button {\n    font: inherit; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 5px 12px; cursor: pointer;\n    border: 1px solid rgba(212,163,69,.6); background: transparent; color: var(--text);\n  }\n  .langs button.on { background: var(--accent); color: var(--primary-dark); border-color: var(--accent); }\n  .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px 18px; min-height: 0; }\n  .slide {\n    width: 100%; max-width: 720px; max-height: 100%; overflow: auto;\n    background: rgba(255,253,251,.06); border: 1px solid rgba(212,163,69,.35);\n    border-radius: 22px; padding: 24px 22px;\n    display: none; flex-direction: column; align-items: center; text-align: center;\n    box-shadow: 0 20px 50px rgba(0,0,0,.35);\n  }\n  .slide.active { display: flex; animation: fadeUp .6s ease; }\n  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }\n  .icon {\n    width: 84px; height: 84px; border-radius: 50%; flex-shrink: 0;\n    background: linear-gradient(135deg, #d4a345, #b7862f);\n    display: flex; align-items: center; justify-content: center;\n    font-size: 40px; margin-bottom: 14px; box-shadow: 0 8px 20px rgba(0,0,0,.3);\n  }\n  .step { font-size: 13px; font-weight: 800; color: var(--accent); letter-spacing: .5px; }\n  h1 { font-size: clamp(22px, 4.6vw, 32px); margin: 6px 0 12px; color: #fff; }\n  p { font-size: clamp(15px, 3.2vw, 19px); line-height: 1.7; margin: 0; color: var(--muted); }\n  ul { list-style: none; padding: 0; margin: 10px 0 0; text-align: left; font-size: clamp(14px, 2.9vw, 17px); line-height: 1.75; color: var(--muted); }\n  ul li::before { content: \"✔ \"; color: var(--accent); font-weight: 900; }\n  .bar { height: 5px; background: rgba(255,255,255,.12); flex-shrink: 0; }\n  .bar > div { height: 100%; width: 0; background: var(--accent); }\n  .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 12px; flex-shrink: 0; }\n  .controls button {\n    font: inherit; font-weight: 800; font-size: 15px; color: var(--primary-dark);\n    background: var(--accent); border: 0; border-radius: 999px; padding: 11px 20px; cursor: pointer;\n  }\n  .controls button.ghost { background: transparent; color: var(--text); border: 1px solid rgba(255,255,255,.35); }\n  .controls button:disabled { opacity: .4; cursor: default; }\n  @media (max-width: 480px) {\n    .slide { padding: 18px 14px; }\n    .icon { width: 70px; height: 70px; font-size: 32px; }\n  }\n<\/style>\n<\/head>\n<body>\n<header>\n  <span class=\"brand\">LULLU DIARY<\/span>\n  <span id=\"counter\"><\/span>\n  <span class=\"langs\">\n    <button type=\"button\" id=\"langEn\">English<\/button>\n    <button type=\"button\" id=\"langMl\">മലയാളം<\/button>\n  <\/span>\n<\/header>\n\n<main class=\"stage\" id=\"stage\"><\/main>\n\n<div class=\"bar\"><div id=\"progress\"><\/div><\/div>\n<div class=\"controls\">\n  <button class=\"ghost\" id=\"prev\" type=\"button\"><\/button>\n  <button id=\"toggle\" type=\"button\"><\/button>\n  <button class=\"ghost\" id=\"next\" type=\"button\"><\/button>\n<\/div>\n\n<script>\n(function () {\n  var START_LANG = \"__LANG__\";\n  var T = {\n    en: { prev: \"← Back\", next: \"Next →\", pause: \"⏸ Pause\", play: \"▶ Play\", replay: \"▶ Replay\", resume: \"▶ Resume\" },\n    ml: { prev: \"← മുമ്പ്\", next: \"അടുത്തത് →\", pause: \"⏸ നിർത്തുക\", play: \"▶ തുടരുക\", replay: \"▶ വീണ്ടും\", resume: \"▶ തുടരുക\" }\n  };\n  var SLIDES = [\n    { icon: \"📔\", step: { en: \"Welcome\", ml: \"സ്വാഗതം\" }, title: { en: \"LULLU DIARY\", ml: \"LULLU DIARY\" },\n      body: { en: \"Bills, orders, expenses, documents and events in one place. Your data stays on your phone.\",\n              ml: \"ബില്ലുകൾ, ഓർഡറുകൾ, ചെലവുകൾ, രേഖകൾ, ഇവന്റുകൾ എല്ലാം ഒരിടത്ത്. നിങ്ങളുടെ ഡാറ്റ ഫോണിൽ മാത്രം.\" } },\n    { icon: \"🔐\", step: { en: \"Login\", ml: \"ലോഗിൻ\" }, title: { en: \"Enter your name once\", ml: \"പേര് ഒരിക്കൽ മാത്രം\" },\n      items: [\n        { en: \"First time: enter your name\", ml: \"ആദ്യമായി: നിങ്ങളുടെ പേര് നൽകുക\" },\n        { en: \"After that the app opens directly\", ml: \"പിന്നീട് ആപ്പ് നേരിട്ട് തുറക്കും\" },\n        { en: \"Your name shows at the top\", ml: \"മുകളിൽ നിങ്ങളുടെ പേര് കാണും\" } ] },\n    { icon: \"🛒\", step: { en: \"Step 1\", ml: \"ഘട്ടം 1\" }, title: { en: \"Shop Orders\", ml: \"ഷോപ്പ് ഓർഡർ\" },\n      items: [\n        { en: \"Tap Order Now and search an item\", ml: \"ഓർഡർ ചെയ്യുക അമർത്തി സാധനം തിരയുക\" },\n        { en: \"Tap a quick amount or type it; unit starts as kg\", ml: \"ക്വിക്ക് തുക അമർത്തുക അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യുക; യൂണിറ്റ് ആദ്യം kg\" },\n        { en: \"Send on WhatsApp\", ml: \"WhatsApp-ൽ അയയ്ക്കുക\" } ] },\n    { icon: \"🧾\", step: { en: \"Step 2\", ml: \"ഘട്ടം 2\" }, title: { en: \"Add Bill\", ml: \"ബിൽ ചേർക്കുക\" },\n      items: [\n        { en: \"Tap Add Bill, paste the bill text or attach a photo\", ml: \"ബിൽ ചേർക്കുക അമർത്തി ബിൽ ടെക്സ്റ്റ് പേസ്റ്റ് ചെയ്യുക അല്ലെങ്കിൽ ഫോട്ടോ ചേർക്കുക\" },\n        { en: \"Press ENTER on an empty line to check items, then Save bill\", ml: \"ശൂന്യ വരിയിൽ ENTER അമർത്തി പരിശോധിച്ച് ബിൽ സേവ് ചെയ്യുക\" } ] },\n    { icon: \"💳\", step: { en: \"Step 3\", ml: \"ഘട്ടം 3\" }, title: { en: \"Invoices and Payment\", ml: \"ഇൻവോയ്സും പണമടയ്ക്കലും\" },\n      items: [\n        { en: \"See unpaid and paid bills\", ml: \"അടയ്ക്കാത്തതും അടച്ചതുമായ ബില്ലുകൾ കാണാം\" },\n        { en: \"Tap PAY and choose GPay or Cash, or Pay Part\", ml: \"PAY അമർത്തി GPay അല്ലെങ്കിൽ Cash തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ ഭാഗികമായി അടയ്ക്കുക\" } ] },\n    { icon: \"💸\", step: { en: \"Step 4\", ml: \"ഘട്ടം 4\" }, title: { en: \"My Expenses\", ml: \"എന്റെ ചെലവുകൾ\" },\n      items: [\n        { en: \"Choose a type, enter amount and payment method\", ml: \"തരം തിരഞ്ഞെടുക്കുക, തുകയും പണമടയ്ക്കുന്ന രീതിയും നൽകുക\" },\n        { en: \"Tap Save expense; the monthly budget is at the bottom\", ml: \"Save expense അമർത്തുക; മാസ ബജറ്റ് താഴെയുണ്ട്\" } ] },\n    { icon: \"📄\", step: { en: \"Step 5\", ml: \"ഘട്ടം 5\" }, title: { en: \"Documents and Renewal\", ml: \"രേഖകളും പുതുക്കലും\" },\n      items: [\n        { en: \"Save document expiry date; the alarm reminds you before\", ml: \"രേഖയുടെ കാലാവധി തീയതി സേവ് ചെയ്യുക; അലാറം മുൻകൂട്ടി ഓർമ്മിപ്പിക്കും\" },\n        { en: \"Tap ✎ Edit to change the date\", ml: \"തീയതി മാറ്റാൻ ✎ തിരുത്തുക അമർത്തുക\" },\n        { en: \"After renewal, attach the new photo; it replaces the old one\", ml: \"പുതുക്കിയ ശേഷം പുതിയ ഫോട്ടോ ചേർക്കുക; അത് പഴയതിന് പകരമാകും\" } ] },\n    { icon: \"📅\", step: { en: \"Step 6\", ml: \"ഘട്ടം 6\" }, title: { en: \"My Events\", ml: \"എന്റെ ഇവന്റുകൾ\" },\n      items: [\n        { en: \"Choose a type, tap Save, then enter name, date and photo\", ml: \"ടൈപ്പ് തിരഞ്ഞെടുത്ത് Save അമർത്തി പേര്, തീയതി, ഫോട്ടോ നൽകുക\" },\n        { en: \"Tap the My Events heading to show or hide the list\", ml: \"My Events തലക്കെട്ടിൽ അമർത്തി ലിസ്റ്റ് കാണുക / മറയ്ക്കുക\" },\n        { en: \"Tap ✔ Mark as done after the event; it stays one month\", ml: \"ഇവന്റ് കഴിഞ്ഞാൽ ✔ പൂർത്തിയായി അമർത്തുക; ഒരു മാസം ലിസ്റ്റിൽ തുടരും\" },\n        { en: \"Done events are kept in the Done events report\", ml: \"പൂർത്തിയായ ഇവന്റുകൾ 'പൂർത്തിയായ ഇവന്റുകളുടെ റിപ്പോർട്ടിൽ' സൂക്ഷിക്കും\" } ] },\n    { icon: \"📊\", step: { en: \"Step 7\", ml: \"ഘട്ടം 7\" }, title: { en: \"Reports\", ml: \"റിപ്പോർട്ടുകൾ\" },\n      items: [\n        { en: \"Choose one of the reports\", ml: \"റിപ്പോർട്ടുകളിൽ ഒന്ന് തിരഞ്ഞെടുക്കുക\" },\n        { en: \"Pick Daily, Weekly, Monthly or a custom date range\", ml: \"ദിവസം, ആഴ്ച, മാസം അല്ലെങ്കിൽ തീയതി പരിധി തിരഞ്ഞെടുക്കുക\" },\n        { en: \"Send the report on WhatsApp\", ml: \"WhatsApp-ൽ റിപ്പോർട്ട് അയയ്ക്കുക\" } ] },\n    { icon: \"💾\", step: { en: \"Step 8\", ml: \"ഘട്ടം 8\" }, title: { en: \"Backup and Reset\", ml: \"ബാക്കപ്പും റീസെറ്റും\" },\n      items: [\n        { en: \"Back up your data often and restore when needed\", ml: \"പതിവായി ബാക്കപ്പ് എടുക്കുക, ആവശ്യമുള്ളപ്പോൾ റീസ്റ്റോർ ചെയ്യുക\" },\n        { en: \"Reset All App Data needs PIN 1465 and deletes everything, including login\", ml: \"Reset All App Data-ക്ക് PIN 1465 വേണം; ലോഗിൻ ഉൾപ്പെടെ എല്ലാം മായും\" } ] },\n    { icon: \"🔒\", step: { en: \"Safety\", ml: \"സുരക്ഷ\" }, title: { en: \"Keep in Mind\", ml: \"ഓർക്കേണ്ട കാര്യങ്ങൾ\" },\n      items: [\n        { en: \"Never save bank PIN, OTP or passwords here\", ml: \"ബാങ്ക് PIN, OTP, പാസ്‌വേഡ് ഇവിടെ ഒരിക്കലും സേവ് ചെയ്യരുത്\" },\n        { en: \"Install only trusted apps from the official app store\", ml: \"വിശ്വസനീയമായ ആപ്പുകൾ മാത്രം ഔദ്യോഗിക ആപ്പ് സ്റ്റോറിൽ നിന്ന് ഇൻസ്റ്റാൾ ചെയ്യുക\" },\n        { en: \"Never share passwords or personal details with anyone\", ml: \"പാസ്‌വേഡും വ്യക്തിഗത വിവരങ്ങളും ആരുമായും പങ്കിടരുത്\" } ] },\n    { icon: \"🙏\", step: { en: \"Thank you\", ml: \"നന്ദി\" }, title: { en: \"LULLU DIARY\", ml: \"LULLU DIARY\" },\n      body: { en: \"For help, contact ANVAR MT · Instagram @aanv297\",\n              ml: \"സഹായത്തിന്: ANVAR MT · Instagram @aanv297\" } }\n  ];\n\n  var lang = START_LANG === \"ml\" ? \"ml\" : \"en\";\n  var DURATION = 6000;\n  var index = 0, playing = true, startedAt = 0, timer = null, raf = null;\n  var stage = document.getElementById(\"stage\");\n  var counter = document.getElementById(\"counter\");\n  var progress = document.getElementById(\"progress\");\n  var prevBtn = document.getElementById(\"prev\");\n  var nextBtn = document.getElementById(\"next\");\n  var toggleBtn = document.getElementById(\"toggle\");\n  var enBtn = document.getElementById(\"langEn\");\n  var mlBtn = document.getElementById(\"langMl\");\n\n  function esc(s) { return String(s).replace(/[&<>\"]/g, function (c) { return {\"&\":\"&amp;\",\"<\":\"&lt;\",\">\":\"&gt;\",'\"':\"&quot;\"}[c]; }); }\n\n  function build() {\n    stage.innerHTML = SLIDES.map(function (sl) {\n      var content = sl.items\n        ? \"<ul>\" + sl.items.map(function (it) { return \"<li>\" + esc(it[lang]) + \"<\/li>\"; }).join(\"\") + \"<\/ul>\"\n        : \"<p>\" + esc(sl.body[lang]) + \"<\/p>\";\n      var audio = '';\n      return '<section class=\"slide\"><div class=\"icon\">' + sl.icon + '<\/div>' +\n             '<div class=\"step\">' + esc(sl.step[lang]) + '<\/div>' +\n             '<h1>' + esc(sl.title[lang]) + '<\/h1>' + content + '<\/section>';\n    }).join(\"\");\n    var l = T[lang];\n    prevBtn.textContent = l.prev; nextBtn.textContent = l.next;\n    toggleBtn.textContent = playing ? l.pause : l.play;\n    enBtn.classList.toggle(\"on\", lang === \"en\");\n    mlBtn.classList.toggle(\"on\", lang === \"ml\");\n    document.documentElement.lang = lang;\n    document.body.style.fontFamily = lang === \"ml\" ? \"'Noto Sans Malayalam','Manjari','Segoe UI',Arial,sans-serif\" : \"'Segoe UI',Arial,sans-serif\";\n  }\n\n  function show(i) {\n    var slides = stage.querySelectorAll(\".slide\");\n    index = Math.max(0, Math.min(slides.length - 1, i));\n    slides.forEach(function (s, n) { s.classList.toggle(\"active\", n === index); });\n    counter.textContent = (index + 1) + \" / \" + slides.length;\n    prevBtn.disabled = index === 0;\n    nextBtn.disabled = index === slides.length - 1;\n    restartTimer();\n  }\n\n  function tick() {\n    progress.style.width = Math.min(100, ((Date.now() - startedAt) / DURATION) * 100) + \"%\";\n    if (playing) raf = requestAnimationFrame(tick);\n  }\n\n  function restartTimer() {\n    clearTimeout(timer); cancelAnimationFrame(raf);\n    progress.style.width = \"0%\";\n    startedAt = Date.now();\n    if (!playing) return;\n    raf = requestAnimationFrame(tick);\n    timer = setTimeout(function () {\n      if (index < SLIDES.length - 1) show(index + 1);\n      else { playing = false; toggleBtn.textContent = T[lang].replay; }\n    }, DURATION);\n  }\n\n  function setLang(next) {\n    if (next === lang) return;\n    lang = next;\n    build(); show(index);\n  }\n\n  toggleBtn.onclick = function () {\n    if (!playing && index === SLIDES.length - 1) show(0);\n    playing = !playing;\n    toggleBtn.textContent = playing ? T[lang].pause : T[lang].resume;\n    restartTimer();\n  };\n  prevBtn.onclick = function () { show(index - 1); };\n  nextBtn.onclick = function () { show(index + 1); };\n  enBtn.onclick = function () { setLang(\"en\"); };\n  mlBtn.onclick = function () { setLang(\"ml\"); };\n\n  document.addEventListener(\"keydown\", function (e) {\n    if (e.key === \"ArrowRight\") show(index + 1);\n    if (e.key === \"ArrowLeft\") show(index - 1);\n    if (e.key === \" \") { e.preventDefault(); toggleBtn.click(); }\n  });\n\n  build();\n  show(0);\n})();\n<\/script>\n<\/body>\n<\/html>\n";
+  var GUIDE_TEMPLATE = "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<title>LULLU DIARY<\/title>\n<style>\n  :root {\n    --primary-dark: #450f22;\n    --accent: #d4a345;\n    --bg: #2a0f1a;\n    --text: #fff7ea;\n    --muted: #e9d6c2;\n    font-family: 'Noto Sans Malayalam', 'Manjari', 'Segoe UI', Tahoma, Arial, sans-serif;\n  }\n  * { box-sizing: border-box; }\n  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }\n  body {\n    display: flex; flex-direction: column;\n    background: radial-gradient(circle at 15% 10%, #7a2a4a 0%, transparent 45%),\n                radial-gradient(circle at 90% 90%, #8a6320 0%, transparent 40%),\n                linear-gradient(160deg, #350a19 0%, #2a0f1a 100%);\n  }\n  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 56px 12px 18px; }\n  .brand { font-weight: 800; font-size: 18px; letter-spacing: 1px; color: var(--accent); }\n  #counter { font-size: 14px; color: var(--muted); }\n  .langs { display: flex; gap: 6px; }\n  .langs button {\n    font: inherit; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 5px 12px; cursor: pointer;\n    border: 1px solid rgba(212,163,69,.6); background: transparent; color: var(--text);\n  }\n  .langs button.on { background: var(--accent); color: var(--primary-dark); border-color: var(--accent); }\n  .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px 18px; min-height: 0; }\n  .slide {\n    width: 100%; max-width: 720px; max-height: 100%; overflow: auto;\n    background: rgba(255,253,251,.06); border: 1px solid rgba(212,163,69,.35);\n    border-radius: 22px; padding: 24px 22px;\n    display: none; flex-direction: column; align-items: center; text-align: center;\n    box-shadow: 0 20px 50px rgba(0,0,0,.35);\n  }\n  .slide.active { display: flex; animation: fadeUp .6s ease; }\n  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }\n  .icon {\n    width: 84px; height: 84px; border-radius: 50%; flex-shrink: 0;\n    background: linear-gradient(135deg, #d4a345, #b7862f);\n    display: flex; align-items: center; justify-content: center;\n    font-size: 40px; margin-bottom: 14px; box-shadow: 0 8px 20px rgba(0,0,0,.3);\n  }\n  .step { font-size: 13px; font-weight: 800; color: var(--accent); letter-spacing: .5px; }\n  h1 { font-size: clamp(22px, 4.6vw, 32px); margin: 6px 0 12px; color: #fff; }\n  p { font-size: clamp(15px, 3.2vw, 19px); line-height: 1.7; margin: 0; color: var(--muted); }\n  ul { list-style: none; padding: 0; margin: 10px 0 0; text-align: left; font-size: clamp(14px, 2.9vw, 17px); line-height: 1.75; color: var(--muted); }\n  ul li::before { content: \"✔ \"; color: var(--accent); font-weight: 900; }\n  .bar { height: 5px; background: rgba(255,255,255,.12); flex-shrink: 0; }\n  .bar > div { height: 100%; width: 0; background: var(--accent); }\n  .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 12px; flex-shrink: 0; }\n  .controls button {\n    font: inherit; font-weight: 800; font-size: 15px; color: var(--primary-dark);\n    background: var(--accent); border: 0; border-radius: 999px; padding: 11px 20px; cursor: pointer;\n  }\n  .controls button.ghost { background: transparent; color: var(--text); border: 1px solid rgba(255,255,255,.35); }\n  .controls button:disabled { opacity: .4; cursor: default; }\n  @media (max-width: 480px) {\n    .slide { padding: 18px 14px; }\n    .icon { width: 70px; height: 70px; font-size: 32px; }\n  }\n<\/style>\n<\/head>\n<body>\n<header>\n  <span class=\"brand\">LULLU DIARY<\/span>\n  <span id=\"counter\"><\/span>\n  <span class=\"langs\">\n    <button type=\"button\" id=\"langEn\">English<\/button>\n    <button type=\"button\" id=\"langMl\">മലയാളം<\/button>\n  <\/span>\n<\/header>\n\n<main class=\"stage\" id=\"stage\"><\/main>\n\n<div class=\"bar\"><div id=\"progress\"><\/div><\/div>\n<div class=\"controls\">\n  <button class=\"ghost\" id=\"prev\" type=\"button\"><\/button>\n  <button id=\"toggle\" type=\"button\"><\/button>\n  <button class=\"ghost\" id=\"next\" type=\"button\"><\/button>\n<\/div>\n\n<script>\n(function () {\n  var START_LANG = \"__LANG__\";\n  var T = {\n    en: { prev: \"← Back\", next: \"Next →\", pause: \"⏸ Pause\", play: \"▶ Play\", replay: \"▶ Replay\", resume: \"▶ Resume\" },\n    ml: { prev: \"← മുമ്പ്\", next: \"അടുത്തത് →\", pause: \"⏸ നിർത്തുക\", play: \"▶ തുടരുക\", replay: \"▶ വീണ്ടും\", resume: \"▶ തുടരുക\" }\n  };\n  var SLIDES = [\n    { icon: \"📔\", step: { en: \"Welcome\", ml: \"സ്വാഗതം\" }, title: { en: \"LULLU DIARY\", ml: \"LULLU DIARY\" },\n      body: { en: \"Bills, orders, expenses, documents and events in one place. Your data stays on your phone.\",\n              ml: \"ബില്ലുകൾ, ഓർഡറുകൾ, ചെലവുകൾ, രേഖകൾ, ഇവന്റുകൾ എല്ലാം ഒരിടത്ത്. നിങ്ങളുടെ ഡാറ്റ ഫോണിൽ മാത്രം.\" } },\n    { icon: \"🔐\", step: { en: \"Login\", ml: \"ലോഗിൻ\" }, title: { en: \"Enter your name once\", ml: \"പേര് ഒരിക്കൽ മാത്രം\" },\n      items: [\n        { en: \"First time: enter your name\", ml: \"ആദ്യമായി: നിങ്ങളുടെ പേര് നൽകുക\" },\n        { en: \"After that the app opens directly\", ml: \"പിന്നീട് ആപ്പ് നേരിട്ട് തുറക്കും\" },\n        { en: \"Your name shows at the top\", ml: \"മുകളിൽ നിങ്ങളുടെ പേര് കാണും\" } ] },\n    { icon: \"🛒\", step: { en: \"Step 1\", ml: \"ഘട്ടം 1\" }, title: { en: \"Shop Orders\", ml: \"ഷോപ്പ് ഓർഡർ\" },\n      items: [\n        { en: \"Tap Order Now and search an item\", ml: \"ഓർഡർ ചെയ്യുക അമർത്തി സാധനം തിരയുക\" },\n        { en: \"Tap a quick amount or type it; unit starts as kg\", ml: \"ക്വിക്ക് തുക അമർത്തുക അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യുക; യൂണിറ്റ് ആദ്യം kg\" },\n        { en: \"Send on WhatsApp\", ml: \"WhatsApp-ൽ അയയ്ക്കുക\" } ] },\n    { icon: \"🧾\", step: { en: \"Step 2\", ml: \"ഘട്ടം 2\" }, title: { en: \"Add Bill\", ml: \"ബിൽ ചേർക്കുക\" },\n      items: [\n        { en: \"Tap Add Bill, paste the bill text or attach a photo\", ml: \"ബിൽ ചേർക്കുക അമർത്തി ബിൽ ടെക്സ്റ്റ് പേസ്റ്റ് ചെയ്യുക അല്ലെങ്കിൽ ഫോട്ടോ ചേർക്കുക\" },\n        { en: \"Press ENTER on an empty line to check items, then Save bill\", ml: \"ശൂന്യ വരിയിൽ ENTER അമർത്തി പരിശോധിച്ച് ബിൽ സേവ് ചെയ്യുക\" } ] },\n    { icon: \"💳\", step: { en: \"Step 3\", ml: \"ഘട്ടം 3\" }, title: { en: \"Invoices and Payment\", ml: \"ഇൻവോയ്സും പണമടയ്ക്കലും\" },\n      items: [\n        { en: \"See unpaid and paid bills\", ml: \"അടയ്ക്കാത്തതും അടച്ചതുമായ ബില്ലുകൾ കാണാം\" },\n        { en: \"Tap PAY and choose GPay or Cash, or Pay Part\", ml: \"PAY അമർത്തി GPay അല്ലെങ്കിൽ Cash തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ ഭാഗികമായി അടയ്ക്കുക\" } ] },\n    { icon: \"💸\", step: { en: \"Step 4\", ml: \"ഘട്ടം 4\" }, title: { en: \"My Expenses\", ml: \"എന്റെ ചെലവുകൾ\" },\n      items: [\n        { en: \"Choose a type, enter amount and payment method\", ml: \"തരം തിരഞ്ഞെടുക്കുക, തുകയും പണമടയ്ക്കുന്ന രീതിയും നൽകുക\" },\n        { en: \"Tap Save expense; the monthly budget is at the bottom\", ml: \"Save expense അമർത്തുക; മാസ ബജറ്റ് താഴെയുണ്ട്\" } ] },\n    { icon: \"📄\", step: { en: \"Step 5\", ml: \"ഘട്ടം 5\" }, title: { en: \"Documents and Renewal\", ml: \"രേഖകളും പുതുക്കലും\" },\n      items: [\n        { en: \"Save document expiry date; the alarm reminds you before\", ml: \"രേഖയുടെ കാലാവധി തീയതി സേവ് ചെയ്യുക; അലാറം മുൻകൂട്ടി ഓർമ്മിപ്പിക്കും\" },\n        { en: \"Tap ✎ Edit to change the date\", ml: \"തീയതി മാറ്റാൻ ✎ തിരുത്തുക അമർത്തുക\" },\n        { en: \"After renewal, attach the new photo; it replaces the old one\", ml: \"പുതുക്കിയ ശേഷം പുതിയ ഫോട്ടോ ചേർക്കുക; അത് പഴയതിന് പകരമാകും\" } ] },\n    { icon: \"📅\", step: { en: \"Step 6\", ml: \"ഘട്ടം 6\" }, title: { en: \"My Functions\", ml: \"എന്റെ ഇവന്റുകൾ\" },\n      items: [\n        { en: \"Choose a type, tap Save, then enter name, date and photo\", ml: \"ടൈപ്പ് തിരഞ്ഞെടുത്ത് Save അമർത്തി പേര്, തീയതി, ഫോട്ടോ നൽകുക\" },\n        { en: \"Tap the My Functions heading to show or hide the list\", ml: \"My Functions തലക്കെട്ടിൽ അമർത്തി ലിസ്റ്റ് കാണുക / മറയ്ക്കുക\" },\n        { en: \"Tap ✔ Mark as done after the event; it stays one month\", ml: \"ഇവന്റ് കഴിഞ്ഞാൽ ✔ പൂർത്തിയായി അമർത്തുക; ഒരു മാസം ലിസ്റ്റിൽ തുടരും\" },\n        { en: \"Done events are kept in the Done functions report\", ml: \"പൂർത്തിയായ ഇവന്റുകൾ 'പൂർത്തിയായ ഇവന്റുകളുടെ റിപ്പോർട്ടിൽ' സൂക്ഷിക്കും\" } ] },\n    { icon: \"📊\", step: { en: \"Step 7\", ml: \"ഘട്ടം 7\" }, title: { en: \"Reports\", ml: \"റിപ്പോർട്ടുകൾ\" },\n      items: [\n        { en: \"Choose one of the reports\", ml: \"റിപ്പോർട്ടുകളിൽ ഒന്ന് തിരഞ്ഞെടുക്കുക\" },\n        { en: \"Pick Daily, Weekly, Monthly or a custom date range\", ml: \"ദിവസം, ആഴ്ച, മാസം അല്ലെങ്കിൽ തീയതി പരിധി തിരഞ്ഞെടുക്കുക\" },\n        { en: \"Send the report on WhatsApp\", ml: \"WhatsApp-ൽ റിപ്പോർട്ട് അയയ്ക്കുക\" } ] },\n    { icon: \"💾\", step: { en: \"Step 8\", ml: \"ഘട്ടം 8\" }, title: { en: \"Backup and Reset\", ml: \"ബാക്കപ്പും റീസെറ്റും\" },\n      items: [\n        { en: \"Back up your data often and restore when needed\", ml: \"പതിവായി ബാക്കപ്പ് എടുക്കുക, ആവശ്യമുള്ളപ്പോൾ റീസ്റ്റോർ ചെയ്യുക\" },\n        { en: \"Reset All App Data needs PIN 1465 and deletes everything, including login\", ml: \"Reset All App Data-ക്ക് PIN 1465 വേണം; ലോഗിൻ ഉൾപ്പെടെ എല്ലാം മായും\" } ] },\n    { icon: \"🔒\", step: { en: \"Safety\", ml: \"സുരക്ഷ\" }, title: { en: \"Keep in Mind\", ml: \"ഓർക്കേണ്ട കാര്യങ്ങൾ\" },\n      items: [\n        { en: \"Never save bank PIN, OTP or passwords here\", ml: \"ബാങ്ക് PIN, OTP, പാസ്‌വേഡ് ഇവിടെ ഒരിക്കലും സേവ് ചെയ്യരുത്\" },\n        { en: \"Install only trusted apps from the official app store\", ml: \"വിശ്വസനീയമായ ആപ്പുകൾ മാത്രം ഔദ്യോഗിക ആപ്പ് സ്റ്റോറിൽ നിന്ന് ഇൻസ്റ്റാൾ ചെയ്യുക\" },\n        { en: \"Never share passwords or personal details with anyone\", ml: \"പാസ്‌വേഡും വ്യക്തിഗത വിവരങ്ങളും ആരുമായും പങ്കിടരുത്\" } ] },\n    { icon: \"🙏\", step: { en: \"Thank you\", ml: \"നന്ദി\" }, title: { en: \"LULLU DIARY\", ml: \"LULLU DIARY\" },\n      body: { en: \"For help, contact ANVAR MT · Instagram @aanv297\",\n              ml: \"സഹായത്തിന്: ANVAR MT · Instagram @aanv297\" } }\n  ];\n\n  var lang = START_LANG === \"ml\" ? \"ml\" : \"en\";\n  var DURATION = 6000;\n  var index = 0, playing = true, startedAt = 0, timer = null, raf = null;\n  var stage = document.getElementById(\"stage\");\n  var counter = document.getElementById(\"counter\");\n  var progress = document.getElementById(\"progress\");\n  var prevBtn = document.getElementById(\"prev\");\n  var nextBtn = document.getElementById(\"next\");\n  var toggleBtn = document.getElementById(\"toggle\");\n  var enBtn = document.getElementById(\"langEn\");\n  var mlBtn = document.getElementById(\"langMl\");\n\n  function esc(s) { return String(s).replace(/[&<>\"]/g, function (c) { return {\"&\":\"&amp;\",\"<\":\"&lt;\",\">\":\"&gt;\",'\"':\"&quot;\"}[c]; }); }\n\n  function build() {\n    stage.innerHTML = SLIDES.map(function (sl) {\n      var content = sl.items\n        ? \"<ul>\" + sl.items.map(function (it) { return \"<li>\" + esc(it[lang]) + \"<\/li>\"; }).join(\"\") + \"<\/ul>\"\n        : \"<p>\" + esc(sl.body[lang]) + \"<\/p>\";\n      var audio = '';\n      return '<section class=\"slide\"><div class=\"icon\">' + sl.icon + '<\/div>' +\n             '<div class=\"step\">' + esc(sl.step[lang]) + '<\/div>' +\n             '<h1>' + esc(sl.title[lang]) + '<\/h1>' + content + '<\/section>';\n    }).join(\"\");\n    var l = T[lang];\n    prevBtn.textContent = l.prev; nextBtn.textContent = l.next;\n    toggleBtn.textContent = playing ? l.pause : l.play;\n    enBtn.classList.toggle(\"on\", lang === \"en\");\n    mlBtn.classList.toggle(\"on\", lang === \"ml\");\n    document.documentElement.lang = lang;\n    document.body.style.fontFamily = lang === \"ml\" ? \"'Noto Sans Malayalam','Manjari','Segoe UI',Arial,sans-serif\" : \"'Segoe UI',Arial,sans-serif\";\n  }\n\n  function show(i) {\n    var slides = stage.querySelectorAll(\".slide\");\n    index = Math.max(0, Math.min(slides.length - 1, i));\n    slides.forEach(function (s, n) { s.classList.toggle(\"active\", n === index); });\n    counter.textContent = (index + 1) + \" / \" + slides.length;\n    prevBtn.disabled = index === 0;\n    nextBtn.disabled = index === slides.length - 1;\n    restartTimer();\n  }\n\n  function tick() {\n    progress.style.width = Math.min(100, ((Date.now() - startedAt) / DURATION) * 100) + \"%\";\n    if (playing) raf = requestAnimationFrame(tick);\n  }\n\n  function restartTimer() {\n    clearTimeout(timer); cancelAnimationFrame(raf);\n    progress.style.width = \"0%\";\n    startedAt = Date.now();\n    if (!playing) return;\n    raf = requestAnimationFrame(tick);\n    timer = setTimeout(function () {\n      if (index < SLIDES.length - 1) show(index + 1);\n      else { playing = false; toggleBtn.textContent = T[lang].replay; }\n    }, DURATION);\n  }\n\n  function setLang(next) {\n    if (next === lang) return;\n    lang = next;\n    build(); show(index);\n  }\n\n  toggleBtn.onclick = function () {\n    if (!playing && index === SLIDES.length - 1) show(0);\n    playing = !playing;\n    toggleBtn.textContent = playing ? T[lang].pause : T[lang].resume;\n    restartTimer();\n  };\n  prevBtn.onclick = function () { show(index - 1); };\n  nextBtn.onclick = function () { show(index + 1); };\n  enBtn.onclick = function () { setLang(\"en\"); };\n  mlBtn.onclick = function () { setLang(\"ml\"); };\n\n  document.addEventListener(\"keydown\", function (e) {\n    if (e.key === \"ArrowRight\") show(index + 1);\n    if (e.key === \"ArrowLeft\") show(index - 1);\n    if (e.key === \" \") { e.preventDefault(); toggleBtn.click(); }\n  });\n\n  build();\n  show(0);\n})();\n<\/script>\n<\/body>\n<\/html>\n";
   var btn = document.getElementById("videoGuideBtn");
   if (!btn) return;
   btn.addEventListener("click", function () {
@@ -12519,8 +12521,8 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
 </script>
 <script id="language-headings-fix">
 (function () {
-  var MAP = {"Bill from Shop":"കടയിൽ നിന്നുള്ള ബിൽ", "Order To Shop":"കടയിലേക്ക് ഓർഡർ", "Documents":"രേഖകൾ", "Reports":"റിപ്പോർട്ടുകൾ", "Invoices":"ഇൻവോയ്സുകൾ", "Expense":"ചെലവ്", "🎬 May I help you?":"🎬 എനിക്ക് സഹായിക്കാമോ?", "Expense":"ചെലവ്", "🛒 Shop Now": "🛒 ഓർഡർ ചെയ്യുക", "Shop": "കട", "Shop sheet": "ഓർഡർ ഷീറ്റ്", "Store selection": "കട തിരഞ്ഞെടുക്കൽ", "Add bill items below (one item per line) or paste the full bill": "താഴെ ബില്ല് ഇനങ്ങൾ ചേർക്കുക (ഓരോ വരിയിലും ഒന്ന്) അല്ലെങ്കിൽ മുഴുവൻ ബില്ലും പേസ്റ്റ് ചെയ്യുക", "Store name (saved permanently)": "കടയുടെ പേര് (സ്ഥിരമായി സേവ് ചെയ്യും)", "Bill date": "ബിൽ തീയതി", "Payment status": "പണമടയ്ക്കൽ നില", "Set alarm for amount (trigger when total >= amount)": "തുകയ്ക്ക് അലാറം സെറ്റ് ചെയ്യുക (ആകെ തുക ≥ തുക ആകുമ്പോൾ)", "Grand Total (All Bills)": "മൊത്തം തുക (എല്ലാ ബില്ലുകളും)", "Unpaid Bills · Total": "അടയ്ക്കാത്ത ബില്ലുകൾ · ആകെ", "Paid Bills · Total": "അടച്ച ബില്ലുകൾ · ആകെ", "Paid Bills Report": "അടച്ച ബില്ലുകളുടെ റിപ്പോർട്ട്", "Saved stores:": "സേവ് ചെയ്ത കടകൾ:", "Choose date": "തീയതി തിരഞ്ഞെടുക്കുക", "Choose week": "ആഴ്ച തിരഞ്ഞെടുക്കുക", "Choose month": "മാസം തിരഞ്ഞെടുക്കുക", "Currency symbol": "കറൻസി ചിഹ്നം", "Monthly Expense Budget": "മാസ ചെലവ് ബജറ്റ്", "Monthly limit": "മാസ പരിധി", "Expense type": "ചെലവിന്റെ തരം", "Amount": "തുക", "Payment method": "പണമടയ്ക്കുന്ന രീതി", "Date": "തീയതി", "Notes": "കുറിപ്പുകൾ", "Attach bills": "ബില്ലുകൾ അറ്റാച്ച് ചെയ്യുക", "Month": "മാസം", "Alarm Active — Reasons:": "അലാറം സജീവം — കാരണങ്ങൾ:", "ALARM ACTIVE!": "അലാറം സജീവം!", "My Documents and Expenses": "എന്റെ രേഖകളും ചെലവുകളും", "Person name": "വ്യക്തിയുടെ പേര്", "Document name (click or type first letter)": "രേഖയുടെ പേര് (ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ ആദ്യ അക്ഷരം ടൈപ്പ് ചെയ്യുക)", "Expiry date":"കാലാവധി തീയതി", "Notify days before":"ദിവസം മുമ്പ് അറിയിക്കുക", "Attach / Photo":"അറ്റാച്ച് / ഫോട്ടോ", "Attach":"അറ്റാച്ച്", "📎 Attach":"📎 അറ്റാച്ച്", "📷 Photo":"📷 ഫോട്ടോ", "Document expiry date": "രേഖയുടെ കാലാവധി തീയതി", "Remind the date before": "തീയതിക്ക് മുമ്പ് ഓർമ്മിപ്പിക്കുക", "Attach document / scan / photo": "രേഖ / സ്കാൻ / ഫോട്ടോ അറ്റാച്ച് ചെയ്യുക", "Attach Document": "രേഖ അറ്റാച്ച് ചെയ്യുക", "Manual entry": "കൈകൊണ്ട് നൽകുക", "Bill payment type": "ബിൽ പണമടയ്ക്കുന്ന തരം", "Paid Receipt": "പണമടച്ച രസീത്", "Attach bill / document": "ബിൽ / രേഖ അറ്റാച്ച് ചെയ്യുക", "Attach Bill / Doc": "ബിൽ / രേഖ അറ്റാച്ച് ചെയ്യുക", "Payment date": "പണമടച്ച തീയതി", "Payment Reminder Report": "പണമടയ്ക്കൽ ഓർമ്മപ്പെടുത്തൽ റിപ്പോർട്ട്", "Event type (click or type first letter)": "ഇവന്റിന്റെ തരം (ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ ആദ്യ അക്ഷരം ടൈപ്പ് ചെയ്യുക)", "Event date": "ഇവന്റ് തീയതി", "Attach Documents": "രേഖകൾ അറ്റാച്ച് ചെയ്യുക", "Venue / notes": "സ്ഥലം / കുറിപ്പുകൾ", "🏥 Hospital & Medicine": "🏥 ആശുപത്രിയും മരുന്നും", "Medicines & bills": "മരുന്നുകളും ബില്ലുകളും", "🎓 School": "🎓 സ്കൂൾ", "+ Add child": "+ കുട്ടിയെ ചേർക്കുക", "Class teachers & subject teachers": "ക്ലാസ് അധ്യാപകരും വിഷയ അധ്യാപകരും", "Time table": "സമയക്രമം", "Progress card": "പുരോഗതി കാർഡ്", "Mark sheets": "മാർക്ക് ഷീറ്റുകൾ", "Holidays": "അവധികൾ", "Fee": "ഫീസ്", "📊 Reports": "📊 റിപ്പോർട്ടുകൾ", "Are you sure you need to delete?": "ഇല്ലാതാക്കണമെന്ന് ഉറപ്പാണോ?", "Events": "ഇവന്റുകൾ", "Event types": "ഇവന്റ് തരങ്ങൾ", "New event": "പുതിയ ഇവന്റ്", "Event name": "ഇവന്റിന്റെ പേര്", "Event date": "ഇവന്റ് തീയതി", "Notify days before": "എത്ര ദിവസം മുമ്പ് അറിയിക്കണം", "Notes": "കുറിപ്പുകൾ", "Venue / notes": "സ്ഥലം / കുറിപ്പുകൾ", "View all": "എല്ലാം കാണുക", "Calendar": "കലണ്ടർ", "January": "ജനുവരി", "February": "ഫെബ്രുവരി", "March": "മാർച്ച്", "April": "ഏപ്രിൽ", "May": "മേയ്", "June": "ജൂൺ", "July": "ജൂലൈ", "August": "ഓഗസ്റ്റ്", "September": "സെപ്റ്റംബർ", "October": "ഒക്ടോബർ", "November": "നവംബർ", "December": "ഡിസംബർ",
-    "Add Bill": "ബിൽ ചേർക്കുക", "Order": "ഓർഡർ", "Order Now": "ഇപ്പോൾ ഓർഡർ ചെയ്യുക", "Customer": "ഉപഭോക്താവ്", "Store": "കട", "Store name": "കടയുടെ പേര്", "Select store": "കട തിരഞ്ഞെടുക്കുക", "Search": "തിരയുക", "Search item": "സാധനം തിരയുക", "Search items": "സാധനങ്ങൾ തിരയുക", "Clear": "മായ്ക്കുക", "Clear search": "തിരച്ചിൽ മായ്ക്കുക", "Save": "സേവ് ചെയ്യുക", "Save bill": "ബിൽ സേവ് ചെയ്യുക", "Save expense": "ചെലവ് സേവ് ചെയ്യുക", "Cancel": "റദ്ദാക്കുക", "Close": "അടയ്ക്കുക", "Delete": "ഇല്ലാതാക്കുക", "Edit": "തിരുത്തുക", "Update": "പുതുക്കുക", "Add new": "പുതിയത് ചേർക്കുക", "Add item": "സാധനം ചേർക്കുക", "Item name": "സാധനത്തിന്റെ പേര്", "Item": "സാധനം", "Quantity": "അളവ്", "Unit": "യൂണിറ്റ്", "Price": "വില", "Total": "ആകെ", "Subtotal": "ഉപമൊത്തം", "Grand Total": "ആകെ മൊത്തം", "Paid": "അടച്ചു", "Unpaid": "അടച്ചിട്ടില്ല", "Payment": "പണമടയ്ക്കൽ", "Pay": "അടയ്ക്കുക", "PAY": "അടയ്ക്കുക", "Cash": "പണം", "Bank Transfer": "ബാങ്ക് വഴി പണമിടപാട്", "GPay": "ജി പേ", "Payment details": "പണമടയ്ക്കൽ വിവരങ്ങൾ", "Choose payment method": "പണമടയ്ക്കുന്ന രീതി തിരഞ്ഞെടുക്കുക", "Bill": "ബിൽ", "Bills": "ബില്ലുകൾ", "Invoice": "ഇൻവോയ്സ്", "Invoices": "ഇൻവോയ്സുകൾ", "Report": "റിപ്പോർട്ട്", "Reports": "റിപ്പോർട്ടുകൾ", "Daily": "ദിവസം", "Weekly": "ആഴ്ച", "Monthly": "മാസം", "Yearly": "വർഷം", "Today": "ഇന്ന്", "Yesterday": "ഇന്നലെ", "Tomorrow": "നാളെ", "From date": "ആരംഭ തീയതി", "To date": "അവസാന തീയതി", "Start date": "ആരംഭ തീയതി", "End date": "അവസാന തീയതി", "Choose date": "തീയതി തിരഞ്ഞെടുക്കുക", "Choose month": "മാസം തിരഞ്ഞെടുക്കുക", "Choose year": "വർഷം തിരഞ്ഞെടുക്കുക", "Settings": "ക്രമീകരണങ്ങൾ", "Language": "ഭാഷ", "English": "ഇംഗ്ലീഷ്", "Malayalam": "മലയാളം", "Alarm": "അലാറം", "Alarm settings": "അലാറം ക്രമീകരണങ്ങൾ", "Pause alarm sound": "അലാറം ശബ്ദം താൽക്കാലികമായി നിർത്തുക", "Turn off alarm": "അലാറം ഓഫ് ചെയ്യുക", "Resume": "പുനരാരംഭിക്കുക", "Enable": "പ്രവർത്തനക്ഷമമാക്കുക", "Disable": "നിർജ്ജീവമാക്കുക", "On": "ഓൺ", "Off": "ഓഫ്", "Name": "പേര്", "Phone number": "ഫോൺ നമ്പർ", "WhatsApp number": "വാട്സ്ആപ്പ് നമ്പർ", "Address": "വിലാസം", "Notes": "കുറിപ്പുകൾ", "Remark": "അഭിപ്രായക്കുറിപ്പ്", "Description": "വിവരണം", "Type": "തരം", "Choose type": "തരം തിരഞ്ഞെടുക്കുക", "Expense type": "ചെലവിന്റെ തരം", "Amount": "തുക", "Date": "തീയതി", "Month": "മാസം", "Year": "വർഷം", "Attach": "അറ്റാച്ച് ചെയ്യുക", "Photo": "ഫോട്ടോ", "Document": "രേഖ", "Documents": "രേഖകൾ", "Expiry date": "കാലാവധി തീയതി", "Reminder": "ഓർമ്മപ്പെടുത്തൽ", "Reminders": "ഓർമ്മപ്പെടുത്തലുകൾ", "Backup": "ബാക്കപ്പ്", "Restore": "പുനഃസ്ഥാപിക്കുക", "Backup all data": "എല്ലാ വിവരങ്ങളും ബാക്കപ്പ് ചെയ്യുക", "Restore backup": "ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുക", "Reset all data": "എല്ലാ വിവരങ്ങളും പുനഃസജ്ജമാക്കുക", "View all": "എല്ലാം കാണുക", "Show more": "കൂടുതൽ കാണിക്കുക", "Show less": "കുറച്ച് കാണിക്കുക", "No records found": "രേഖകളൊന്നും കണ്ടെത്തിയില്ല", "No data available": "വിവരങ്ങളൊന്നും ലഭ്യമല്ല", "Loading...": "ലോഡ് ചെയ്യുന്നു...", "Please wait...": "ദയവായി കാത്തിരിക്കുക...", "Are you sure?": "ഉറപ്പാണോ?", "Confirm": "സ്ഥിരീകരിക്കുക", "Success": "വിജയിച്ചു", "Error": "പിശക്", "Warning": "മുന്നറിയിപ്പ്", "Select customer": "ഉപഭോക്താവിനെ തിരഞ്ഞെടുക്കുക", "Default customer": "സ്ഥിര ഉപഭോക്താവ്", "Add customer": "ഉപഭോക്താവിനെ ചേർക്കുക", "Customer name": "ഉപഭോക്താവിന്റെ പേര്", "Add store": "കട ചേർക്കുക", "Store selection": "കട തിരഞ്ഞെടുക്കൽ", "My Expenses": "എന്റെ ചെലവുകൾ", "My Documents": "എന്റെ രേഖകൾ", "Shop Orders": "കട ഓർഡറുകൾ", "Order to Shop": "കടയിലേക്ക് ഓർഡർ", "Bill from Shop": "കടയിൽ നിന്നുള്ള ബിൽ", "Price Finder": "വില കണ്ടെത്തൽ", "Compare prices": "വിലകൾ താരതമ്യം ചെയ്യുക", "Search prices": "വിലകൾ തിരയുക", "Enter amount": "തുക നൽകുക", "Enter name": "പേര് നൽകുക", "Required": "നിർബന്ധമാണ്", "Optional": "നിർബന്ധമില്ല", "Choose": "തിരഞ്ഞെടുക്കുക", "Select": "തിരഞ്ഞെടുക്കുക", "Apply": "പ്രയോഗിക്കുക", "Print": "പ്രിന്റ് ചെയ്യുക", "Download": "ഡൗൺലോഡ് ചെയ്യുക", "Share": "പങ്കിടുക", "Send": "അയയ്ക്കുക", "Back": "തിരികെ", "Next": "അടുത്തത്", "Previous": "മുമ്പത്തേത്", "Home": "ഹോം", "Menu": "മെനു", "Help": "സഹായം", "Support": "പിന്തുണ"};
+  var MAP = {"Add Credit Bills":"കടയിൽ നിന്നുള്ള ക്രെഡിറ്റ് ബില്ലുകൾ", "Order To Shop":"കടയിലേക്ക് ഓർഡർ", "Documents":"രേഖകൾ", "Reports":"റിപ്പോർട്ടുകൾ", "Invoices":"ഇൻവോയ്സുകൾ", "Expense":"ചെലവ്", "🎬 May I help you?":"🎬 എനിക്ക് സഹായിക്കാമോ?", "Expense":"ചെലവ്", "🛒 Shop Now": "🛒 ഓർഡർ ചെയ്യുക", "Shop": "കട", "Shop sheet": "ഓർഡർ ഷീറ്റ്", "Store selection": "കട തിരഞ്ഞെടുക്കൽ", "Add bill items below (one item per line) or paste the full bill": "താഴെ ബില്ല് ഇനങ്ങൾ ചേർക്കുക (ഓരോ വരിയിലും ഒന്ന്) അല്ലെങ്കിൽ മുഴുവൻ ബില്ലും പേസ്റ്റ് ചെയ്യുക", "Store name (saved permanently)": "കടയുടെ പേര് (സ്ഥിരമായി സേവ് ചെയ്യും)", "Bill date": "ബിൽ തീയതി", "Payment status": "പണമടയ്ക്കൽ നില", "Set alarm for amount (trigger when total >= amount)": "തുകയ്ക്ക് അലാറം സെറ്റ് ചെയ്യുക (ആകെ തുക ≥ തുക ആകുമ്പോൾ)", "Grand Total (All Bills)": "മൊത്തം തുക (എല്ലാ ബില്ലുകളും)", "Unpaid Bills · Total": "അടയ്ക്കാത്ത ബില്ലുകൾ · ആകെ", "Paid Bills · Total": "അടച്ച ബില്ലുകൾ · ആകെ", "Paid Bills Report": "അടച്ച ബില്ലുകളുടെ റിപ്പോർട്ട്", "Saved stores:": "സേവ് ചെയ്ത കടകൾ:", "Choose date": "തീയതി തിരഞ്ഞെടുക്കുക", "Choose week": "ആഴ്ച തിരഞ്ഞെടുക്കുക", "Choose month": "മാസം തിരഞ്ഞെടുക്കുക", "Currency symbol": "കറൻസി ചിഹ്നം", "Monthly Expense Budget": "മാസ ചെലവ് ബജറ്റ്", "Monthly limit": "മാസ പരിധി", "Expense type": "ചെലവിന്റെ തരം", "Amount": "തുക", "Payment method": "പണമടയ്ക്കുന്ന രീതി", "Date": "തീയതി", "Notes": "കുറിപ്പുകൾ", "Attach bills": "ബില്ലുകൾ അറ്റാച്ച് ചെയ്യുക", "Month": "മാസം", "Alarm Active — Reasons:": "അലാറം സജീവം — കാരണങ്ങൾ:", "ALARM ACTIVE!": "അലാറം സജീവം!", "My Documents and Expenses": "എന്റെ രേഖകളും ചെലവുകളും", "Person name": "വ്യക്തിയുടെ പേര്", "Document name (click or type first letter)": "രേഖയുടെ പേര് (ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ ആദ്യ അക്ഷരം ടൈപ്പ് ചെയ്യുക)", "Expiry date":"കാലാവധി തീയതി", "Notify days before":"ദിവസം മുമ്പ് അറിയിക്കുക", "Attach / Photo":"അറ്റാച്ച് / ഫോട്ടോ", "Attach":"അറ്റാച്ച്", "📎 Attach":"📎 അറ്റാച്ച്", "📷 Photo":"📷 ഫോട്ടോ", "Document expiry date": "രേഖയുടെ കാലാവധി തീയതി", "Remind the date before": "തീയതിക്ക് മുമ്പ് ഓർമ്മിപ്പിക്കുക", "Attach document / scan / photo": "രേഖ / സ്കാൻ / ഫോട്ടോ അറ്റാച്ച് ചെയ്യുക", "Attach Document": "രേഖ അറ്റാച്ച് ചെയ്യുക", "Manual entry": "കൈകൊണ്ട് നൽകുക", "Bill payment type": "ബിൽ പണമടയ്ക്കുന്ന തരം", "Paid Receipt": "പണമടച്ച രസീത്", "Attach bill / document": "ബിൽ / രേഖ അറ്റാച്ച് ചെയ്യുക", "Attach Bill / Doc": "ബിൽ / രേഖ അറ്റാച്ച് ചെയ്യുക", "Payment date": "പണമടച്ച തീയതി", "Payment Reminder Report": "പണമടയ്ക്കൽ ഓർമ്മപ്പെടുത്തൽ റിപ്പോർട്ട്", "Function type (click or type first letter)": "ഇവന്റിന്റെ തരം (ക്ലിക്ക് ചെയ്യുക അല്ലെങ്കിൽ ആദ്യ അക്ഷരം ടൈപ്പ് ചെയ്യുക)", "Function date": "ഇവന്റ് തീയതി", "Attach Documents": "രേഖകൾ അറ്റാച്ച് ചെയ്യുക", "Venue / notes": "സ്ഥലം / കുറിപ്പുകൾ", "🏥 Hospital & Medicine": "🏥 ആശുപത്രിയും മരുന്നും", "Medicines & bills": "മരുന്നുകളും ബില്ലുകളും", "🎓 School": "🎓 സ്കൂൾ", "+ Add child": "+ കുട്ടിയെ ചേർക്കുക", "Class teachers & subject teachers": "ക്ലാസ് അധ്യാപകരും വിഷയ അധ്യാപകരും", "Time table": "സമയക്രമം", "Progress card": "പുരോഗതി കാർഡ്", "Mark sheets": "മാർക്ക് ഷീറ്റുകൾ", "Holidays": "അവധികൾ", "Fee": "ഫീസ്", "📊 Reports": "📊 റിപ്പോർട്ടുകൾ", "Are you sure you need to delete?": "ഇല്ലാതാക്കണമെന്ന് ഉറപ്പാണോ?", "Functions": "ഇവന്റുകൾ", "Function types": "ഇവന്റ് തരങ്ങൾ", "New function": "പുതിയ ഇവന്റ്", "Function name": "ഇവന്റിന്റെ പേര്", "Function date": "ഇവന്റ് തീയതി", "Notify days before": "എത്ര ദിവസം മുമ്പ് അറിയിക്കണം", "Notes": "കുറിപ്പുകൾ", "Venue / notes": "സ്ഥലം / കുറിപ്പുകൾ", "View all": "എല്ലാം കാണുക", "Calendar": "കലണ്ടർ", "January": "ജനുവരി", "February": "ഫെബ്രുവരി", "March": "മാർച്ച്", "April": "ഏപ്രിൽ", "May": "മേയ്", "June": "ജൂൺ", "July": "ജൂലൈ", "August": "ഓഗസ്റ്റ്", "September": "സെപ്റ്റംബർ", "October": "ഒക്ടോബർ", "November": "നവംബർ", "December": "ഡിസംബർ",
+    "Add Bill": "ബിൽ ചേർക്കുക", "Order": "ഓർഡർ", "Order Now": "ഇപ്പോൾ ഓർഡർ ചെയ്യുക", "Customer": "ഉപഭോക്താവ്", "Store": "കട", "Store name": "കടയുടെ പേര്", "Select store": "കട തിരഞ്ഞെടുക്കുക", "Search": "തിരയുക", "Search item": "സാധനം തിരയുക", "Search items": "സാധനങ്ങൾ തിരയുക", "Clear": "മായ്ക്കുക", "Clear search": "തിരച്ചിൽ മായ്ക്കുക", "Save": "സേവ് ചെയ്യുക", "Save bill": "ബിൽ സേവ് ചെയ്യുക", "Save expense": "ചെലവ് സേവ് ചെയ്യുക", "Cancel": "റദ്ദാക്കുക", "Close": "അടയ്ക്കുക", "Delete": "ഇല്ലാതാക്കുക", "Edit": "തിരുത്തുക", "Update": "പുതുക്കുക", "Add new": "പുതിയത് ചേർക്കുക", "Add item": "സാധനം ചേർക്കുക", "Item name": "സാധനത്തിന്റെ പേര്", "Item": "സാധനം", "Quantity": "അളവ്", "Unit": "യൂണിറ്റ്", "Price": "വില", "Total": "ആകെ", "Subtotal": "ഉപമൊത്തം", "Grand Total": "ആകെ മൊത്തം", "Paid": "അടച്ചു", "Unpaid": "അടച്ചിട്ടില്ല", "Payment": "പണമടയ്ക്കൽ", "Pay": "അടയ്ക്കുക", "PAY": "അടയ്ക്കുക", "Cash": "പണം", "Bank Transfer": "ബാങ്ക് വഴി പണമിടപാട്", "GPay": "ജി പേ", "Payment details": "പണമടയ്ക്കൽ വിവരങ്ങൾ", "Choose payment method": "പണമടയ്ക്കുന്ന രീതി തിരഞ്ഞെടുക്കുക", "Bill": "ബിൽ", "Bills": "ബില്ലുകൾ", "Invoice": "ഇൻവോയ്സ്", "Invoices": "ഇൻവോയ്സുകൾ", "Report": "റിപ്പോർട്ട്", "Reports": "റിപ്പോർട്ടുകൾ", "Daily": "ദിവസം", "Weekly": "ആഴ്ച", "Monthly": "മാസം", "Yearly": "വർഷം", "Today": "ഇന്ന്", "Yesterday": "ഇന്നലെ", "Tomorrow": "നാളെ", "From date": "ആരംഭ തീയതി", "To date": "അവസാന തീയതി", "Start date": "ആരംഭ തീയതി", "End date": "അവസാന തീയതി", "Choose date": "തീയതി തിരഞ്ഞെടുക്കുക", "Choose month": "മാസം തിരഞ്ഞെടുക്കുക", "Choose year": "വർഷം തിരഞ്ഞെടുക്കുക", "Settings": "ക്രമീകരണങ്ങൾ", "Language": "ഭാഷ", "English": "ഇംഗ്ലീഷ്", "Malayalam": "മലയാളം", "Alarm": "അലാറം", "Alarm settings": "അലാറം ക്രമീകരണങ്ങൾ", "Pause alarm sound": "അലാറം ശബ്ദം താൽക്കാലികമായി നിർത്തുക", "Turn off alarm": "അലാറം ഓഫ് ചെയ്യുക", "Resume": "പുനരാരംഭിക്കുക", "Enable": "പ്രവർത്തനക്ഷമമാക്കുക", "Disable": "നിർജ്ജീവമാക്കുക", "On": "ഓൺ", "Off": "ഓഫ്", "Name": "പേര്", "Phone number": "ഫോൺ നമ്പർ", "WhatsApp number": "വാട്സ്ആപ്പ് നമ്പർ", "Address": "വിലാസം", "Notes": "കുറിപ്പുകൾ", "Remark": "അഭിപ്രായക്കുറിപ്പ്", "Description": "വിവരണം", "Type": "തരം", "Choose type": "തരം തിരഞ്ഞെടുക്കുക", "Expense type": "ചെലവിന്റെ തരം", "Amount": "തുക", "Date": "തീയതി", "Month": "മാസം", "Year": "വർഷം", "Attach": "അറ്റാച്ച് ചെയ്യുക", "Photo": "ഫോട്ടോ", "Document": "രേഖ", "Documents": "രേഖകൾ", "Expiry date": "കാലാവധി തീയതി", "Reminder": "ഓർമ്മപ്പെടുത്തൽ", "Reminders": "ഓർമ്മപ്പെടുത്തലുകൾ", "Backup": "ബാക്കപ്പ്", "Restore": "പുനഃസ്ഥാപിക്കുക", "Backup all data": "എല്ലാ വിവരങ്ങളും ബാക്കപ്പ് ചെയ്യുക", "Restore backup": "ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുക", "Reset all data": "എല്ലാ വിവരങ്ങളും പുനഃസജ്ജമാക്കുക", "View all": "എല്ലാം കാണുക", "Show more": "കൂടുതൽ കാണിക്കുക", "Show less": "കുറച്ച് കാണിക്കുക", "No records found": "രേഖകളൊന്നും കണ്ടെത്തിയില്ല", "No data available": "വിവരങ്ങളൊന്നും ലഭ്യമല്ല", "Loading...": "ലോഡ് ചെയ്യുന്നു...", "Please wait...": "ദയവായി കാത്തിരിക്കുക...", "Are you sure?": "ഉറപ്പാണോ?", "Confirm": "സ്ഥിരീകരിക്കുക", "Success": "വിജയിച്ചു", "Error": "പിശക്", "Warning": "മുന്നറിയിപ്പ്", "Select customer": "ഉപഭോക്താവിനെ തിരഞ്ഞെടുക്കുക", "Default customer": "സ്ഥിര ഉപഭോക്താവ്", "Add customer": "ഉപഭോക്താവിനെ ചേർക്കുക", "Customer name": "ഉപഭോക്താവിന്റെ പേര്", "Add store": "കട ചേർക്കുക", "Store selection": "കട തിരഞ്ഞെടുക്കൽ", "My Expenses": "എന്റെ ചെലവുകൾ", "My Documents": "എന്റെ രേഖകൾ", "Shop Orders": "കട ഓർഡറുകൾ", "Order to Shop": "കടയിലേക്ക് ഓർഡർ", "Add Credit Bills": "കടയിൽ നിന്നുള്ള ക്രെഡിറ്റ് ബില്ലുകൾ", "Price Finder": "വില കണ്ടെത്തൽ", "Compare prices": "വിലകൾ താരതമ്യം ചെയ്യുക", "Search prices": "വിലകൾ തിരയുക", "Enter amount": "തുക നൽകുക", "Enter name": "പേര് നൽകുക", "Required": "നിർബന്ധമാണ്", "Optional": "നിർബന്ധമില്ല", "Choose": "തിരഞ്ഞെടുക്കുക", "Select": "തിരഞ്ഞെടുക്കുക", "Apply": "പ്രയോഗിക്കുക", "Print": "പ്രിന്റ് ചെയ്യുക", "Download": "ഡൗൺലോഡ് ചെയ്യുക", "Share": "പങ്കിടുക", "Send": "അയയ്ക്കുക", "Back": "തിരികെ", "Next": "അടുത്തത്", "Previous": "മുമ്പത്തേത്", "Home": "ഹോം", "Menu": "മെനു", "Help": "സഹായം", "Support": "പിന്തുണ"};
   function current() {
     try { return localStorage.getItem("luluShoppingDiaryLang") === "ml" ? "ml" : "en"; } catch (e) { return "en"; }
   }
@@ -12690,7 +12692,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
     box.style.cssText = "width:100%;max-width:420px;max-height:88vh;overflow:auto;background:#fffdfb;border-radius:18px;padding:16px;border:1px solid #d4a345;";
     var heading = document.createElement("div");
     heading.style.cssText = "font-weight:900;font-size:16px;color:#7e2446;margin-bottom:12px;";
-    heading.textContent = (ml() ? "പുതിയ ഇവന്റ് · " : "New event · ") + typeLabel(type);
+    heading.textContent = (ml() ? "പുതിയ ഇവന്റ് · " : "New function · ") + typeLabel(type);
 
     function field(labelText, control) {
       var wrap = document.createElement("div");
@@ -12703,7 +12705,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
     }
     var name = document.createElement("input");
     name.type = "text";
-    name.placeholder = ml() ? "ഇവന്റിന്റെ പേര്" : "Event name";
+    name.placeholder = ml() ? "ഇവന്റിന്റെ പേര്" : "Function name";
     name.autocomplete = "off";
     name.style.width = "100%";
 
@@ -12757,12 +12759,12 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
       var eventName = name.value.trim();
       var eventDate = date.value;
       if (!eventName) {
-        alert(ml() ? "ഇവന്റിന്റെ പേര് നൽകുക." : "Enter the event name.");
+        alert(ml() ? "ഇവന്റിന്റെ പേര് നൽകുക." : "Enter the function name.");
         name.focus();
         return;
       }
       if (!eventDate) {
-        alert(ml() ? "തീയതി തിരഞ്ഞെടുക്കുക." : "Choose the event date.");
+        alert(ml() ? "തീയതി തിരഞ്ഞെടുക്കുക." : "Choose the function date.");
         date.focus();
         return;
       }
@@ -12808,7 +12810,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
 
   $("evNext").onclick = function () {
     var t = $("evType").value;
-    if (!t) { alert(ml() ? "ആദ്യം ഒരു ടൈപ്പ് തിരഞ്ഞെടുക്കുക." : "Select an event type first."); return; }
+    if (!t) { alert(ml() ? "ആദ്യം ഒരു ടൈപ്പ് തിരഞ്ഞെടുക്കുക." : "Select a function type first."); return; }
     openForm(t);
   };
 
@@ -12818,7 +12820,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
     var list = events.slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     if (!list.length) {
       var empty = document.createElement("div"); empty.className = "muted"; empty.style.fontSize = "12px";
-      empty.textContent = ml() ? "ഇവന്റുകൾ ഇതുവരെ ചേർത്തിട്ടില്ല." : "No events added yet.";
+      empty.textContent = ml() ? "ഇവന്റുകൾ ഇതുവരെ ചേർത്തിട്ടില്ല." : "No functions added yet.";
       host.appendChild(empty); return;
     }
     list.forEach(function (ev) {
@@ -12851,7 +12853,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
       var del = document.createElement("button"); del.type = "button"; del.className = "btn danger sm";
       del.textContent = ml() ? "ഡിലീറ്റ്" : "Delete";
       del.onclick = function () {
-        if (!confirm(ml() ? "ഈ ഇവന്റ് ഡിലീറ്റ് ചെയ്യണോ?" : "Delete this event?")) return;
+        if (!confirm(ml() ? "ഈ ഇവന്റ് ഡിലീറ്റ് ചെയ്യണോ?" : "Delete this function?")) return;
         events = events.filter(function (x) { return x.id !== ev.id; });
         store(EVENTS_KEY, events); renderEvents();
       };
@@ -12865,7 +12867,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
     events.forEach(function (ev) {
       var d = daysBetween(t, ev.date);
       if (d >= 0 && d <= ev.notify) {
-        out.push((ml() ? "ഇവന്റ് " : "Event ") + (d === 0 ? (ml() ? "ഇന്ന്" : "today") : (ml() ? d + " ദിവസത്തിനുള്ളിൽ" : "in " + d + "d")) + ": " + ev.name + " (" + ev.type + ")");
+        out.push((ml() ? "ഇവന്റ് " : "Function ") + (d === 0 ? (ml() ? "ഇന്ന്" : "today") : (ml() ? d + " ദിവസത്തിനുള്ളിൽ" : "in " + d + "d")) + ": " + ev.name + " (" + ev.type + ")");
       }
     });
     return out;
@@ -13012,10 +13014,10 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
   }
   var CATS = [
     builtinCat({ en: "Expense types", ml: "എക്സ്പെൻസ് ടൈപ്പുകൾ", icon: "💸", ph: "New expense type", phMl: "പുതിയ എക്സ്പെൻസ് ടൈപ്പ്", builtin: ["Gas", "Gift", "Charity", "School Fee", "Food", "Taxi", "EMI", "Online Order", "Hospital", "Dress", "Electric bill", "Water bill", "Internet bill", "Others"], key: EXP_KEY, hiddenKey: "luluDiary_hiddenExpenseTypes_v1" }),
-    simpleCat(EVT_KEY, "Event types", "ഇവന്റ് ടൈപ്പുകൾ", "New event type", "പുതിയ ഇവന്റ് ടൈപ്പ്", "📅"),
+    simpleCat(EVT_KEY, "Function types", "ഇവന്റ് ടൈപ്പുകൾ", "New function type", "പുതിയ ഇവന്റ് ടൈപ്പ്", "📅"),
     builtinCat({ en: "Shop items", ml: "ഷോപ്പ് ഇനങ്ങൾ", icon: "🛒", ph: "New item", phMl: "പുതിയ ഇനം", builtin: ITEMS_BUILTIN, key: ITEMS_KEY, hiddenKey: HIDDEN_KEY }),
     builtinCat({ en: "Document types", ml: "ഡോക്യുമെന്റ് ടൈപ്പുകൾ", icon: "📄", ph: "New document type", phMl: "പുതിയ ഡോക്യുമെന്റ് ടൈപ്പ്", builtin: DOCS_BUILTIN, key: DOC_KEY, hiddenKey: DOC_HIDDEN }),
-    simpleCat(CUST_KEY, "Customers", "കസ്റ്റമേഴ്സ്", "New customer", "പുതിയ കസ്റ്റമർ", "👤"),
+    simpleCat(CUST_KEY, "Add Store", "സ്റ്റോർ ചേർക്കുക", "New store name", "പുതിയ സ്റ്റോറിന്റെ പേര്", "👤"),
     { en: "Alarm", ml: "അലാറം", icon: "⏰", render: alarmRender }
   ];
   function label(c) { return (c.icon ? c.icon + " " : "") + (ml() ? c.ml : c.en); }
@@ -13072,7 +13074,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
         var r = document.createElement("div"); r.style.cssText = "display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee;";
         var name = ink(document.createElement("span")); name.style.flex = "1";
         var eventMl = {"Marriage":"വിവാഹം", "Housewarming":"ഗൃഹപ്രവേശം", "Salkaram":"സൽക്കാരം", "Nomputhura":"നോമ്പുതുറ", "Nikah":"നിക്കാഹ്", "Meetup":"മീറ്റപ്പ്", "Birthday":"ജന്മദിനം", "Meeting":"മീറ്റിംഗ്", "Get-together":"ഒത്തുചേരൽ", "Family meetup":"കുടുംബ സംഗമം", "Exam":"പരീക്ഷ", "School visit":"സ്കൂൾ സന്ദർശനം"};
-        name.textContent = (ml() && c.en === "Event types" ? (eventMl[e.name] || e.name) : e.name);
+        name.textContent = (ml() && c.en === "Function types" ? (eventMl[e.name] || e.name) : e.name);
         if (e.builtin) { var tag = document.createElement("small"); tag.style.color = "#94a3b8"; tag.textContent = ml() ? " (ബിൽറ്റ്-ഇൻ)" : " (built-in)"; name.appendChild(tag); }
         var ed = document.createElement("button"); ed.type = "button"; ed.className = "btn secondary sm"; ed.textContent = "✏️ " + (ml() ? "എഡിറ്റ്" : "Edit");
         var del = document.createElement("button"); del.type = "button"; del.className = "btn danger sm"; del.textContent = ml() ? "ഡിലീറ്റ്" : "Delete";
@@ -13152,7 +13154,7 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
 #mainExpBtn .exp-bottom-row { justify-content: center !important; }
 </style>
 <style id="s5-cleanup">
-/* Bill from Shop tile: no red blink. Bill chips (Attach / Add store / Alarm) and the store row are hidden. */
+/* Add Credit Bills tile: no red blink. Bill chips (Attach / Add store / Alarm) and the store row are hidden. */
 #mainAddBillBtn.alarm-blink { animation: none !important; box-shadow: none !important; }
 #pasteAttachBtn, #addStoreTopBtn, #maxAlarmBtn { display: none !important; }
 </style>
@@ -13194,11 +13196,11 @@ div[style*="position:fixed"][style*="inset:0"] > div { max-width: min(380px, 92v
     var rows = [
       { name: ml() ? "എക്സ്പെൻസ് (മാസ പരിധി)" : "Expense (monthly limit)", status: budgetAmount() > 0 ? "₹ " + budgetAmount() : (ml() ? "സെറ്റ് ചെയ്തിട്ടില്ല" : "Not set"),
         go: function () { if (window.__openExpenses) window.__openExpenses(); } },
-      { name: ml() ? "ബിൽ ഫ്രം ഷോപ്പ് (പരിധി)" : "Bill from Shop (limit)", status: ($("maxAlarmBtn") && $("maxAlarmBtn").textContent) || "",
+      { name: ml() ? "ബിൽ ഫ്രം ഷോപ്പ് (പരിധി)" : "Add Credit Bills (limit)", status: ($("maxAlarmBtn") && $("maxAlarmBtn").textContent) || "",
         go: function () { if ($("maxAlarmBtn")) $("maxAlarmBtn").click(); } },
       { name: ml() ? "ഡോക്യുമെന്റുകൾ" : "Documents", status: ml() ? "എക്സ്പയറി അലാറം" : "Expiry alarms",
         go: function () { if ($("mainDocBtn")) $("mainDocBtn").click(); } },
-      { name: ml() ? "ഇവന്റുകൾ" : "Events", status: ml() ? "ദിവസം മുമ്പ് അറിയിപ്പ്" : "Notify days before",
+      { name: ml() ? "ഇവന്റുകൾ" : "Functions", status: ml() ? "ദിവസം മുമ്പ് അറിയിപ്പ്" : "Notify days before",
         go: function () { if ($("mainEventBtn")) $("mainEventBtn").click(); } }
     ];
     rows.forEach(function (r) {
@@ -14071,7 +14073,7 @@ header.head { padding-top: 0 !important; }
       });
   }
   function billBox() {
-    return box(ml() ? "ബിൽ ഫ്രം ഷോപ്പ് പരിധി" : "Bill from Shop limit", ml() ? "മൊത്തം അടയ്ക്കാനുള്ള പരിധി" : "Maximum unpaid bills total",
+    return box(ml() ? "ബിൽ ഫ്രം ഷോപ്പ് പരിധി" : "Add Credit Bills limit", ml() ? "മൊത്തം അടയ്ക്കാനുള്ള പരിധി" : "Maximum unpaid bills total",
       function () { return localStorage.getItem("luluShoppingDiary_maxUnpaid_v1") || (ml() ? "ഇല്ല" : "none"); },
       function (v) { localStorage.setItem("luluShoppingDiary_maxUnpaid_v1", String(Number(v.toFixed(2)))); });
   }
@@ -14081,7 +14083,7 @@ header.head { padding-top: 0 !important; }
       function (v) { localStorage.setItem("luluDiary_docAlarmDefault_v1", String(Math.floor(v))); });
   }
   function evtBox() {
-    return box(ml() ? "ഇവന്റ് റിമൈൻഡർ" : "Event reminder", ml() ? "ഡിഫോൾട്ട്: എത്ര ദിവസം മുമ്പ്" : "Default: days before event",
+    return box(ml() ? "ഇവന്റ് റിമൈൻഡർ" : "Function reminder", ml() ? "ഡിഫോൾട്ട്: എത്ര ദിവസം മുമ്പ്" : "Default: days before function",
       function () { return localStorage.getItem("luluDiary_eventDefaultNotify_v1") || "1"; },
       function (v) { localStorage.setItem("luluDiary_eventDefaultNotify_v1", String(Math.floor(v))); });
   }
@@ -14113,7 +14115,7 @@ header.head { padding-top: 0 !important; }
 </style>
 <script id="s26-module">
 (function () {
-  // The Bill from Shop limit box must not appear inside My Events.
+  // The Add Credit Bills limit box must not appear inside My Functions.
   function clean() {
     var ev = document.getElementById("eventsSection");
     var eventsOpen = !!ev && !ev.hidden;
@@ -14127,7 +14129,7 @@ header.head { padding-top: 0 !important; }
       el.style.display = ((eventsOpen && inEvents) || settingsOpen || inSettings) ? "none" : "";
       if (inEvents || inSettings) el.remove();
     });
-    // Settings never shows the Bill from Shop limit box.
+    // Settings never shows the Add Credit Bills limit box.
     document.querySelectorAll("#settingsSection .s19-alarm").forEach(function (el) { el.remove(); });
   }
   clean(); setInterval(clean, 500);
@@ -14366,7 +14368,7 @@ header.head { padding-top: 0 !important; }
 </script>
 <script id="s54-bill-open">
 (function () {
-  // Bill from Shop tile: always show the bill entry form (it was left hidden after a save).
+  // Add Credit Bills tile: always show the bill entry form (it was left hidden after a save).
   function force() {
     var bd = document.getElementById("billDetailsBody");
     if (bd) bd.hidden = false;
@@ -14557,7 +14559,7 @@ header.head { padding-top: 0 !important; }
 </script>
 
 <style id="big-paste-box">
-/* Bill from Shop paste box: about 10 lines tall; moved down so the Menu button does not cover it */
+/* Add Credit Bills paste box: about 10 lines tall; moved down so the Menu button does not cover it */
 #addBillSection #raw { min-height: 260px !important; height: 260px !important; }
 body.mobile-menu-focus #addBillSection #raw { margin-top: 48px !important; }
 </style>
